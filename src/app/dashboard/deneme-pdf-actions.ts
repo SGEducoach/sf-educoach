@@ -23,6 +23,7 @@ import { tytDerslerineIndirge, type SinifListesiSonucu } from "@/lib/deneme-sini
 import type { KarneBirinciSayfa } from "@/lib/karne-birinci-sayfa";
 import { gruplaraBolerekOku, YanitSigmadiHatasi } from "@/lib/gruplu-okuma";
 import { netHesapla } from "@/lib/types";
+import { bugununTarihiTR } from "@/lib/tarih";
 import { gecerliDersler } from "@/lib/deneme-dersleri";
 import { tgListesiMi, tgListesiniHazirla } from "@/lib/deneme-tg-liste";
 import { lgsOkulListesiCoz } from "@/lib/lgs-okul-listesi";
@@ -231,7 +232,7 @@ async function sonuclariEslestirVeKaydet(params: {
   // Yükleyenin belirttiği sınıf seviyesi (null = karışık); kuyruk satırına
   // yazılır, eşleştirme ekranında öğrenci listesini daraltır (migration 0158).
   sinifSeviyesi?: string | null;
-}): Promise<{ otomatikEslesen: number; kayitBekleyen: number; incelemeBekleyen: number }> {
+}): Promise<{ otomatikEslesen: number; kayitBekleyen: number; incelemeBekleyen: number; kayitHatasi: string | null }> {
   const { admin, userId, schoolId, yayinevi, tarih, tur, ayristirilan, ogrenciler, onKayitlar } = params;
   const sinifSeviyesi = params.sinifSeviyesi ?? null;
   // Migration 0158 uygulanmadan önce sütun yok: o durumda satır seviyesiz
@@ -247,6 +248,9 @@ async function sonuclariEslestirVeKaydet(params: {
   const okunamayanAdlar = params.okunamayanAdlar ?? [];
 
   let otomatikEslesen = 0;
+  // Öğrencisi bulunduğu hâlde yazılamayan sonuçlar: nedeni yükleyene gösterilir
+  // (01.12.2026: hepsi reddedilmişti, ekranda neden yazmıyordu).
+  const kayitHatalari = new Map<string, number>();
   let kayitBekleyen = 0;
   let incelemeBekleyen = 0;
   // Bu yüklemede sonucu YAZILAN öğrenciler — adaş korumasının dayanağı.
@@ -430,6 +434,7 @@ async function sonuclariEslestirVeKaydet(params: {
       } else {
         buYuklemedeYazilanlar.delete(eslesenler[0].id); // başarısız: rezervasyonu bırak
         console.error("Deneme sonucu aktif öğrenciye kaydedilemedi:", sonuc.error);
+        kayitHatalari.set(sonuc.error, (kayitHatalari.get(sonuc.error) ?? 0) + 1);
         if (kuyrugaYazildi) incelemeBekleyen++;
       }
     } else if (eslesenler.length === 0 && eslesenOnKayitlar.length === 1) {
@@ -447,7 +452,9 @@ async function sonuclariEslestirVeKaydet(params: {
     if (await eslesmeKuyrugunaYaz({ ad_soyad: ad, ders_sonuclari: [] })) incelemeBekleyen++;
   }
 
-  return { otomatikEslesen, kayitBekleyen, incelemeBekleyen };
+  const kayitHatasi = kayitHatalari.size === 0 ? null
+    : [...kayitHatalari].map(([neden, sayi]) => `${sayi} öğrencinin sonucu kaydedilemedi: ${neden}`).join(" ");
+  return { otomatikEslesen, kayitBekleyen, incelemeBekleyen, kayitHatasi };
 }
 
 // Aynı anda işlenen PDF satırı sayısı (Supabase bağlantılarını boğmayacak kadar küçük).
@@ -470,6 +477,7 @@ function sinifSeviyesiOku(formData: FormData): string | null | undefined {
 export async function denemePdfIceriAktar(formData: FormData): Promise<{
   error: string | null;
   toplam: number;
+  kayitHatasi?: string | null;
   otomatikEslesen: number;
   kayitBekleyen: number;
   incelemeBekleyen: number;
@@ -495,6 +503,7 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
   if (!dosya) return { error: "PDF dosyası seçilmedi.", ...BOS_SONUC };
   if (!yayinevi) return { error: "Yayınevi gerekli.", ...BOS_SONUC };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return { error: "Uygulama tarihi gerekli.", ...BOS_SONUC };
+  if (tarih > bugununTarihiTR()) return { error: "Uygulama tarihi ileri bir tarih olamaz.", ...BOS_SONUC };
   if (!["TYT", "AYT", "BRANS", "LGS"].includes(tur)) return { error: "Tür seçin.", ...BOS_SONUC };
   // LGS (16.10.2026, kolej; okuyucu 19.10.2026): yalnız yapay zekâsız
   // okul net listesi okuyucusu (kullanıcı kararı). Biçim tanınmazsa durur,
@@ -1022,7 +1031,7 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
     }
   }
 
-  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen } = await sonuclariEslestirVeKaydet({
+  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen, kayitHatasi } = await sonuclariEslestirVeKaydet({
     admin: adminClient, userId: user.id, schoolId, yayinevi: kayitYayinevi, tarih, tur,
     ayristirilan, ogrenciler, onKayitlar,
     sinifMap: pdfSinifMap, granulerKarneMap, kazanimMap, karneOzetMap, okunamayanAdlar, sinifSeviyesi,
@@ -1039,6 +1048,7 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
     incelemeBekleyen,
     okunamayan: okunamayanAdlar.length,
     bekleyen: kayitBekleyen + incelemeBekleyen,
+    kayitHatasi,
   };
 }
 
@@ -1076,7 +1086,7 @@ async function lgsPdfIceriAktar(p: {
   const okunamayanAdlar = sonuc.okunamayanSatirlar.map((o) => o.isimHam);
   console.info("[deneme-pdf LGS] sınav:", sonuc.sinavAdi, "| öğrenci:", ayristirilan.length, "| okunamayan:", okunamayanAdlar.length);
 
-  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen } = await sonuclariEslestirVeKaydet({
+  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen, kayitHatasi } = await sonuclariEslestirVeKaydet({
     admin: p.admin, userId: p.userId, schoolId: p.schoolId, yayinevi: p.yayinevi, tarih: p.tarih, tur: "LGS",
     ayristirilan, ogrenciler: hedef.ogrenciler, onKayitlar: hedef.onKayitlar,
     sinifMap, okunamayanAdlar, sinifSeviyesi: p.sinifSeviyesi, pdfMuafiyeti: true,
@@ -1085,7 +1095,7 @@ async function lgsPdfIceriAktar(p: {
   revalidatePath("/yonetici", "layout");
   return {
     error: null, toplam: ayristirilan.length, otomatikEslesen, kayitBekleyen, incelemeBekleyen,
-    okunamayan: okunamayanAdlar.length, bekleyen: kayitBekleyen + incelemeBekleyen,
+    okunamayan: okunamayanAdlar.length, bekleyen: kayitBekleyen + incelemeBekleyen, kayitHatasi,
   };
 }
 
@@ -1120,6 +1130,7 @@ function excelSayiDegeri(hucre: unknown): number | null {
 export async function denemeExcelIceriAktar(formData: FormData): Promise<{
   error: string | null;
   toplam: number;
+  kayitHatasi?: string | null;
   otomatikEslesen: number;
   kayitBekleyen: number;
   incelemeBekleyen: number;
@@ -1139,6 +1150,7 @@ export async function denemeExcelIceriAktar(formData: FormData): Promise<{
   if (!dosya) return { error: "Excel dosyası seçilmedi.", ...BOS_SONUC };
   if (!yayinevi) return { error: "Yayınevi gerekli.", ...BOS_SONUC };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return { error: "Uygulama tarihi gerekli.", ...BOS_SONUC };
+  if (tarih > bugununTarihiTR()) return { error: "Uygulama tarihi ileri bir tarih olamaz.", ...BOS_SONUC };
   if (!["TYT", "AYT", "BRANS", "LGS"].includes(tur)) return { error: "Tür seçin.", ...BOS_SONUC };
 
   const dersler = gecerliDersler(tur);
@@ -1231,7 +1243,7 @@ export async function denemeExcelIceriAktar(formData: FormData): Promise<{
   if (hedef.error) return { error: hedef.error, ...BOS_SONUC };
   const { ogrenciler, onKayitlar } = hedef;
 
-  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen } = await sonuclariEslestirVeKaydet({
+  const { otomatikEslesen, kayitBekleyen, incelemeBekleyen, kayitHatasi } = await sonuclariEslestirVeKaydet({
     admin, userId: user.id, schoolId, yayinevi, tarih, tur,
     ayristirilan, ogrenciler, onKayitlar, sinifSeviyesi,
   });
@@ -1246,5 +1258,6 @@ export async function denemeExcelIceriAktar(formData: FormData): Promise<{
     incelemeBekleyen,
     okunamayan: okunamayanAdlar.length,
     bekleyen: kayitBekleyen + incelemeBekleyen,
+    kayitHatasi,
   };
 }

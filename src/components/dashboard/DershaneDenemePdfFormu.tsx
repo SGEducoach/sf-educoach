@@ -39,6 +39,7 @@ export function DershaneDenemePdfFormu({ schoolId, yalnizcaExcel = false, kademe
   const [sonuc, setSonuc] = useState<{
     toplam: number;
     otomatikEslesen: number;
+    kayitHatasi: string | null;
     kayitBekleyen: number;
     incelemeBekleyen: number;
     okunamayan: number;
@@ -89,6 +90,7 @@ export function DershaneDenemePdfFormu({ schoolId, yalnizcaExcel = false, kademe
     setSonuc({
       toplam: yanit.toplam,
       otomatikEslesen: yanit.otomatikEslesen,
+      kayitHatasi: yanit.kayitHatasi ?? null,
       kayitBekleyen: yanit.kayitBekleyen,
       incelemeBekleyen: yanit.incelemeBekleyen,
       okunamayan: yanit.okunamayan,
@@ -220,6 +222,9 @@ export function DershaneDenemePdfFormu({ schoolId, yalnizcaExcel = false, kademe
             {sonuc.toplam} öğrenci bulundu — {sonuc.otomatikEslesen} aktif öğrenciye işlendi
             {sonuc.kayitBekleyen > 0 && `, ${sonuc.kayitBekleyen} ön kayıt sonucu öğrenci hesabını açınca otomatik işlenmek üzere saklandı`}
             {sonuc.incelemeBekleyen > 0 && `, ${sonuc.incelemeBekleyen} sonuç site yöneticisinin incelemesine bırakıldı`}.
+            {sonuc.kayitHatasi && (
+              <span role="alert" className="mt-1 block" style={{ color: BLUSH }}>{sonuc.kayitHatasi}</span>
+            )}
             {sonuc.okunamayan > 0 && (
               <span className="mt-1 block" style={{ color: BLUSH }}>
                 {sonuc.okunamayan} öğrencinin adı bulundu ancak ders satırı okunamadı; sağlam sonuçlar korundu.
