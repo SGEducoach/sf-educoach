@@ -22,6 +22,7 @@
 // — sınıf bazlı tekrar listelerini ve karne sayfalarını atlar.
 import type { getDocument as GetDocumentFn } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
+import { puansizSatirCoz, sinifNetListesiSayfasiMi, yalnizNetListesiSayfalariMi } from "@/lib/deneme-net-listesi";
 import { sinifListesiSayfalariniCoz } from "./deneme-sinif-listesi";
 import { karneBirinciSayfaCoz, type KarneBirinciSayfa } from "./karne-birinci-sayfa";
 import type { GenisMetin, SinifListesiSonucu } from "./deneme-sinif-listesi";
@@ -91,7 +92,8 @@ export interface AyristirilmisOgrenciSatiri {
   sinif: string;
   dersSonuclari: AyristirilmisDersSonucu[];
   toplam: { dogru: number; yanlis: number; net: number };
-  puan: number;
+  /** Puan ve derece sütunları boş bırakılmış listede null. */
+  puan: number | null;
 }
 
 export interface OkulListesiAyristirmaSonucu {
@@ -303,6 +305,19 @@ function satiriAyristir(hamTokenlar: string[], grammer: Grammer, dersEtiketleri:
   const sinif = tokenlar[sinifIdx];
 
   const kalanTokenlar = tokenlar.slice(sinifIdx + 1);
+  // Puan/derece sütunları boş liste (Ulti TYT, 01.12.2026): satır Toplam'la
+  // bitiyor. Eksik 6 sayı aşağıda "iki ders eksik" sanılıp bütün satırlar
+  // reddediliyordu. Net ve toplamla doğrulanırsa puansız olarak okunur.
+  const hamSayilar = kalanTokenlar.map(sayiParcala);
+  if (hamSayilar.every((n) => n !== null)) {
+    const puansiz = puansizSatirCoz(hamSayilar as number[], grammer.dersSayisi);
+    if (puansiz) {
+      return {
+        sira, ogrenciNo, isimHam, sinif, toplam: puansiz.toplam, puan: null,
+        dersSonuclari: puansiz.dersler.map((b, i) => ({ ders: dersEtiketleri[i] ?? `Ders ${i + 1}`, ...b })),
+      };
+    }
+  }
   const puanBlokToplamUzunluk = grammer.puanBloklari.reduce((t, s) => t + 1 + s, 0);
   const beklenenTamSayisi = grammer.dersSayisi * 3 + 3 + puanBlokToplamUzunluk;
   const fark = beklenenTamSayisi - kalanTokenlar.length;
@@ -399,7 +414,6 @@ function kombinasyonlar(dizi: number[], k: number): number[][] {
 // okuyup yüklemeyi ~9 sn uzatıyordu (25.10.2026). İlk SINIF_ILK_TOLERANS sayfada hiç
 // "… SINIFI … NET LİSTESİ" başlığı yoksa ya da listeden sonra SINIF_ARA_TOLERANS
 // ardışık sayfa başlıksızsa okuma durur.
-const SINIF_SAYFASI_DESENI = /SINIFIs+.*NETs+L[İI]STES[İI]/i;
 const SINIF_ILK_TOLERANS = 6;
 const SINIF_ARA_TOLERANS = 3;
 
@@ -417,7 +431,7 @@ export async function sinifListeleriniAyristir(pdfBuffer: Buffer, maxSayfa = 80)
       }));
       sayfalar.push(sayfa);
       const metin = sayfa.map((o) => o.str).join(" ");
-      if (SINIF_SAYFASI_DESENI.test(metin) || SINIF_SAYFASI_DESENI.test(sayfa.map((o) => o.str).join(""))) {
+      if (sinifNetListesiSayfasiMi(metin) || sinifNetListesiSayfasiMi(sayfa.map((o) => o.str).join(""))) {
         listeGoruldu = true;
         basliksizArdisik = 0;
       } else {
@@ -472,6 +486,19 @@ export async function pdfSayfaOgeleri(pdfBuffer: Buffer, maxSayfa = 600): Promis
     })));
   }
   return sayfalar;
+}
+
+/** Dosyada yalnız okul/sınıf net listesi sayfaları mı var (kişisel karne yok)? */
+export async function yalnizNetListesiMi(pdfBuffer: Buffer, enCokSayfa = 40): Promise<boolean> {
+  const dogument = await (await pdfjsGetDocument())({ data: Uint8Array.from(pdfBuffer), standardFontDataUrl: undefined, disableFontFace: true }).promise;
+  // Karneli dosyalar öğrenci başına 1-2 sayfadır; uzun dosya listeden ibaret sayılmaz.
+  if (dogument.numPages > enCokSayfa) return false;
+  const metinler: string[] = [];
+  for (let no = 1; no <= dogument.numPages; no++) {
+    const icerik = await (await dogument.getPage(no)).getTextContent();
+    metinler.push(icerik.items.filter(metinItemMi).map((it) => it.str).join(" "));
+  }
+  return yalnizNetListesiSayfalariMi(metinler);
 }
 
 export async function okulListesiniAyristir(pdfBuffer: Buffer, maxSayfa = 10): Promise<OkulListesiAyristirmaSonucu> {
@@ -563,6 +590,10 @@ export async function okulListesiniAyristir(pdfBuffer: Buffer, maxSayfa = 10): P
       gorulenAnahtarlar.add(anahtar);
       return true;
     });
+
+    // Puansız listede okunamayanSatirBilgisi toplamı puan sütunlarını sayarak
+    // yanlış yerden alır; karneyle yanlış eşleşmesin diye toplam boşaltılır.
+    if (tekilOgrenciler.some((o) => o.puan === null)) for (const o of okunamayanSatirlar) o.toplam = null;
 
     const okunanAnahtarlar = new Set(tekilOgrenciler.map((o) => `${o.isimHam}|${o.ogrenciNo}`));
     const gorulenOkunamayan = new Set<string>();
