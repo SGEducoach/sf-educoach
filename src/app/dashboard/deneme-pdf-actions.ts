@@ -16,7 +16,7 @@ import { dersSoruSayisi } from "@/lib/types";
 import type { DenemeTuru } from "@/lib/types";
 import { ogretmenDenemeSonucuKaydet, type DenemeDersSonucu, type DenemeKazanimSonucu } from "@/lib/deneme-sonucu-kaydet";
 import {
-  KARNE_DERS_TYT_ESLESTIRME, okulListesiniAyristir, sinifListeleriniAyristir, tumKarneleriIndeksle,
+  KARNE_DERS_TYT_ESLESTIRME, okulListesiniAyristir, yalnizNetListesiMi, sinifListeleriniAyristir, tumKarneleriIndeksle,
   birlesikTytDersBasliklariMi, karneyiTytDerslerineEslestir, tumKarneKazanimlariniIndeksle, siraliListeyiAyristir,
 } from "@/lib/deneme-pdf-ayristirici";
 import { tytDerslerineIndirge, type SinifListesiSonucu } from "@/lib/deneme-sinif-listesi";
@@ -965,7 +965,19 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
   // dersleri listeden çıkarılamaz. Kişisel karneyle çapraz doğrulanmış
   // öğrenciler granüler veriyle kaydedilir; karne sayfası bulunmayanlar
   // yanlış derse yazılmak yerine okunamayan olarak raporlanır.
-  if (okulListesiBirlesikTyt) {
+  // Dosyada HİÇ karne yoksa (yalnız net listesi sayfaları) dört birleşik ders
+  // TG listesindeki gibi aynen kaydedilir (kullanıcı kararı 01.12.2026, Ulti
+  // TYT): satırlar net ve toplamla doğrulanmış, tahmin edilecek bir şey yok.
+  // Maarif'te ve karneli dosyada eski kural sürer.
+  let birlesikKaydedilir = false;
+  if (okulListesindenOkundu && okulListesiBirlesikTyt && bicim !== "maarif" && kayitYayinevi !== "Maarif") {
+    try {
+      birlesikKaydedilir = await yalnizNetListesiMi(Buffer.from(await dosya.arrayBuffer()));
+    } catch (listeHatasi) {
+      console.warn("[deneme-pdf] karne denetimi yapılamadı, birleşik kayıt kapalı:", hataOzeti(listeHatasi));
+    }
+  }
+  if (okulListesiBirlesikTyt && !birlesikKaydedilir) {
     const granulerOlanlar: PdfOgrenciSonucu[] = [];
     for (const satir of ayristirilan) {
       if (granulerKarneMap.has(adNormalize(satir.ad_soyad))) {
