@@ -354,9 +354,10 @@ export default async function DashboardPage({
   const menuRozetleri = grupRozetleri || takipYeni
     ? { ...(grupRozetleri ? { ozet: grupRozetleri.veliTalebi + grupRozetleri.onayBekleyen } : {}), ...(takipYeni ? { "takip-bildirimleri": takipYeni } : {}) }
     : undefined;
-  // Varsayılan dönem "Aylık" (kullanıcı kararı 23.10.2026): "Genel" (tüm zamanlar)
-  // en ağır görünüm; hâlâ ?donem=tum ile seçilebilir.
-  const donem = (["bugun", "haftalik", "aylik", "tum"].includes(params.donem ?? "") ? params.donem : "aylik") as RaporDonemi;
+  // Varsayılan dönem "Genel" (kullanıcı kararı 01.12.2026; 23.10 tarihli "Aylık"
+  // kararının yerine): ayın ilk günlerinde "Aylık" neredeyse boş açılıyor,
+  // kullanıcılar deneme ve verilerinin yüklenmediğini sanıyordu.
+  const donem = (["bugun", "haftalik", "aylik", "tum"].includes(params.donem ?? "") ? params.donem : "tum") as RaporDonemi;
   const okunmamisMesajSayisi = okunmamisMesajSayisiHam ?? 0;
 
   return (
