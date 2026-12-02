@@ -22,6 +22,7 @@ import { SosyalEtkinlikler } from "@/components/dashboard/SosyalEtkinlikler";
 import type { OgrenciYonetimKaydi } from "@/app/yonetici/actions";
 import { RehberSinifAtamalari } from "@/components/yonetici/RehberSinifAtamalari";
 import { MudurYardimcisiAtamalari } from "@/components/yonetici/MudurYardimcisiAtamalari";
+import { KarneYukleKarti } from "@/components/dashboard/KarneYukleKarti";
 
 export function ModeratorPanel({ okulAdi, kullanicilar, schoolId, kurumTuru, kademe, yurtlu = false, bolum = "ogrenciler" }: {
   okulAdi: string; kullanicilar: ModeratorKullanici[];
@@ -660,6 +661,7 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
   const [kayitlarAcik, setKayitlarAcik] = useState(false);
   const [bilgiAcik, setBilgiAcik] = useState(false);
   const [geriAlAcik, setGeriAlAcik] = useState(false);
+  const [karneAcik, setKarneAcik] = useState(false);
   const ogrenciKaydi = k.kategori === "ogrenci" || k.kategori === "mezun";
   const [yeniSifre, setYeniSifre] = useState("");
   // Kullanıcı isteği (26.08.2026): Pasifleştir/Sil artık doğrudan görünmüyor
@@ -706,6 +708,7 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
           öğrenci kartlarında) daha kompakt bir dolgu/yazı boyutuna geçildi. */}
       <div className="mt-3 flex flex-wrap gap-1.5">
         {ogrenciKaydi && <button type="button" onClick={() => setBilgiAcik((v) => !v)} aria-expanded={bilgiAcik} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ background: bilgiAcik ? MINT : "transparent", color: bilgiAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><IdCard className="mr-1 inline" size={11}/>Öğrenci bilgileri</button>}
+        {k.kategori === "ogrenci" && <button type="button" onClick={() => setKarneAcik((v) => !v)} aria-expanded={karneAcik} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ background: karneAcik ? MINT : "transparent", color: karneAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}>Karne yükle</button>}
         {ogrenciKaydi && <button type="button" onClick={() => setKayitlarAcik((v) => !v)} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}>Çalışma kayıtları</button>}
         <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => startTransition(async () => { const r = await moderatorSifreSifirla(k.id, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `Geçici şifre (${k.ad}): ${r.sifre}`); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Rastgele şifre</button>
         <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => setSifreAcik((v) => !v)} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ background: sifreAcik ? MINT : "transparent", color: sifreAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Şifre belirle</button>
@@ -744,6 +747,7 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
         </div>
       )}
 
+      {karneAcik && k.kategori === "ogrenci" && <div className="mt-3"><KarneYukleKarti ogrenciId={k.id} baslik="Karneden Deneme Yükle" onKaydedildi={onMesaj} /></div>}
       {bilgiAcik && ogrenciKaydi && <ModeratorOgrenciBilgileri studentId={k.id} schoolId={schoolId} />}
       {kayitlarAcik && ogrenciKaydi && <ModeratorOgrenciKayitlari studentId={k.id} schoolId={schoolId} />}
       {duzenleAcik && k.kategori === "ogrenci" && (

@@ -131,6 +131,7 @@ import { ciktiDersAdi, ciktiDersiMi, sinifCiktiDersleri } from "@/lib/ortaokul-c
 import { IlkokulSosyalDuygusalGirisi } from "@/components/dashboard/IlkokulSosyalDuygusalGirisi";
 import { IlkokulGelisimRaporu } from "@/components/dashboard/IlkokulGelisimRaporu";
 import { bekleyenOgretmenBildirimleriniGonder } from "@/lib/ogretmen-bildirim";
+import { KarneYukleKarti } from "@/components/dashboard/KarneYukleKarti";
 
 // Görevlerim takvimi haftalık gösteriliyor — verilen tarihin (veya bugünün,
 // Türkiye saatine göre) içinde bulunduğu haftanın Pazartesi'sini döndürür.
@@ -1448,6 +1449,8 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
             <span>Sınıf: <strong style={{ color: TEXT }}>{o.classes ? `${o.classes.seviye}-${o.classes.sube}` : "—"}</strong></span>
             <span>{o.schools?.tur === "dershane" ? "Kullanıcı adı" : "Öğrenci no"}: <strong style={{ color: TEXT }}>{o.okul_no || "—"}</strong></span>
           </div>
+          {/* Kendi denemeni yükle (02.12.2026): rehber öğretmen öğrencinin dershane karnesini yükler. */}
+          {rehberOgretmenMi && !ortaokulRaporu && <div className="print:hidden"><KarneYukleKarti ogrenciId={secilenOgrenciId} baslik="Karneden Deneme Yükle" /></div>}
           {ortaokulRaporu ? (
             <VeliOrtaokulRaporu rapor={ortaokulRaporu} ogrenciAdi={ogrenciAdi} />
           ) : analiz && konuHakimiyetiOzeti && denemeKarneleri && denemeKonu ? (

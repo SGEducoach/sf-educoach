@@ -23,6 +23,7 @@ import { REHBER_GERIYE_DONUK_GUN } from "@/lib/rehberlik";
 import { YukleniyorOverlay } from "@/components/YukleniyorOverlay";
 import { bugununTarihiTR, tarihEkle } from "@/lib/tarih";
 import { sesliSoruCozumunuCoz, sesTanimaHataMesaji, sessizlikSayaciOlustur, yayineviKomutunuCoz, type SesliSoruVerisi } from "@/lib/sesli-soru-girisi";
+import { KarneYukleKarti } from "@/components/dashboard/KarneYukleKarti";
 
 // Türkiye saatine göre "bugün" — bkz. src/lib/tarih.ts: naif
 // `new Date().toISOString()` yaklaşımı UTC+3 saat diliminde gece yarısı ile
@@ -348,6 +349,7 @@ export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuS
         </label>}
         {sekme === "konu" && <KonuCalismaForm key={`konu-${konuSinifiSecimi}-${konuSinaviSecimi}`} dersListesi={calismaDersleri} konuOnerileri={konuCalismaOnerileri} konuSayaclari={konuSayaclari} sinifSeviyesi={null} mufredatAltKonulari={mufredatAltKonulari} gerekYokListesi={gerekYokListesi} onBasari={basariGoster} />}
         {sekme === "soru" && <SoruCozumuForm key={`soru-${konuSinifiSecimi}`} dersListesi={dersListesi} konuOnerileri={filtreliKonuOnerileri} onBasari={basariGoster} />}
+        {sekme === "deneme" && <div className="mb-5"><KarneYukleKarti onKaydedildi={(m) => basariGoster(m, false)} /></div>}
         {sekme === "deneme" && <DenemeForm aytAlan={aytAlan} sinifSeviyesi={sinifSeviyesi} onBasari={basariGoster} />}
       </div>
 

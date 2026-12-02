@@ -14,6 +14,7 @@ import { DenemeForm, KonuCalismaForm, SoruCozumuForm } from "@/components/dashbo
 import { PlanEkleModal } from "@/components/dashboard/Gorevlerim";
 import { rehberGorevVer, rehberProgramSil } from "@/app/dashboard/rehber-ogrenci-actions";
 import type { RehberOgrenci, RehberSecilenOgrenci } from "@/lib/dershane-rehber";
+import { KarneYukleKarti } from "@/components/dashboard/KarneYukleKarti";
 
 // Dershane rehberlik servisi (kullanıcı isteği 13.09.2026): dershane
 // öğretmenleri öğrenci takibine genelde bakmadığı ve öğrenciler veri
@@ -195,6 +196,9 @@ export function RehberOgrenciTakibi({ ogrenciler, secilen, konuOnerileri, grupMu
               {veriSekmesi === "soru" && (
                 <SoruCozumuForm key={`soru-${secilen.id}`} rehberOgrenciId={secilen.id} dersListesi={secilen.dersListesi} konuOnerileri={konuOnerileri}
                   onBasari={(m) => basariGoster(`${secilen.ad}: ${m}`)} />
+              )}
+              {veriSekmesi === "deneme" && (
+                <div className="mb-5"><KarneYukleKarti key={`karne-${secilen.id}`} ogrenciId={secilen.id} baslik="Karneden Deneme Yükle" onKaydedildi={(m) => basariGoster(`${secilen.ad}: ${m}`)} /></div>
               )}
               {veriSekmesi === "deneme" && (
                 <DenemeForm key={`deneme-${secilen.id}`} rehberOgrenciId={secilen.id} aytAlan={secilen.aytAlan} sinifSeviyesi={secilen.sinifSeviyesi}

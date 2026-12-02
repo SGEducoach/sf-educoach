@@ -24,6 +24,7 @@ import type { KullaniciSonuc } from "@/app/yonetici/actions";
 import { ogretmenProgramiGetir } from "@/lib/ders-programi";
 import { BG1, BG1_ALT, BORDER, MINT, TEXT, TEXT_MUTED } from "@/lib/theme";
 import type { UserRole, KurumTuru, KurumKademesi } from "@/lib/types";
+import { KarneYukleKarti } from "@/components/dashboard/KarneYukleKarti";
 
 const ROL_ETIKET: Record<UserRole, string> = { ogrenci: "Öğrenci", ogretmen: "Öğretmen", veli: "Veli", mudur: "Müdür", admin: "Yönetici", mezun: "Mezun" };
 
@@ -105,6 +106,7 @@ export default async function KullaniciGoruntulemeSayfasi({ params, searchParams
               <ProfiliYonetToggle kullanici={kullaniciSonuc} />
             </div>
           </section>
+          {role === "ogrenci" && <KarneYukleKarti ogrenciId={id} baslik="Karneden Deneme Yükle" />}
           {(role === "ogrenci" || role === "mezun") && <OgrenciSayfasi admin={admin} userId={id} ad={profil.ad} donem={donem} />}
           {(role === "ogretmen" || role === "mudur") && <OgretmenSayfasi admin={admin} userId={id} />}
           {role === "veli" && <VeliSayfasi admin={admin} userId={id} />}

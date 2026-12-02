@@ -57,6 +57,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/yonetici/**": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     "/dashboard/**": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    // Moderatör panelinden karne yükleme (karne-yukle-actions.ts) de PDF okur.
+    "/moderator/**": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
   },
 };
 
