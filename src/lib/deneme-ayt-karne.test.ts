@@ -40,29 +40,29 @@ describe("aytKarneleriniCoz", () => {
     }]);
   });
 
-  it("sözel testleri AYT ders adlarına çevirir", () => {
-    const r = aytKarneleriniCoz([sayfa("SÖZEL ÖĞRENCİ", "12", [
-      ["Türkçe", 6, 2, 0, "2,00"], ["Edebiyat", 18, 6, 2, "5,50"], ["Tarih-1", 10, 5, 0, "5,00"], ["Coğrafya-1", 6, 2, 3, "1,25"],
-      ["Edebiyat-Sosyal-1", 40, 15, 5, "13,75"],
-      ["Tarih-2", 11, 8, 1, "7,75"], ["Coğrafya-2", 11, 9, 1, "8,75"], ["Felsefe", 6, 4, 1, "3,75"], ["Felsefe Grubu", 6, 5, 1, "4,75"],
-      ["Din Kül. ve Ahl. Bil.", 6, 0, 0, "0,00"], ["Felsefe (Seçmeli)", 6, 4, 0, "4,00"], ["Sosyal-2", 46, 30, 4, "29,00"],
-    ])]);
+  const SOZEL: [string, number, number, number, string][] = [
+    ["Türkçe", 6, 2, 0, "2,00"], ["Edebiyat", 18, 6, 2, "5,50"], ["Tarih-1", 10, 5, 0, "5,00"], ["Coğrafya-1", 6, 2, 3, "1,25"],
+    ["Edebiyat-Sosyal-1", 40, 15, 5, "13,75"],
+    ["Tarih-2", 11, 8, 1, "7,75"], ["Coğrafya-2", 11, 9, 1, "8,75"], ["Felsefe", 6, 4, 1, "3,75"], ["Felsefe Grubu", 6, 5, 1, "4,75"],
+    ["Din Kül. ve Ahl. Bil.", 6, 0, 0, "0,00"], ["Felsefe (Seçmeli)", 6, 4, 0, "4,00"], ["Sosyal-2", 46, 30, 4, "29,00"],
+  ];
+
+  it("sözel testleri okur ama kaydetmez (yalnız Sayısal)", () => {
+    const r = aytKarneleriniCoz([sayfa("KARMA ÖĞRENCİ", "12", [...SAYISAL, ...SOZEL])]);
     expect(r.okunamayan).toEqual([]);
-    expect(r.ogrenciler[0].dersler).toEqual([
-      { ders: "Edebiyat", dogru: 8, yanlis: 2 }, { ders: "Tarih-1", dogru: 5, yanlis: 0 }, { ders: "Coğrafya-1", dogru: 2, yanlis: 3 },
-      { ders: "Tarih-2", dogru: 8, yanlis: 1 }, { ders: "Coğrafya-2", dogru: 9, yanlis: 1 },
-      { ders: "Felsefe Grubu", dogru: 9, yanlis: 2 }, { ders: "Din Kültürü", dogru: 4, yanlis: 0 },
-    ]);
-    expect(r.ogrenciler[0].toplamNet).toBe(42.75);
+    expect(r.ogrenciler[0].dersler.map((d) => d.ders)).toEqual(["Matematik", "Fizik", "Kimya", "Biyoloji"]);
+    expect(r.ogrenciler[0].toplamNet).toBe(33);
   });
 
-  it("EA öğrencisinde Tarih/Coğrafya adları", () => {
-    const r = aytKarneleriniCoz([sayfa("EA ÖĞRENCİ", "13", [
-      ...SAYISAL.slice(0, 3),
-      ["Türkçe", 6, 2, 0, "2,00"], ["Edebiyat", 18, 6, 2, "5,50"], ["Tarih-1", 10, 5, 0, "5,00"], ["Coğrafya-1", 6, 2, 3, "1,25"],
-      ["Edebiyat-Sosyal-1", 40, 15, 5, "13,75"],
-    ])]);
-    expect(r.ogrenciler[0].dersler.map((d) => d.ders)).toEqual(["Matematik", "Edebiyat", "Tarih", "Coğrafya"]);
+  it("yalnız sözel çözülmüş karneyi okunamayan sayar", () => {
+    const r = aytKarneleriniCoz([sayfa("SÖZEL ÖĞRENCİ", "13", SOZEL)]);
+    expect(r.ogrenciler).toHaveLength(0);
+    expect(r.okunamayan[0].neden).toMatch(/Sayısal/);
+  });
+
+  it("bozuk sözel satırı karnenin tamamını okutmaz", () => {
+    const bozuk = SOZEL.map((s) => (s[0] === "Tarih-2" ? ["Tarih-2", 11, 9, 1, "8,75"] : s)) as typeof SOZEL;
+    expect(aytKarneleriniCoz([sayfa("X Y", "14", [...SAYISAL, ...bozuk])]).okunamayan[0].neden).toMatch(/SOSYAL-2/);
   });
 
   it("alt ders toplamı tutmayan karneyi okumaz", () => {

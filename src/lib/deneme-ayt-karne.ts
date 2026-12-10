@@ -9,6 +9,7 @@
 // Alt dersler testin satırından ÖNCE gelir (Matematik-2, Geometri →
 // Matematik). Her satırda D+Y ≤ soru ve net = D − Y/4; her testte alt
 // derslerin toplamı test satırına eşit olmalı. Uymayan karne okunmaz.
+// Kaydedilen: yalnız Sayısal testler (Matematik, Fizik, Kimya, Biyoloji).
 import type { GenisMetin } from "@/lib/deneme-sinif-listesi";
 
 export interface AytKarneDersi { ders: string; dogru: number; yanlis: number }
@@ -142,27 +143,16 @@ function karneSayfasiniCoz(ogeler: GenisMetin[]): { ogrenci: AytKarneOgrencisi |
     const yanlis = kaynak.reduce((t, k) => t + al(k).yanlis, 0);
     dersler.push({ ders, dogru, yanlis });
   };
+  // Yalnız Sayısal testler (kullanıcı kararı 10.12.2026: "öğrenciler sayısal
+  // öğrencisi olduğu için sözel puan bölümüne gerek yok"). Edebiyat-Sosyal-1
+  // ve Sosyal-2 okunup doğrulanır ama kaydedilmez. Sözel/EA öğrencili bir
+  // kurum gelirse burada alan seçimi açılır.
+  const SAYISAL_TESTLER = ["MATEMATİK", "FEN BİLİMLERİ"];
   if (girilen("MATEMATİK")) ekle("Matematik", "MATEMATİK");
   if (girilen("FEN BİLİMLERİ")) { ekle("Fizik", "FİZİK"); ekle("Kimya", "KİMYA"); ekle("Biyoloji", "BİYOLOJİ"); }
-  const sozel = girilen("SOSYAL-2");
-  if (girilen("EDEBİYAT-SOSYAL-1")) {
-    // Türkçe (6) + Edebiyat (18) = AYT Türk Dili ve Edebiyatı (24).
-    ekle("Edebiyat", "TÜRKÇE", "EDEBİYAT");
-    // EA'da Tarih/Coğrafya, Sözel'de Tarih-1/Coğrafya-1 (bkz. AYT_DERSLERI).
-    ekle(sozel ? "Tarih-1" : "Tarih", "TARİH-1");
-    ekle(sozel ? "Coğrafya-1" : "Coğrafya", "COĞRAFYA-1");
-  }
-  if (sozel) {
-    ekle("Tarih-2", "TARİH-2");
-    ekle("Coğrafya-2", "COĞRAFYA-2");
-    ekle("Felsefe Grubu", "FELSEFE", "FELSEFE GRUBU");
-    // Din Kültürü yerine seçmeli Felsefe çözülebilir (aynı 6 soru).
-    const din = al("DİN KÜL. VE AHL. BİL.");
-    ekle("Din Kültürü", din.dogru + din.yanlis > 0 ? "DİN KÜL. VE AHL. BİL." : "FELSEFE (SEÇMELİ)");
-  }
-  if (dersler.length === 0) return { ogrenci: null, isimHam, ogrenciNo, hata: "Karnede çözülmüş test yok." };
+  if (dersler.length === 0) return { ogrenci: null, isimHam, ogrenciNo, hata: "Karnede çözülmüş Sayısal test (Matematik, Fen Bilimleri) yok." };
 
-  const toplamNet = yuvarla(Object.keys(TESTLER).filter(girilen).reduce((t, test) => t + al(test).net, 0));
+  const toplamNet = yuvarla(SAYISAL_TESTLER.filter(girilen).reduce((t, test) => t + al(test).net, 0));
   return { ogrenci: { isimHam, ogrenciNo, sinif, dersler, toplamNet }, isimHam, ogrenciNo, hata: null };
 }
 
