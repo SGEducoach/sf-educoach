@@ -1,5 +1,6 @@
 import type { createClient } from "@/lib/supabase/server";
 import { netHesapla } from "@/lib/types";
+import { denemeDersOzetiOlustur, type DenemeDersOzeti } from "@/lib/deneme-ders-ozeti";
 import type { DenemeTuru, HedefeYakinlik, VerimlilikDuzeyi } from "@/lib/types";
 import { TYT_DERSLERI, BRANS_DENEMESI_DERSLERI, dersSoruSayisi, dokuzOnSinifMi } from "@/lib/types";
 import { bugununTarihiTR, tarihEkle } from "@/lib/tarih";
@@ -41,6 +42,9 @@ export interface AnalizVerisi {
   // Ders bazlı, tarihe göre sıralı net listesi — Analiz panelindeki ders
   // seçim dropdown'u bir ders seçince (§1) o dersin trendini göstermek için.
   dersGunlukNet: Record<string, { tarih: string; net: number }[]>;
+  // Yan grafikte deneme türü başına ders ortalaması (10.12.2026): grafikTurleri
+  // içinden verisi olan türler. Denemeler dönem süzgecine girmez.
+  denemeDersOzeti: Partial<Record<GrafikTuru, DenemeDersOzeti>>;
   hedefeYakinlikDagilimi: Record<HedefeYakinlik, number>;
   haftalikVerimlilik: { tarih: string; puan: number; duzey: VerimlilikDuzeyi }[];
   sonDenemeNet: number | null;
@@ -410,6 +414,10 @@ export async function analizVerisiGetir(
     soruCozumuGunluk,
     dersNetOrtalama,
     dersGunlukNet,
+    denemeDersOzeti: denemeDersOzetiOlustur(
+      denemeListesi.map((d) => ({ tarih: d.tarih, tur: d.tur, dersler: d.deneme_ders_sonuclari })),
+      grafikTurleri,
+    ),
     hedefeYakinlikDagilimi,
     haftalikVerimlilik,
     sonDenemeNet: denemeTrend.length > 0 ? denemeTrend[denemeTrend.length - 1].net : null,

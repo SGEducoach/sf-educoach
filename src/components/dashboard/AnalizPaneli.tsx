@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
-  ResponsiveContainer, BarChart, Bar, Legend,
+  ResponsiveContainer, BarChart, Bar, Legend, LabelList,
 } from "recharts";
+import { netEkseni } from "@/lib/deneme-ders-ozeti";
 import { Clock, Target, TrendingUp, TrendingDown, Minus, Printer, Gauge, Lightbulb, Flag, ShieldAlert, CalendarPlus, Timer } from "lucide-react";
 import type { AnalizVerisi, RaporDonemi } from "@/lib/analiz";
 import { RAPOR_DONEMI_ETIKET } from "@/lib/analiz";
@@ -44,6 +45,22 @@ function IstatKart({ icon: Icon, etiket, deger, altYazi, renk, bg }: {
 }
 const HEDEF_RENK: Record<HedefeYakinlik, string> = { yakin: MINT, belirsiz: BUTTER, uzak: BLUSH };
 
+type DersKaynagi = GrafikTuru | "SORU";
+const DERS_KAYNAGI_ETIKET: Record<DersKaynagi, string> = { ...GRAFIK_TURU_ETIKET, SORU: "Soru çözümü" };
+
+/** Net ekseni: her 5 nette kılavuz çizgisi; etiket çizgi sıklığına göre seyreltilir. */
+function netYEkseniAyarlari(eksen: ReturnType<typeof netEkseni>) {
+  return {
+    domain: [0, eksen.ust] as [number, number],
+    ticks: eksen.ticks,
+    interval: 0 as const,
+    tickFormatter: (v: number) => (v % eksen.etiketAdimi === 0 ? String(v) : ""),
+    tick: { fontSize: 11, fill: TEXT_MUTED },
+    axisLine: false,
+    tickLine: false,
+  };
+}
+
 export function AnalizPaneli({
   veri, ogrenciAdi, konuHakimiyetiSatirlari = [], hedefDuzenlenebilir = false,
   ogretmenGorunumu = false, kohortKarsilastirma = [],
@@ -66,9 +83,9 @@ export function AnalizPaneli({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const denemeChartData = veri.denemeTrend.map((d) => ({ tarih: tarihFormat(d.tarih), [d.tur]: d.net }));
-  // Y ekseni: en yüksek netin ~%8 üstüne kadar, 4 eşit aralık, adım 5'in katı
-  // (99,5 → 0-120, 111,5 → 0-140). Eskiden 99,5 eksenin 100 tepesine yapışıyordu.
-  const denemeEksenAdimi = Math.max(5, Math.ceil((Math.max(0, ...veri.denemeTrend.map((d) => d.net)) * 1.08) / 4 / 5) * 5);
+  // Y ekseni: kılavuz çizgileri 5 netlik aralıkla (kullanıcı isteği 10.12.2026),
+  // tepede pay bırakılır; çizgi çoksa etiketler 10'ar/20'şer yazılır.
+  const denemeEkseni = netEkseni(veri.denemeTrend.map((d) => d.net));
   // 9-10. sınıf: tek Branş çizgisi, TYT/AYT hedef girişi yok (bkz. analiz.ts).
   const bransKapsami = veri.denemeKapsami === "brans";
   const turTrendi = (tur: GrafikTuru): TrendSonucu => (tur === "BRANS" ? veri.bransTrendYonu : veri.denemeTrendYonuTur[tur]);
@@ -113,12 +130,25 @@ export function AnalizPaneli({
     bayatKonuOrani,
   }), [veri.sonAktiviteGunFarki, veri.denemeTrendYonu.yon, veri.verimlilikTrendYonu.yon, bayatKonuOrani]);
 
-  // Ders bazlı ortalama net grafiğinde tekil ders seçilince o dersin
-  // net trendi gösteriliyor (§1, yenilikler_1.txt). Dropdown, gerçekten
-  // veri girilmiş derslerden oluşuyor.
-  const dersSecenekleri = Object.keys(veri.dersGunlukNet).sort();
-  const seciliDers = searchParams.get("ders") && dersSecenekleri.includes(searchParams.get("ders") ?? "") ? searchParams.get("ders") : null;
-  const dersTrendChartData = seciliDers ? veri.dersGunlukNet[seciliDers].map((d) => ({ gun: tarihFormat(d.tarih), net: d.net })) : [];
+  // Ders bazlı ortalama net grafiği (yan grafik). Kaynak: deneme türleri
+  // (TYT/AYT/Branş, deneme ders sonuçlarından) ve soru çözümü. Kullanıcı
+  // bulgusu (10.12.2026): grafik yalnız soru çözümünden beslendiği için
+  // yalnız denemesi olan öğrencilerde boş kalıyordu. Tekil ders seçilince
+  // o dersin net trendi çizilir (§1, yenilikler_1.txt).
+  const dersKaynaklari: DersKaynagi[] = [
+    ...veri.grafikTurleri.filter((t) => veri.denemeDersOzeti[t]),
+    ...(veri.dersNetOrtalama.length > 0 ? ["SORU" as const] : []),
+  ];
+  const [secilenKaynak, setSecilenKaynak] = useState<DersKaynagi | null>(null);
+  const dersKaynagi = secilenKaynak && dersKaynaklari.includes(secilenKaynak) ? secilenKaynak : dersKaynaklari[0] ?? null;
+  const dersOrtalamaVerisi = dersKaynagi === null ? [] : dersKaynagi === "SORU" ? veri.dersNetOrtalama : veri.denemeDersOzeti[dersKaynagi]!.ortalama;
+  const dersGunlukVerisi = dersKaynagi === null ? {} : dersKaynagi === "SORU" ? veri.dersGunlukNet : veri.denemeDersOzeti[dersKaynagi]!.gunluk;
+  const dersSecenekleri = dersOrtalamaVerisi.map((d) => d.ders);
+  const [secilenDers, setSecilenDers] = useState<string | null>(null);
+  const seciliDers = secilenDers && dersSecenekleri.includes(secilenDers) ? secilenDers : null;
+  const dersTrendChartData = seciliDers ? dersGunlukVerisi[seciliDers].map((d) => ({ gun: tarihFormat(d.tarih), net: d.net })) : [];
+  const dersEkseni = netEkseni(seciliDers ? dersTrendChartData.map((d) => d.net) : dersOrtalamaVerisi.map((d) => d.net));
+  const dersDonemEki = dersKaynagi === "SORU" ? (veri.donem !== "tum" ? ` — ${RAPOR_DONEMI_ETIKET[veri.donem]}` : "") : (veri.donem !== "tum" ? " — tüm denemeler" : "");
 
   // Kullanıcı bulgusu (27.08.2026): "dersi seçince sayfa yukarıdan
   // başlıyor" — router.push varsayılan olarak sayfayı en başa kaydırıyor;
@@ -127,12 +157,6 @@ export function AnalizPaneli({
   function donemDegistir(donem: RaporDonemi) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("donem", donem);
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
-  }
-
-  function dersDegistir(ders: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (ders) params.set("ders", ders); else params.delete("ders");
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
@@ -226,13 +250,13 @@ export function AnalizPaneli({
           {denemeChartData.length === 0 ? (
             <BosDurum />
           ) : (
-            <ResponsiveContainer width="100%" height={200}>
+            <ResponsiveContainer width="100%" height={240}>
               <LineChart data={denemeChartData} margin={{ left: -20, right: 10, top: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
                 <XAxis dataKey="tarih" tick={{ fontSize: 11, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
                 {/* Kullanıcı bulgusu (09.11.2026): 99,5 netlik nokta eksenin tam 100 tepesine
-                    yapışıp "net 100'de duruyor" gibi görünüyordu. Üstte ~%10 pay bırakılır. */}
-                <YAxis domain={[0, denemeEksenAdimi * 4]} ticks={[0, 1, 2, 3, 4].map((i) => i * denemeEksenAdimi)} tick={{ fontSize: 11, fill: TEXT_MUTED }} axisLine={false} tickLine={false} />
+                    yapışıp "net 100'de duruyor" gibi görünüyordu; tepede pay bırakılır. */}
+                <YAxis {...netYEkseniAyarlari(denemeEkseni)} />
                 <RTooltip cursor={false} contentStyle={{ fontSize: 12, borderRadius: 12, border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT }} labelStyle={{ color: TEXT_MUTED }} itemStyle={{ color: TEXT }} />
                 <Legend wrapperStyle={{ fontSize: 11, color: TEXT_MUTED }} />
                 {veri.grafikTurleri.map((tur) => {
@@ -248,11 +272,11 @@ export function AnalizPaneli({
         <div className="sfec-grafik-karti sfec-grafik-karti--sag sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
           <div className="flex items-center justify-between gap-2 mb-4 flex-wrap print:hidden">
             <div className="flex items-center gap-2 flex-wrap">
-              <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold">Ders bazlı {seciliDers ? "net trendi" : "ortalama net"}{veri.donem !== "tum" ? ` — ${RAPOR_DONEMI_ETIKET[veri.donem]}` : ""}</span>
-              {seciliDers && <TrendRozeti trend={veri.dersTrendYonu[seciliDers] ?? { yon: null, haftalikDegisim: null }} />}
+              <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold">Ders bazlı {seciliDers ? "net trendi" : "ortalama net"}{dersDonemEki}</span>
+              {seciliDers && dersKaynagi === "SORU" && <TrendRozeti trend={veri.dersTrendYonu[seciliDers] ?? { yon: null, haftalikDegisim: null }} />}
             </div>
             {dersSecenekleri.length > 0 && (
-              <select value={seciliDers ?? ""} onChange={(e) => dersDegistir(e.target.value)}
+              <select value={seciliDers ?? ""} onChange={(e) => setSecilenDers(e.target.value || null)} aria-label="Ders"
                 className="text-xs font-semibold px-2.5 py-1.5 rounded-xl outline-none"
                 style={{ border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT, color: TEXT }}>
                 <option value="">Tüm dersler</option>
@@ -260,29 +284,46 @@ export function AnalizPaneli({
               </select>
             )}
           </div>
-          <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold mb-4 hidden print:block">Ders bazlı ortalama net</span>
+          {dersKaynaklari.length > 1 && (
+            <div role="group" aria-label="Ders ortalaması kaynağı" className="-mt-2 mb-3 flex flex-wrap gap-1.5 print:hidden">
+              {dersKaynaklari.map((k) => (
+                <button key={k} type="button" aria-pressed={dersKaynagi === k} onClick={() => { setSecilenKaynak(k); setSecilenDers(null); }}
+                  className="sfec-btn rounded-full px-3 py-1 text-[11px] font-bold"
+                  style={{ background: dersKaynagi === k ? MINT : "transparent", color: dersKaynagi === k ? MINT_ON : TEXT_MUTED, border: `2px solid ${dersKaynagi === k ? MINT : BORDER_STRONG}` }}>
+                  {DERS_KAYNAGI_ETIKET[k]}{k === "SORU" ? "" : " denemeleri"}
+                </button>
+              ))}
+            </div>
+          )}
+          {dersKaynaklari.length === 1 && dersKaynagi && (
+            <p className="-mt-2 mb-3 text-[11px] font-semibold print:hidden" style={{ color: TEXT_MUTED }}>{DERS_KAYNAGI_ETIKET[dersKaynagi]}{dersKaynagi === "SORU" ? "" : " denemeleri"}</p>
+          )}
+          <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold mb-4 hidden print:block">Ders bazlı ortalama net{dersKaynagi ? ` — ${DERS_KAYNAGI_ETIKET[dersKaynagi]}` : ""}</span>
           {seciliDers ? (
             dersTrendChartData.length === 0 ? <BosDurum /> : (
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={dersTrendChartData} margin={{ left: -20, right: 10 }}>
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={dersTrendChartData} margin={{ left: -20, right: 10, top: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
                   <XAxis dataKey="gun" tick={{ fontSize: 11, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: TEXT_MUTED }} axisLine={false} tickLine={false} />
+                  <YAxis {...netYEkseniAyarlari(dersEkseni)} />
                   <RTooltip cursor={false} reverseDirection={{ x: true }} wrapperStyle={{ zIndex: 30 }} contentStyle={{ fontSize: 12, borderRadius: 12, border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT }} labelStyle={{ color: TEXT_MUTED }} itemStyle={{ color: TEXT }} formatter={(deger) => [deger, seciliDers]} />
                   <Line type="monotone" dataKey="net" stroke={SKY} strokeWidth={2.25} dot={{ r: 3.5, fill: SKY, strokeWidth: 2, stroke: BG1 }} />
                 </LineChart>
               </ResponsiveContainer>
             )
-          ) : veri.dersNetOrtalama.length === 0 ? (
+          ) : dersOrtalamaVerisi.length === 0 ? (
             <BosDurum />
           ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={veri.dersNetOrtalama} margin={{ left: -20, right: 10 }}>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={dersOrtalamaVerisi} margin={{ left: -20, right: 10, top: 18 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
                 <XAxis dataKey="ders" tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} interval={0} angle={-25} textAnchor="end" height={50} />
-                <YAxis tick={{ fontSize: 11, fill: TEXT_MUTED }} axisLine={false} tickLine={false} />
+                <YAxis {...netYEkseniAyarlari(dersEkseni)} />
                 <RTooltip shared={false} cursor={false} reverseDirection={{ x: true }} wrapperStyle={{ zIndex: 30 }} contentStyle={{ fontSize: 12, borderRadius: 12, border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT }} labelStyle={{ color: TEXT_MUTED }} itemStyle={{ color: TEXT }} />
-                <Bar dataKey="net" fill={SKY} activeBar={false} radius={[5, 5, 0, 0]} maxBarSize={34} />
+                <Bar dataKey="net" name="Ortalama net" fill={SKY} activeBar={false} radius={[5, 5, 0, 0]} maxBarSize={34}>
+                  {/* Ortalama çubuğun üstünde yazılı: dokunmatik ekranda tooltip açmadan okunur. */}
+                  <LabelList dataKey="net" position="top" formatter={(v: unknown) => (typeof v === "number" ? v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "")} style={{ fontSize: 10, fontWeight: 700, fill: TEXT }} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -348,7 +389,7 @@ function DonemOzeti({ veri, onGenel }: { veri: AnalizVerisi; onGenel: () => void
     <section className="flex flex-col gap-4" aria-label={`${donemEtiketi} istatistikleri`}>
       <div>
         <h3 className="text-lg font-bold" style={{ color: TEXT, fontFamily: "var(--font-baloo)" }}>{donemEtiketi} özeti</h3>
-        <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>Bu dönemde girilen soru, konu çalışma ve deneme verileri. Deneme net trendi tüm denemeleri, ders bazlı grafik yalnız bu dönemi gösterir.</p>
+        <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>Bu dönemde girilen soru, konu çalışma ve deneme verileri. Deneme grafikleri tüm denemeleri, ders bazlı soru çözümü grafiği yalnız bu dönemi gösterir.</p>
         <p className="mt-1 text-xs print:hidden" style={{ color: TEXT_MUTED }}>
           Hedef, içgörü, hız ve sınav saati kartları sabit zaman pencereleriyle hesaplandığı için yalnız{" "}
           <button type="button" onClick={onGenel} className="sfec-btn font-bold underline" style={{ color: TEXT }}>Genel görünümde</button> yer alır.
