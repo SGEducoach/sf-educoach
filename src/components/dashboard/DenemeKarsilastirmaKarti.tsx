@@ -48,7 +48,7 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
         )}
       </div>
       <p className="text-xs mb-4" style={{ color: TEXT_MUTED }}>
-        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Sınıf ve okul grafiklerinde noktaların üstündeki sayı o denemedeki sıradır (21/26: 26 kişi içinde 21.). Ayrıntı için bir noktaya ya da aşağıdaki denemelerden birine tıklayın.
+        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için noktaya ya da aşağıdaki denemelerden birine tıklayın.
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -85,9 +85,34 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
   const ortalamaAdi = olcut === "sinif" ? "Sınıf ortalaması" : "Okul ortalaması";
   const ortalamaVar = veri.some((v) => v.ortalama !== null);
 
+  // Grafiğin yanında seçili denemedeki sıra (kullanıcı isteği 10.12.2026:
+  // "o denemede kaçıncı olduğu, 78. ya da 80. gibi") — önceki denemeye göre
+  // kaç basamak çıktığı/indiği okla. Kendine göre grafikte net ve farkı.
+  const seciliNokta = noktalar[secili];
+  const oncekiNokta = secili > 0 ? noktalar[secili - 1] : null;
+  const seciliKonum = seciliNokta ? konumu(seciliNokta) : null;
+  const oncekiKonum = oncekiNokta ? konumu(oncekiNokta) : null;
+
   return (
     <div className="rounded-2xl p-3" style={{ border: `2px solid ${BORDER}`, background: BG1_ALT }}>
-      <div className="text-[13px] font-bold mb-2" style={{ color: TEXT }}>{baslik}</div>
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <div className="text-[13px] font-bold" style={{ color: TEXT }}>{baslik}</div>
+          {seciliNokta && <div className="text-[11px]" style={{ color: TEXT_MUTED }}>{kisaTarih(seciliNokta.tarih)} · {seciliNokta.yayinevi || "Yayınevi yok"}</div>}
+        </div>
+        {olcut === "kendi" && seciliNokta && (
+          <div className="text-right leading-tight">
+            <div><span className="text-xl font-bold" style={{ color: TEXT }}>{sayi(seciliNokta.net)}</span><span className="text-xs" style={{ color: TEXT_MUTED }}> net</span></div>
+            {seciliNokta.oncekiFark !== null && <Ok deger={seciliNokta.oncekiFark} metin={`${sayi(Math.abs(seciliNokta.oncekiFark))} net`} />}
+          </div>
+        )}
+        {olcut !== "kendi" && seciliKonum && (
+          <div className="text-right leading-tight" aria-label={`${seciliKonum.kisi} kişi içinde ${seciliKonum.sira}.`}>
+            <div><span className="text-xl font-bold" style={{ color: TEXT }}>{seciliKonum.sira}.</span><span className="text-xs" style={{ color: TEXT_MUTED }}> / {seciliKonum.kisi} kişi</span></div>
+            {oncekiKonum && <Ok deger={oncekiKonum.sira - seciliKonum.sira} metin={`${Math.abs(oncekiKonum.sira - seciliKonum.sira)} sıra`} onceki={`önceki denemede ${oncekiKonum.sira}.`} />}
+          </div>
+        )}
+      </div>
       {olcut !== "kendi" && !ortalamaVar ? (
         <div className="text-xs py-10 text-center" style={{ color: TEXT_MUTED }}>Bu denemelere başka öğrenci girmemiş.</div>
       ) : (
@@ -120,6 +145,17 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
         <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5" style={{ background: SKY }} />Öğrencinin neti</span>
         {olcut !== "kendi" && <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5" style={{ background: ortalamaRengi }} />{ortalamaAdi}</span>}
       </div>
+    </div>
+  );
+}
+
+// deger > 0 iyiye gidiş (net arttı / sıra yükseldi), < 0 gerileme.
+function Ok({ deger, metin, onceki }: { deger: number; metin: string; onceki?: string }) {
+  const renk = deger === 0 ? TEXT_MUTED : deger > 0 ? MINT : BLUSH;
+  return (
+    <div className="text-[11px] font-semibold" style={{ color: renk }}>
+      <div className="whitespace-nowrap">{deger === 0 ? "değişmedi" : `${deger > 0 ? "▲" : "▼"} ${metin}`}</div>
+      {onceki && <div className="font-normal whitespace-nowrap" style={{ color: TEXT_MUTED }}>{onceki}</div>}
     </div>
   );
 }
