@@ -28,6 +28,21 @@ function dersAdiNormalize(ad: string): string {
   return ad.trim().replace(/-\d$/, "").replace(/^Felsefe Grubu$/i, "Felsefe");
 }
 
+// Ad sadeleşince aynı derse düşen satırlar toplanır (kullanıcı bulgusu
+// 10.12.2026, FEN AYT): Sözel öğrencide Tarih-1 + Tarih-2 ikisi de "Tarih"
+// olup tek upsert'te iki kez gidiyor, veritabanı "ON CONFLICT DO UPDATE
+// command cannot affect row a second time" ile bütün satırı reddediyordu.
+export function dersSonuclariniBirlestir(sonuclar: DenemeDersSonucu[]): DenemeDersSonucu[] {
+  const harita = new Map<string, DenemeDersSonucu>();
+  for (const s of sonuclar) {
+    const ders = dersAdiNormalize(s.ders);
+    const mevcut = harita.get(ders);
+    if (mevcut) { mevcut.dogru += s.dogru; mevcut.yanlis += s.yanlis; }
+    else harita.set(ders, { ders, dogru: s.dogru, yanlis: s.yanlis });
+  }
+  return [...harita.values()];
+}
+
 // Aynı gün + tür için iki yayınevi adı aynı denemeyi mi gösteriyor?
 // Büyük/küçük harf, boşluk ve noktalama yok sayılır; biri diğerini içeriyorsa
 // ("DUBLÖR" ⊂ "LİMİT(DUBLÖR)") da aynı sayılır. 18.09 denemesi "orbital" ve
@@ -156,14 +171,10 @@ export async function ogretmenDenemeSonucuKaydet(
   if (hazirlik.error || !hazirlik.denemeId) return { error: hazirlik.error ?? "Deneme oluşturulamadı.", denemeId: null };
   const denemeId = hazirlik.denemeId;
 
-  const okulDersleri = [...new Set(input.dersSonuclari.map((sonuc) => dersAdiNormalize(sonuc.ders)))];
+  const birlesik = dersSonuclariniBirlestir(input.dersSonuclari);
+  const okulDersleri = birlesik.map((sonuc) => sonuc.ders);
   const { error: dersHatasi } = await admin.from("deneme_ders_sonuclari").upsert(
-    input.dersSonuclari.map((sonuc) => ({
-      deneme_id: denemeId,
-      ders: dersAdiNormalize(sonuc.ders),
-      dogru: sonuc.dogru,
-      yanlis: sonuc.yanlis,
-    })),
+    birlesik.map((sonuc) => ({ deneme_id: denemeId, ...sonuc })),
     { onConflict: "deneme_id,ders" },
   );
   if (dersHatasi) return { error: dersHatasi.message, denemeId };
