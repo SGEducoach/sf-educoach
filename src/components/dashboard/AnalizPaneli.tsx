@@ -16,6 +16,8 @@ import type { KonuHakimiyetiSatiri } from "@/lib/konu-hakimiyeti";
 import { oncelikSiralamasiOlustur, icgoruMetinleriOlustur, riskSkoruHesapla, GRAFIK_TURU_ETIKET } from "@/lib/analiz-motoru";
 import type { GrafikTuru, TrendSonucu, HizDogrulukKategorisi, MakasTeshisi, OncelikSatiri, RiskDuzeyi, RiskSonucu } from "@/lib/analiz-motoru";
 import type { KohortKarsilastirmaSatiri } from "@/lib/analiz-kohort";
+import type { DenemeKarsilastirmasi } from "@/lib/deneme-karsilastirma";
+import { DenemeKarsilastirmaKarti } from "@/components/dashboard/DenemeKarsilastirmaKarti";
 import { hedefNetGuncelle } from "@/app/dashboard/veri-actions";
 import {
   BG0, BG1, BG1_ALT, BORDER, BORDER_STRONG, TEXT, TEXT_MUTED, MINT, MINT_BG, MINT_ON,
@@ -63,7 +65,7 @@ function netYEkseniAyarlari(eksen: ReturnType<typeof netEkseni>) {
 
 export function AnalizPaneli({
   veri, ogrenciAdi, konuHakimiyetiSatirlari = [], hedefDuzenlenebilir = false,
-  ogretmenGorunumu = false, kohortKarsilastirma = [],
+  ogretmenGorunumu = false, kohortKarsilastirma = [], denemeKarsilastirma = null,
 }: {
   veri: AnalizVerisi; ogrenciAdi?: string; konuHakimiyetiSatirlari?: KonuHakimiyetiSatiri[]; konuHakimiyetiTamGorunum?: boolean; konuHakimiyetiAytAlan?: AytAlan;
   // Analiz Motoru Faz A4 — hedef net'i öğrenci KENDİ girer; AnalizPaneli 4
@@ -78,6 +80,9 @@ export function AnalizPaneli({
   // öğrencinin/velinin kendi görünümünde HİÇ gösterilmez (motivasyon riski).
   ogretmenGorunumu?: boolean;
   kohortKarsilastirma?: KohortKarsilastirmaSatiri[];
+  // Deneme karşılaştırması (10.12.2026, rehberlik isteği): kendine/sınıfına/
+  // okuluna göre üç grafik. Aynı karar: yalnız öğretmen görünümünde.
+  denemeKarsilastirma?: DenemeKarsilastirmasi | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -328,6 +333,10 @@ export function AnalizPaneli({
             </ResponsiveContainer>
           )}
         </div>
+
+        {ogretmenGorunumu && denemeKarsilastirma && (
+          <div className="lg:col-span-2"><DenemeKarsilastirmaKarti veri={denemeKarsilastirma} /></div>
+        )}
 
         {veri.donem === "tum" && <>
         <div className="sfec-yazdir-ayrinti sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>

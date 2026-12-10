@@ -1,0 +1,168 @@
+"use client";
+
+// Deneme karşılaştırması (kullanıcı isteği 10.12.2026, rehberlik servisi):
+// üç grafik — kendine göre, sınıfına göre, okuluna göre — ve tıklanan
+// denemenin tarih + yayınevi + konum dökümü. Veri: lib/deneme-karsilastirma.ts.
+// Yalnız öğretmen/rehber/müdür/admin görünümünde gösterilir.
+import { useState } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, LabelList } from "recharts";
+import { netEkseni } from "@/lib/deneme-ders-ozeti";
+import { GRAFIK_TURU_ETIKET, type GrafikTuru } from "@/lib/analiz-motoru";
+import type { DenemeKarsilastirmasi, DenemeKonumu, KarsilastirmaNoktasi } from "@/lib/deneme-karsilastirma";
+import { BG1, BG1_ALT, BORDER, BORDER_STRONG, TEXT, TEXT_MUTED, SKY, SKY_BG, BUTTER, LILAC, MINT, BLUSH } from "@/lib/theme";
+
+const TUR_SIRASI: GrafikTuru[] = ["TYT", "AYT", "BRANS"];
+const sayi = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+const isaretli = (n: number) => `${n > 0 ? "+" : ""}${sayi(n)}`;
+const kisaTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+const uzunTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+
+type Olcut = "kendi" | "sinif" | "okul";
+
+export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi }) {
+  const turler = TUR_SIRASI.filter((t) => (veri.turler[t]?.length ?? 0) > 0);
+  const [secilenTur, setSecilenTur] = useState<GrafikTuru | null>(null);
+  const tur = secilenTur && turler.includes(secilenTur) ? secilenTur : turler[0];
+  const noktalar = tur ? veri.turler[tur]! : [];
+  const [secilenIndeks, setSecilenIndeks] = useState<number | null>(null);
+  const indeks = secilenIndeks !== null && secilenIndeks < noktalar.length ? secilenIndeks : noktalar.length - 1;
+  if (!tur || noktalar.length === 0) return null;
+
+  const okulEtiketi = `${veri.seviye}. sınıflar`;
+  const sec = (i: number) => setSecilenIndeks(i);
+
+  return (
+    <div className="sfec-grafik-karti sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
+      <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+        <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold">Deneme Karşılaştırması</span>
+        {turler.length > 1 && (
+          <span className="flex items-center gap-1.5 flex-wrap print:hidden">
+            {turler.map((t) => (
+              <button key={t} type="button" aria-pressed={t === tur} onClick={() => { setSecilenTur(t); setSecilenIndeks(null); }}
+                className="sfec-btn text-xs font-semibold px-2.5 py-1 rounded-xl"
+                style={{ border: `2px solid ${t === tur ? SKY : BORDER_STRONG}`, background: t === tur ? SKY_BG : BG1_ALT, color: TEXT }}>
+                {GRAFIK_TURU_ETIKET[t]}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      <p className="text-xs mb-4" style={{ color: TEXT_MUTED }}>
+        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Sınıf ve okul grafiklerinde noktaların üstündeki sayı o denemedeki sıradır (21/26: 26 kişi içinde 21.). Ayrıntı için bir noktaya ya da aşağıdaki denemelerden birine tıklayın.
+      </p>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <OlcutGrafigi olcut="kendi" baslik="Kendine göre" noktalar={noktalar} secili={indeks} onSec={sec} />
+        <OlcutGrafigi olcut="sinif" baslik="Sınıfına göre" noktalar={noktalar} secili={indeks} onSec={sec} />
+        <OlcutGrafigi olcut="okul" baslik={`Okuluna göre (${okulEtiketi})`} noktalar={noktalar} secili={indeks} onSec={sec} />
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Denemeler">
+        {noktalar.map((n, i) => (
+          <button key={n.anahtar} type="button" aria-pressed={i === indeks} onClick={() => sec(i)}
+            className="sfec-btn text-xs px-2.5 py-1 rounded-xl"
+            style={{ border: `2px solid ${i === indeks ? SKY : BORDER}`, background: i === indeks ? SKY_BG : BG1_ALT, color: TEXT }}>
+            <span className="font-semibold">{kisaTarih(n.tarih)}</span> · {n.yayinevi || "Yayınevi yok"}
+          </button>
+        ))}
+      </div>
+
+      <DenemeAyrintisi nokta={noktalar[indeks]} onceki={indeks > 0 ? noktalar[indeks - 1] : null} okulEtiketi={okulEtiketi} tur={tur} />
+    </div>
+  );
+}
+
+function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
+  olcut: Olcut; baslik: string; noktalar: KarsilastirmaNoktasi[]; secili: number; onSec: (i: number) => void;
+}) {
+  const konumu = (n: KarsilastirmaNoktasi): DenemeKonumu | null => (olcut === "sinif" ? n.sinif : olcut === "okul" ? n.okul : null);
+  const veri = noktalar.map((n, i) => {
+    const k = konumu(n);
+    return { i, etiket: kisaTarih(n.tarih), net: n.net, netEtiket: sayi(n.net), ortalama: k?.ortalama ?? null, sira: k ? `${k.sira}/${k.kisi}` : "" };
+  });
+  const eksen = netEkseni([...veri.map((v) => v.net), ...veri.flatMap((v) => (v.ortalama === null ? [] : [v.ortalama]))]);
+  const ortalamaRengi = olcut === "sinif" ? BUTTER : LILAC;
+  const ortalamaAdi = olcut === "sinif" ? "Sınıf ortalaması" : "Okul ortalaması";
+  const ortalamaVar = veri.some((v) => v.ortalama !== null);
+
+  return (
+    <div className="rounded-2xl p-3" style={{ border: `2px solid ${BORDER}`, background: BG1_ALT }}>
+      <div className="text-[13px] font-bold mb-2" style={{ color: TEXT }}>{baslik}</div>
+      {olcut !== "kendi" && !ortalamaVar ? (
+        <div className="text-xs py-10 text-center" style={{ color: TEXT_MUTED }}>Bu denemelere başka öğrenci girmemiş.</div>
+      ) : (
+        <ResponsiveContainer width="100%" height={200}>
+          <LineChart data={veri} margin={{ left: -20, right: 12, top: 16 }}
+            onClick={(s) => { const i = Number((s as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex); if (Number.isInteger(i)) onSec(i); }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
+            <XAxis dataKey="i" type="category" tickFormatter={(i: number) => veri[i]?.etiket ?? ""} tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
+            <YAxis domain={[0, eksen.ust]} ticks={eksen.ticks} interval={0}
+              tickFormatter={(v: number) => (v % eksen.etiketAdimi === 0 ? String(v) : "")}
+              tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={false} tickLine={false} />
+            <RTooltip cursor={false} labelFormatter={(i) => veri[Number(i)]?.etiket ?? ""}
+              formatter={(deger, ad) => [typeof deger === "number" ? sayi(deger) : String(deger), ad]}
+              contentStyle={{ fontSize: 12, borderRadius: 12, border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT }} labelStyle={{ color: TEXT_MUTED }} itemStyle={{ color: TEXT }} />
+            {olcut !== "kendi" && (
+              <Line type="monotone" dataKey="ortalama" name={ortalamaAdi} stroke={ortalamaRengi} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 2.5, fill: ortalamaRengi }} connectNulls isAnimationActive={false} />
+            )}
+            <Line type="monotone" dataKey="net" name="Öğrencinin neti" stroke={SKY} strokeWidth={2.25} isAnimationActive={false}
+              dot={(p: { cx?: number; cy?: number; index?: number }) => (
+                <circle key={`n-${p.index}`} cx={p.cx} cy={p.cy} r={p.index === secili ? 5.5 : 3.5} fill={p.index === secili ? TEXT : SKY} stroke={BG1} strokeWidth={2} />
+              )}
+              activeDot={{ r: 6, onClick: (_e: unknown, d: unknown) => { const i = (d as { index?: number })?.index; if (typeof i === "number") onSec(i); } }}>
+              {/* Kendine göre: net; sınıf/okul: o denemedeki sıra. */}
+              <LabelList dataKey={olcut === "kendi" ? "netEtiket" : "sira"} position="top" style={{ fontSize: 10, fill: TEXT_MUTED, fontWeight: 600 }} />
+            </Line>
+          </LineChart>
+        </ResponsiveContainer>
+      )}
+      <div className="flex items-center gap-3 text-[11px] mt-1" style={{ color: TEXT_MUTED }}>
+        <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5" style={{ background: SKY }} />Öğrencinin neti</span>
+        {olcut !== "kendi" && <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5" style={{ background: ortalamaRengi }} />{ortalamaAdi}</span>}
+      </div>
+    </div>
+  );
+}
+
+function Degisim({ deger }: { deger: number }) {
+  const renk = deger === 0 ? TEXT_MUTED : deger > 0 ? MINT : BLUSH;
+  return <span className="font-semibold" style={{ color: renk }}>{deger === 0 ? "±0" : isaretli(deger)} net</span>;
+}
+
+function KonumSatiri({ baslik, kendiNet, konum, oncekiKonum }: { baslik: string; kendiNet: number; konum: DenemeKonumu | null; oncekiKonum: DenemeKonumu | null }) {
+  return (
+    <div className="rounded-2xl p-3" style={{ border: `2px solid ${BORDER}`, background: BG1_ALT }}>
+      <div className="text-xs font-bold mb-1" style={{ color: TEXT }}>{baslik}</div>
+      {konum === null ? (
+        <div className="text-xs" style={{ color: TEXT_MUTED }}>Bu denemeye başka öğrenci girmemiş.</div>
+      ) : (
+        <div className="text-xs space-y-0.5" style={{ color: TEXT_MUTED }}>
+          <div>Sıra: <strong style={{ color: TEXT }}>{konum.sira}. / {konum.kisi} kişi</strong>
+            {oncekiKonum && <> · önceki denemede {oncekiKonum.sira}. / {oncekiKonum.kisi}</>}</div>
+          <div>Ortalama: <strong style={{ color: TEXT }}>{sayi(konum.ortalama)} net</strong> · ortalamaya göre <Degisim deger={Math.round((kendiNet - konum.ortalama) * 100) / 100} /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DenemeAyrintisi({ nokta, onceki, okulEtiketi, tur }: { nokta: KarsilastirmaNoktasi; onceki: KarsilastirmaNoktasi | null; okulEtiketi: string; tur: GrafikTuru }) {
+  return (
+    <div className="mt-3 rounded-2xl p-4" style={{ border: `2px solid ${SKY}`, background: BG1 }}>
+      <div className="text-sm font-bold mb-3" style={{ color: TEXT }}>
+        {uzunTarih(nokta.tarih)} · {nokta.yayinevi || "Yayınevi yok"} · {GRAFIK_TURU_ETIKET[tur]}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-2xl p-3" style={{ border: `2px solid ${BORDER}`, background: BG1_ALT }}>
+          <div className="text-xs font-bold mb-1" style={{ color: TEXT }}>Kendine göre</div>
+          <div className="text-xs space-y-0.5" style={{ color: TEXT_MUTED }}>
+            <div>Net: <strong style={{ color: TEXT }}>{sayi(nokta.net)}</strong></div>
+            <div>{nokta.oncekiFark === null || !onceki ? "İlk denemesi" : <>Önceki denemeye ({kisaTarih(onceki.tarih)}) göre <Degisim deger={nokta.oncekiFark} /></>}</div>
+          </div>
+        </div>
+        <KonumSatiri baslik="Sınıfına göre" kendiNet={nokta.net} konum={nokta.sinif} oncekiKonum={onceki?.sinif ?? null} />
+        <KonumSatiri baslik={`Okuluna göre (${okulEtiketi})`} kendiNet={nokta.net} konum={nokta.okul} oncekiKonum={onceki?.okul ?? null} />
+      </div>
+    </div>
+  );
+}

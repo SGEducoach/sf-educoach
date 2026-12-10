@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { analizVerisiGetir } from "@/lib/analiz";
 import type { RaporDonemi } from "@/lib/analiz";
 import { kohortKarsilastirmasiGetir } from "@/lib/analiz-kohort";
+import { denemeKarsilastirmasiGetir } from "@/lib/deneme-karsilastirma";
 import { konuHakimiyetiOzetiGetir } from "@/lib/konu-hakimiyeti";
 import { kademeBul } from "@/lib/kademe";
 import { ortaokulVeliRaporuGetir } from "@/lib/ortaokul-veli-raporu";
@@ -141,6 +142,7 @@ async function OgrenciSayfasi({ admin, userId, ad, donem }: { admin: AdminClient
           analizVerisiGetir(istemci, userId, donem),
           konuHakimiyetiOzetiGetir(istemci, userId),
           kohortKarsilastirmasiGetir(istemci, userId),
+          denemeKarsilastirmasiGetir(istemci, userId),
         ]),
     kademe === "ortaokul" ? ortaokulVeliRaporuGetir(istemci, userId) : Promise.resolve(null),
     kademe === "ilkokul" ? ilkokulOgrenciRaporuGetir(istemci, userId) : Promise.resolve(null),
@@ -158,7 +160,7 @@ async function OgrenciSayfasi({ admin, userId, ad, donem }: { admin: AdminClient
     {yksVerisi && (
       <AnalizPaneli veri={yksVerisi[0]} ogrenciAdi={ad}
         konuHakimiyetiSatirlari={yksVerisi[1].satirlar} konuHakimiyetiTamGorunum={yksVerisi[1].tamGorunum}
-        konuHakimiyetiAytAlan={yksVerisi[1].aytAlan} ogretmenGorunumu kohortKarsilastirma={yksVerisi[2]} />
+        konuHakimiyetiAytAlan={yksVerisi[1].aytAlan} ogretmenGorunumu kohortKarsilastirma={yksVerisi[2]} denemeKarsilastirma={yksVerisi[3]} />
     )}
     <OgrenciVeriKayitlari gruplar={[
       { baslik: "Konu Çalışmaları", kayitlar: (konular ?? []).map((r) => ({ id: r.id, tur: "konu" as const, metin: `${r.tarih} · ${r.ders} · ${r.konu} · ${r.sure_dakika} dk` })) },

@@ -42,6 +42,11 @@ export interface KohortKarsilastirmaSatiri {
 // da aynı k-anonymity eşiğini uygular; burada hangi temelin seçileceğini belirler).
 const ORTAK_DENEME_MIN_DIGER = 3;
 
+// 9-10. sınıf yalnız Branş; 11. sınıf TYT + Branş (+ AYT varsa); 12 TYT + AYT.
+export function kohortTurleri(seviye: string | null | undefined): readonly ("TYT" | "AYT" | "BRANS")[] {
+  return dokuzOnSinifMi(seviye) ? ["BRANS"] : seviye === "11" ? ["TYT", "BRANS", "AYT"] : ["TYT", "AYT"];
+}
+
 export async function kohortKarsilastirmasiGetir(
   supabase: Awaited<ReturnType<typeof createClient>>,
   studentId: string,
@@ -52,8 +57,7 @@ export async function kohortKarsilastirmasiGetir(
   if (!classId) return [];
   // 9-10. sınıf yalnız Branş denemesiyle karşılaştırılır (bkz. analiz.ts denemeKapsami).
   // 11. sınıf TYT + Branş (+ AYT varsa) — grafikTurleriBelirle ile aynı kural (13.11.2026).
-  const seviye = ogrenci?.classes?.seviye;
-  const turler = dokuzOnSinifMi(seviye) ? (["BRANS"] as const) : seviye === "11" ? (["TYT", "BRANS", "AYT"] as const) : (["TYT", "AYT"] as const);
+  const turler = kohortTurleri(ogrenci?.classes?.seviye);
 
   const { data: sinifOgrencileri } = await supabase.from("students").select("id").eq("class_id", classId);
   const sinifIdleri = ((sinifOgrencileri ?? []) as { id: string }[]).map((s) => s.id);

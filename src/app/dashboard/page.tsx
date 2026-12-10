@@ -27,6 +27,7 @@ import { GrupOgrenciAktivasyonu } from "@/components/dashboard/GrupOgrenciAktiva
 import { analizVerisiGetir } from "@/lib/analiz";
 import type { RaporDonemi } from "@/lib/analiz";
 import { kohortKarsilastirmasiGetir } from "@/lib/analiz-kohort";
+import { denemeKarsilastirmasiGetir } from "@/lib/deneme-karsilastirma";
 import { ogrencininZayifKonulariGetir } from "@/lib/konu-raporu";
 import { konuDurumuKapsamlari } from "@/lib/konu-durumu-verisi";
 import { sinifKartOzetleriGetir } from "@/lib/sinif-kart-ozeti";
@@ -1419,14 +1420,15 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
       // Ortaokul çocuğu için bu YANLIŞ BİLGİ. Artık ortaokul raporu
       // gösteriliyor; beş ağır YKS sorgusu da hiç çalışmıyor.
       const ortaokulOgrencisi = kademeBul(o.classes?.seviye) === "ortaokul" && await ortaokulAktifMi(supabase);
-      const [analiz, konuHakimiyetiOzeti, kohort, denemeKonu, denemeKarneleri, ortaokulRaporu] = ortaokulOgrencisi
-        ? [null, null, null, null, null, await ortaokulVeliRaporuGetir(okulOkumaClient, secilenOgrenciId)] as const
+      const [analiz, konuHakimiyetiOzeti, kohort, denemeKonu, denemeKarneleri, denemeKarsilastirma, ortaokulRaporu] = ortaokulOgrencisi
+        ? [null, null, null, null, null, null, await ortaokulVeliRaporuGetir(okulOkumaClient, secilenOgrenciId)] as const
         : [...(await Promise.all([
             analizVerisiGetir(okulOkumaClient, secilenOgrenciId, donem),
             konuHakimiyetiOzetiGetir(okulOkumaClient, secilenOgrenciId),
             kohortKarsilastirmasiGetir(okulOkumaClient, secilenOgrenciId),
             denemeKonuAnaliziGetir(okulOkumaClient, [secilenOgrenciId], OGRENCI_DENEME_SAYISI),
             denemeKarneleriGetir(okulOkumaClient, secilenOgrenciId),
+            denemeKarsilastirmasiGetir(okulOkumaClient, secilenOgrenciId),
           ])), null] as const;
       const ogrenciAdi = o.profiles?.ad ?? "İsimsiz";
       // Dershane müdürünün "ozet" bölümü yok (bkz. DERSHANE_MUDUR_MENUSU) —
@@ -1457,7 +1459,7 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
             <>
               <AnalizPaneli veri={analiz} ogrenciAdi={ogrenciAdi}
                 konuHakimiyetiSatirlari={konuHakimiyetiOzeti.satirlar} konuHakimiyetiTamGorunum={konuHakimiyetiOzeti.tamGorunum}
-                konuHakimiyetiAytAlan={konuHakimiyetiOzeti.aytAlan} ogretmenGorunumu kohortKarsilastirma={kohort} />
+                konuHakimiyetiAytAlan={konuHakimiyetiOzeti.aytAlan} ogretmenGorunumu kohortKarsilastirma={kohort} denemeKarsilastirma={denemeKarsilastirma} />
               <DenemeKarnesi karneler={denemeKarneleri} />
               <DenemeKonuAnalizi ozet={denemeKonu.ozet} kapsam="ogrenci" hata={denemeKonu.error} denemeKaydiSayisi={analiz.donem === "tum" && analiz.denemeKapsami === "yks" ? analiz.denemeTrend.length : undefined} />
             </>
