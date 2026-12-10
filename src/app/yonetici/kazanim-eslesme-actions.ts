@@ -6,7 +6,6 @@
 // konu hakimiyeti "ölçüm" sinyaline deneme sonuçlarını ekler (bkz.
 // konu-hakimiyeti.ts). requireAdmin() pdf-eslesme-actions.ts'teki gerekçeyle
 // burada da yeniden tanımlı.
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,13 +75,24 @@ async function mufredatAdaylari(admin: ReturnType<typeof createAdminClient>): Pr
 
 type KazanimRow = { deneme_id: string; ders: string; kazanim_metni: string; soru: number; dogru: number; yanlis: number };
 
+// Kullanıcı bulgusu (10.12.2026): "eşleşmeyen konu manuel kayıtta çok
+// bekliyorum" — ~71 bin konu satırı 1000'erli sayfalarla art arda okunuyordu
+// (71 ardışık istek). Sayfalar artık PARALEL_SAYFA'lık dalgalarla aynı anda
+// istenir; bir dalgada eksik dolu sayfa gelince durulur (sıra .order() ile sabit).
+const PARALEL_SAYFA = 8;
 async function sayfaSayfaCek<T>(sorgu: (bas: number, son: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<{ error: string | null; satirlar: T[] }> {
   const satirlar: T[] = [];
-  for (let bas = 0; ; bas += 1000) {
-    const { data, error } = await sorgu(bas, bas + 999);
-    if (error) return { error: error.message, satirlar };
-    satirlar.push(...((data as T[]) ?? []));
-    if (((data as T[]) ?? []).length < 1000) return { error: null, satirlar };
+  for (let dalga = 0; ; dalga += PARALEL_SAYFA) {
+    const sonuclar = await Promise.all(Array.from({ length: PARALEL_SAYFA }, (_, i) => {
+      const bas = (dalga + i) * 1000;
+      return sorgu(bas, bas + 999);
+    }));
+    for (const { data, error } of sonuclar) {
+      if (error) return { error: error.message, satirlar };
+      const sayfa = (data as T[]) ?? [];
+      satirlar.push(...sayfa);
+      if (sayfa.length < 1000) return { error: null, satirlar };
+    }
   }
 }
 
@@ -92,9 +102,14 @@ type DenemeBilgisi = { student_id: string; tarih: string; tur: string; yayinevi:
 
 async function denemeBilgileriniGetir(admin: ReturnType<typeof createAdminClient>, denemeIdleri: string[]): Promise<Map<string, DenemeBilgisi>> {
   const denemeBilgisi = new Map<string, DenemeBilgisi>();
-  for (let i = 0; i < denemeIdleri.length; i += 150) {
-    const { data } = await admin.from("denemeler").select("id, student_id, tarih, tur, yayinevi").in("id", denemeIdleri.slice(i, i + 150));
-    for (const d of (data as (DenemeBilgisi & { id: string })[]) ?? []) denemeBilgisi.set(d.id, d);
+  const parcalar: string[][] = [];
+  for (let i = 0; i < denemeIdleri.length; i += 150) parcalar.push(denemeIdleri.slice(i, i + 150));
+  for (let i = 0; i < parcalar.length; i += PARALEL_SAYFA) {
+    const sonuclar = await Promise.all(parcalar.slice(i, i + PARALEL_SAYFA).map((parca) =>
+      admin.from("denemeler").select("id, student_id, tarih, tur, yayinevi").in("id", parca)));
+    for (const { data } of sonuclar) {
+      for (const d of (data as (DenemeBilgisi & { id: string })[]) ?? []) denemeBilgisi.set(d.id, d);
+    }
   }
   return denemeBilgisi;
 }
@@ -197,21 +212,21 @@ export async function kazanimEslesmeVerisiGetir(): Promise<KazanimEslesmeVerisi>
 
 export async function kazanimEslesmeKaydet(
   kayitlar: { ders: string; kazanimMetni: string; konu: string }[],
-): Promise<{ error: string | null; kaydedilen: number }> {
+): Promise<{ error: string | null; kaydedilen: number; kaydedilenler: { ders: string; kazanimMetni: string; konu: string }[] }> {
   const { user, admin } = await requireAdmin();
   const adaylar = await mufredatAdaylari(admin);
   // Yalnızca müfredatta gerçekten olan konular kaydedilir.
   const gecerli = kayitlar.filter((k) => (adaylar[k.ders] ?? []).some((a) => a.konu === k.konu) && k.kazanimMetni.trim());
-  if (gecerli.length === 0) return { error: "Kaydedilecek geçerli eşleşme yok.", kaydedilen: 0 };
+  if (gecerli.length === 0) return { error: "Kaydedilecek geçerli eşleşme yok.", kaydedilen: 0, kaydedilenler: [] };
   const { error } = await admin.from("kazanim_konu_eslesmeleri").upsert(
     gecerli.map((k) => ({ ders: k.ders, kazanim_metni: k.kazanimMetni, konu: k.konu, created_by: user.id })),
     { onConflict: "ders,kazanim_metni" },
   );
-  if (error) return { error: error.message, kaydedilen: 0 };
+  if (error) return { error: error.message, kaydedilen: 0, kaydedilenler: [] };
   await admin.from("admin_audit_log").insert({ actor_id: user.id, eylem: "kazanim_konu_eslesme_kaydet", detay: { adet: gecerli.length } });
-  revalidatePath("/yonetici", "layout");
-  revalidatePath("/dashboard");
-  return { error: null, kaydedilen: gecerli.length };
+  // Sayfa yeniden doğrulanmaz (revalidatePath yok): liste kendi durumunu
+  // yerelde günceller; /dashboard eşleşmeleri her istekte okur.
+  return { error: null, kaydedilen: gecerli.length, kaydedilenler: gecerli };
 }
 
 export async function kazanimEslesmeSil(ders: string, kazanimMetni: string): Promise<{ error: string | null }> {
@@ -219,7 +234,5 @@ export async function kazanimEslesmeSil(ders: string, kazanimMetni: string): Pro
   const { error } = await admin.from("kazanim_konu_eslesmeleri").delete().eq("ders", ders).eq("kazanim_metni", kazanimMetni);
   if (error) return { error: error.message };
   await admin.from("admin_audit_log").insert({ actor_id: user.id, eylem: "kazanim_konu_eslesme_sil", detay: { ders, kazanim_metni: kazanimMetni } });
-  revalidatePath("/yonetici", "layout");
-  revalidatePath("/dashboard");
   return { error: null };
 }

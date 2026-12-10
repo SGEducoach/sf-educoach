@@ -5,7 +5,6 @@
 // tek ya da toplu onaylar. Onaylanan eşleşmeler Analiz Motoru'nun konu
 // hakimiyeti "ölçüm" sinyaline deneme sonuçlarını ekler.
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Sparkles, X } from "lucide-react";
 import { kazanimEslesmeKaydet, kazanimEslesmeSil, type KazanimEslesmeVerisi, type KazanimEslesmeSatiri } from "@/app/yonetici/kazanim-eslesme-actions";
 import { GUCLU_ONERI_ESIGI } from "@/lib/kazanim-konu-oneri";
@@ -49,17 +48,24 @@ function SoruBilgisi({ sorular }: { sorular: KazanimEslesmeSatiri["sorular"] }) 
 }
 
 export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Kullanıcı bulgusu (10.12.2026): kaydettikten sonra sayfanın tamamı (~71 bin
+  // konu satırı) yeniden okunduğu için çok bekleniyordu. Kaydedilen/kaldırılan
+  // eşleşmeler artık yerelde tutulur; sayfa yenilenmez.
+  const [yerelEslesmeler, setYerelEslesmeler] = useState<Record<string, string | null>>({});
   const [mesaj, setMesaj] = useState<string | null>(null);
   const [yalnizBekleyen, setYalnizBekleyen] = useState(true);
   const [ders, setDers] = useState(TUMU);
   const [secimler, setSecimler] = useState<Record<string, string>>(() =>
     Object.fromEntries(veri.satirlar.map((s) => [satirAnahtari(s), s.mevcutKonu ?? s.oneri?.konu ?? ""])));
 
-  const dersler = [...new Set(veri.satirlar.map((s) => s.ders))].sort((a, b) => a.localeCompare(b, "tr"));
-  const gosterilen = veri.satirlar.filter((s) => (!yalnizBekleyen || s.mevcutKonu === null) && (ders === TUMU || s.ders === ders));
-  const bekleyenSayisi = veri.satirlar.filter((s) => s.mevcutKonu === null).length;
+  const satirlar = veri.satirlar.map((s) => {
+    const anahtar = satirAnahtari(s);
+    return anahtar in yerelEslesmeler ? { ...s, mevcutKonu: yerelEslesmeler[anahtar] } : s;
+  });
+  const dersler = [...new Set(satirlar.map((s) => s.ders))].sort((a, b) => a.localeCompare(b, "tr"));
+  const gosterilen = satirlar.filter((s) => (!yalnizBekleyen || s.mevcutKonu === null) && (ders === TUMU || s.ders === ders));
+  const bekleyenSayisi = satirlar.filter((s) => s.mevcutKonu === null).length;
   // Toplu kaydetme yalnızca güçlü önerilere açık — zayıf öneriler tek tek onaylanır.
   const topluKaydedilecekler = gosterilen.filter((s) => s.mevcutKonu === null && s.oneri
     && s.oneri.puan >= GUCLU_ONERI_ESIGI && secimler[satirAnahtari(s)] === s.oneri.konu);
@@ -72,7 +78,9 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
     startTransition(async () => {
       const r = await kazanimEslesmeKaydet(kayitlar);
       setMesaj(r.error ? `Hata: ${r.error}` : `${r.kaydedilen} eşleşme kaydedildi.`);
-      if (!r.error) router.refresh();
+      if (!r.error) {
+        setYerelEslesmeler((m) => ({ ...m, ...Object.fromEntries(r.kaydedilenler.map((k) => [satirAnahtari(k), k.konu])) }));
+      }
     });
   }
 
@@ -80,7 +88,7 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
     startTransition(async () => {
       const r = await kazanimEslesmeSil(s.ders, s.kazanimMetni);
       setMesaj(r.error ? `Hata: ${r.error}` : "Eşleşme kaldırıldı.");
-      if (!r.error) router.refresh();
+      if (!r.error) setYerelEslesmeler((m) => ({ ...m, [satirAnahtari(s)]: null }));
     });
   }
 
