@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { denemeModeratorKurumu } from "@/lib/dershane-auth";
 import { ogretmenDenemeSonucuKaydet, yayineviAyniMi } from "@/lib/deneme-sonucu-kaydet";
+import { eslesmeNumarasiCelisiyor, numaraCelismeHatasi } from "@/lib/pdf-eslesme-numara";
 import { adlarBenzerMi } from "@/lib/ad-benzerligi";
 import { adNormalize } from "@/lib/validators";import { eslestirilebilirMi, pdfEslesmeDenemeAnahtari, pdfEslesmeDurumEtiketi } from "@/lib/pdf-eslesme-durum";
 import type { PdfEslesmeDurumEtiketi, PdfEslesmeDurumu } from "@/lib/pdf-eslesme-durum";
@@ -283,10 +284,14 @@ export async function pdfEslesmeAta(id: string, studentId: string): Promise<{ er
   if (kurumFiltresi && bekleyen.school_id !== kurumFiltresi) return { error: "Bu kayıt kurumunuza ait değil." };
 
   const { data: hedefOgrenci, error: ogrenciHatasi } = await admin.from("students")
-    .select("id, school_id").eq("id", studentId).maybeSingle();
+    .select("id, school_id, okul_no").eq("id", studentId).maybeSingle();
   if (ogrenciHatasi) return { error: ogrenciHatasi.message };
   if (!hedefOgrenci || hedefOgrenci.school_id !== bekleyen.school_id) {
     return { error: "Seçilen öğrenci bu kurumda değil." };
+  }
+  // NUMARA KORUMASI (10.12.2026): aynı adlı başka öğrencinin satırı atanmasın.
+  if (eslesmeNumarasiCelisiyor(bekleyen.ogrenci_no, hedefOgrenci.okul_no)) {
+    return { error: numaraCelismeHatasi(bekleyen.ogrenci_no, hedefOgrenci.okul_no) };
   }
 
   // ADAŞ KORUMASI: aynı denemede bu öğrenciye BAŞKA bir PDF satırı zaten
@@ -339,17 +344,20 @@ export async function pdfEslesmeAta(id: string, studentId: string): Promise<{ er
 export async function pdfEslesmeListeyeBagla(id: string, listeId: string): Promise<{ error: string | null }> {
   const { user, admin, kurumFiltresi } = await requireEslesmeYetkisi();
   const { data: bekleyen, error: bulmaHatasi } = await admin.from("pdf_deneme_eslesme_bekleyenler")
-    .select("id, school_id, yayinevi, tarih, tur, liste_ogrenci_id").eq("id", id).eq("durum", "bekliyor").maybeSingle();
+    .select("id, school_id, yayinevi, tarih, tur, liste_ogrenci_id, ogrenci_no").eq("id", id).eq("durum", "bekliyor").maybeSingle();
   if (bulmaHatasi) return { error: bulmaHatasi.message };
   if (!bekleyen) return { error: "Kayıt bulunamadı veya zaten işlenmiş." };
   if (kurumFiltresi && bekleyen.school_id !== kurumFiltresi) return { error: "Bu kayıt kurumunuza ait değil." };
   if (bekleyen.liste_ogrenci_id) return { error: "Bu satır zaten bir liste öğrencisine bağlı." };
 
   const { data: liste, error: listeHatasi } = await admin.from("okul_ogrenci_listesi")
-    .select("id, school_id, student_id").eq("id", listeId).maybeSingle();
+    .select("id, school_id, student_id, okul_no").eq("id", listeId).maybeSingle();
   if (listeHatasi) return { error: listeHatasi.message };
   if (!liste || liste.school_id !== bekleyen.school_id) return { error: "Seçilen öğrenci bu kurumun listesinde değil." };
   if (liste.student_id) return { error: "Bu öğrencinin hesabı var; hesap olarak seçip atayın." };
+  if (eslesmeNumarasiCelisiyor(bekleyen.ogrenci_no, liste.okul_no)) {
+    return { error: numaraCelismeHatasi(bekleyen.ogrenci_no, liste.okul_no) };
+  }
 
   const { data: ayniDenemede } = await admin.from("pdf_deneme_eslesme_bekleyenler").select("id, ad_soyad_ham")
     .eq("school_id", bekleyen.school_id).eq("yayinevi", bekleyen.yayinevi).eq("tarih", bekleyen.tarih).eq("tur", bekleyen.tur)
