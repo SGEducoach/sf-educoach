@@ -18,6 +18,7 @@ import {
   kullaniciAdiSanitize,
 } from "@/lib/validators";
 import { YukleniyorOverlay } from "@/components/YukleniyorOverlay";
+import { VELI_KVKK_METNI } from "@/lib/veli-kvkk";
 import { SeFuMarkaAdi, SeFuSlogan } from "@/components/SeFuWordmark";
 import { KurumTuruSecici } from "@/components/KurumTuruSecici";
 
@@ -160,7 +161,7 @@ export default function SignupForm({ kurallarMetni, kurallarVersiyon }: { kurall
         {role === "ogrenci" && kurumTuru === "dershane" && <DershaneOgrenciBilgisi />}
         {role === "ogrenci" && kurumTuru === "okul" && <OgrenciKayit key={kurumTuru} kurumTuru={kurumTuru} schools={schools} classes={classes} router={router} supabase={supabase} />}
         {role === "ogretmen" && <OgretmenKayit key={kurumTuru} kurumTuru={kurumTuru} schools={schools} classes={classes} router={router} supabase={supabase} />}
-        {role === "veli" && <VeliTalepForm key={kurumTuru} kurumTuru={kurumTuru} schools={schools} />}
+        {role === "veli" && <VeliKayitBolumu key={kurumTuru} kurumTuru={kurumTuru} schools={schools} />}
 
         <p style={{ color: TEXT_MUTED }} className="text-xs text-center mt-5">
           Zaten hesabınız var mı?{" "}
@@ -556,6 +557,111 @@ function OgretmenKayit({ kurumTuru, schools, router, supabase }: {
 }
 
 // ============ VELİ ============
+// Kullanıcı isteği (10.12.2026): veli kaydı kolaylaşsın. Ana yol artık
+// doğrudan kayıt (/api/veli/kayit): kurum + öğrenci no + öğrencinin adı-soyadı
+// tutarsa hesap hemen açılır, öğrenciye bildirim gider. Öğrenciye 2 veli
+// bağlıysa "başka bir veli kayıtlı" uyarısı çıkar ve site yönetimine haber
+// gider. Öğretmen onaylı kod talebi alternatif olarak altta duruyor.
+function VeliKayitBolumu({ kurumTuru, schools }: { kurumTuru: KurumTuru; schools: School[] }) {
+  const [kodTalebi, setKodTalebi] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <VeliDogrudanKayit kurumTuru={kurumTuru} schools={schools} />
+      <button type="button" onClick={() => setKodTalebi((a) => !a)}
+        className="sfec-btn text-[11px] font-semibold underline self-center" style={{ color: TEXT_MUTED }}>
+        {kodTalebi ? "Kod talebini gizle" : "Öğretmen onaylı kod talebi / davet bağlantısı"}
+      </button>
+      {kodTalebi && <VeliTalepForm kurumTuru={kurumTuru} schools={schools} />}
+    </div>
+  );
+}
+
+function VeliDogrudanKayit({ kurumTuru, schools }: { kurumTuru: KurumTuru; schools: School[] }) {
+  const router = useRouter();
+  const [schoolId, setSchoolId] = useState("");
+  const [okulNo, setOkulNo] = useState("");
+  const [ogrenciAd, setOgrenciAd] = useState("");
+  const [veliAd, setVeliAd] = useState("");
+  const [telefon, setTelefon] = useState("");
+  const [sifre, setSifre] = useState("");
+  const [sifreTekrar, setSifreTekrar] = useState("");
+  const [kvkkOnay, setKvkkOnay] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const [veliDolu, setVeliDolu] = useState<string | null>(null);
+  const [yukleniyor, setYukleniyor] = useState(false);
+
+  async function kaydol(e: React.FormEvent) {
+    e.preventDefault();
+    setHata(null); setVeliDolu(null);
+    if (!schoolId) return setHata(`${KURUM_ETIKET[kurumTuru].secim} seçin.`);
+    if (!telefonGecerliMi(telefon)) return setHata(TELEFON_IPUCU);
+    if (!sifreGecerliMi(sifre)) return setHata(SIFRE_IPUCU);
+    if (sifre !== sifreTekrar) return setHata("Şifreler aynı değil.");
+    if (!kvkkOnay) return setHata("Devam etmek için KVKK aydınlatma metnini onaylamanız gerekiyor.");
+    setYukleniyor(true);
+    const res = await fetch("/api/veli/kayit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ school_id: schoolId, okul_no: okulNo.trim(), ogrenci_ad: ogrenciAd, veli_ad: adNormalize(veliAd), telefon, sifre, kvkkOnay: true }),
+    });
+    const sonuc = await res.json().catch(() => ({})) as { error?: string; girisYapildi?: boolean };
+    setYukleniyor(false);
+    if (res.status === 409 && sonuc.error?.startsWith("Bu öğrenci adına")) return setVeliDolu(sonuc.error);
+    if (!res.ok) return setHata(sonuc.error ?? "Kayıt yapılamadı.");
+    router.push(sonuc.girisYapildi ? "/dashboard" : "/login?rol=veli");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={kaydol} className="rounded-3xl p-6 flex flex-col gap-3" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
+      <p style={{ color: TEXT }} className="text-sm font-bold">Hemen kayıt olun</p>
+      <p style={{ color: TEXT_MUTED }} className="text-[11px] leading-relaxed -mt-1">
+        Öğrencinin kurumunu, numarasını ve adını-soyadını kurumdaki kaydıyla aynı yazın; bilgiler tutarsa hesabınız hemen açılır, onay beklemezsiniz. Öğrenciye adına veli hesabı açıldığı bildirilir.
+      </p>
+      <label className="flex flex-col gap-1"><Etiket>{KURUM_ETIKET[kurumTuru].ogrenciSecim}</Etiket>
+        <Secim required value={schoolId} onChange={(e) => setSchoolId(e.target.value)}>
+          <option value="">Seçiniz</option>
+          {schools.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
+        </Secim>
+      </label>
+      <label className="flex flex-col gap-1"><Etiket>{KURUM_ETIKET[kurumTuru].no}</Etiket>
+        <Girdi required value={okulNo}
+          inputMode={kurumTuru === "okul" ? "numeric" : "text"}
+          maxLength={kurumTuru === "okul" ? 5 : 32}
+          onChange={(e) => setOkulNo(kurumTuru === "okul" ? okulNoSanitize(e.target.value) : kullaniciAdiSanitize(e.target.value))} />
+      </label>
+      <label className="flex flex-col gap-1"><Etiket>Öğrencinin Adı-Soyadı</Etiket><Girdi required value={ogrenciAd} onChange={(e) => setOgrenciAd(e.target.value)} /></label>
+      <label className="flex flex-col gap-1"><Etiket>Sizin Adınız-Soyadınız</Etiket><Girdi required value={veliAd} onChange={(e) => setVeliAd(e.target.value)} /></label>
+      <label className="flex flex-col gap-1"><Etiket>Telefonunuz</Etiket><Girdi type="tel" required value={telefon} inputMode="numeric" placeholder="05xxxxxxxxx" onChange={(e) => setTelefon(telefonSanitize(e.target.value))} /></label>
+      <label className="flex flex-col gap-1"><Etiket>Şifre</Etiket><Girdi type="password" required autoComplete="new-password" value={sifre} onChange={(e) => setSifre(e.target.value)} /></label>
+      <label className="flex flex-col gap-1"><Etiket>Şifre (tekrar)</Etiket><Girdi type="password" required autoComplete="new-password" value={sifreTekrar} onChange={(e) => setSifreTekrar(e.target.value)} /></label>
+      <p style={{ color: TEXT_MUTED }} className="text-[10px] leading-snug -mt-1">{SIFRE_IPUCU} Sonraki girişlerinizde kurum, öğrenci numarası ve bu şifreyi kullanacaksınız.</p>
+      <div className="flex flex-col gap-1.5">
+        <Etiket>KVKK Aydınlatma Metni ve Rıza Beyanı</Etiket>
+        <div className="text-[11px] leading-relaxed whitespace-pre-line rounded-xl p-3 max-h-32 overflow-y-auto"
+          style={{ background: BG0, border: `2px solid ${BORDER_STRONG}`, color: TEXT_MUTED }}>
+          {VELI_KVKK_METNI}
+        </div>
+      </div>
+      <label className="flex items-start gap-2 cursor-pointer">
+        <input type="checkbox" checked={kvkkOnay} onChange={(e) => setKvkkOnay(e.target.checked)} className="mt-0.5" />
+        <span style={{ color: TEXT }} className="text-xs leading-snug"><strong>KVKK aydınlatma metnini okudum ve anladım.</strong></span>
+      </label>
+      {veliDolu && (
+        <div role="alert" className="rounded-xl p-3 text-xs font-semibold leading-relaxed" style={{ background: BG0, border: `2px solid ${BLUSH}`, color: BLUSH }}>
+          {veliDolu}
+          <p style={{ color: TEXT_MUTED }} className="mt-1.5 font-normal">Durum site yönetimine iletildi. <Link href="/iletisim" style={{ color: MINT }} className="font-semibold">İletişim sayfasından</Link> da başvurabilirsiniz.</p>
+        </div>
+      )}
+      {hata && <div style={{ color: BLUSH }} className="text-xs font-semibold">{hata}</div>}
+      <button type="submit" disabled={yukleniyor || !kvkkOnay} className="sfec-btn text-sm font-bold py-2.5 rounded-xl disabled:opacity-60" style={{ background: MINT, color: MINT_ON }}>
+        {yukleniyor ? "Kaydediliyor..." : "Kayıt ol"}
+      </button>
+      <YukleniyorOverlay visible={yukleniyor} mesaj="Kaydediliyor..." />
+    </form>
+  );
+}
+
 // Sadeleştirme (29.08.2026 kullanıcı isteği): "Kod talep et / Kodum var,
 // tamamla" ayrımı kalktı — bu sayfa artık SADECE talep formu. Kod
 // redeem edip şifre belirleme adımı /login'e taşındı (bkz. LoginForm.tsx)
@@ -596,9 +702,9 @@ function VeliTalepForm({ kurumTuru, schools }: { kurumTuru: KurumTuru; schools: 
     <div className="rounded-3xl p-6 flex flex-col gap-4" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
       {/* Kullanıcı isteği (13.11.2026): en kolay yol öğrencinin davet bağlantısı (migration 0187). */}
       <div className="rounded-xl p-3 text-xs leading-relaxed" style={{ background: BG0, border: `2px solid ${MINT}`, color: TEXT }}>
-        <strong>En kolay yol:</strong> Öğrencinizden panelindeki <strong>Profilim → Velimi Davet Et</strong> bölümünden size bir davet bağlantısı göndermesini isteyin. Bağlantıyı açıp adınız, telefonunuz ve şifrenizle hesabınızı hemen oluşturursunuz; öğretmen onayı beklemezsiniz.
+        <strong>Davet bağlantısı:</strong> Öğrencinizden panelindeki <strong>Profilim → Velimi Davet Et</strong> bölümünden size bir davet bağlantısı göndermesini isteyin. Bağlantıyı açıp adınız, telefonunuz ve şifrenizle hesabınızı hemen oluşturursunuz; öğretmen onayı beklemezsiniz.
       </div>
-      <p className="text-[11px] font-semibold" style={{ color: TEXT_MUTED }}>Öğrenciniz bağlantı gönderemiyorsa aşağıdan kod talep edebilirsiniz (sınıf öğretmeni onayı gerekir):</p>
+      <p className="text-[11px] font-semibold" style={{ color: TEXT_MUTED }}>Ya da aşağıdan kod talep edebilirsiniz (sınıf öğretmeni onayı gerekir):</p>
       <form onSubmit={gonder} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1"><Etiket>Veli Adı-Soyadı</Etiket><Girdi required value={ad} onChange={(e) => setAd(e.target.value)} /></label>
         <label className="flex flex-col gap-1"><Etiket>{KURUM_ETIKET[kurumTuru].ogrenciSecim}</Etiket>
