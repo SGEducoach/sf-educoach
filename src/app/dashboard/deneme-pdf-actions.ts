@@ -18,7 +18,9 @@ import { ogretmenDenemeSonucuKaydet, type DenemeDersSonucu, type DenemeKazanimSo
 import {
   KARNE_DERS_TYT_ESLESTIRME, okulListesiniAyristir, yalnizNetListesiMi, sinifListeleriniAyristir, tumKarneleriIndeksle,
   birlesikTytDersBasliklariMi, karneyiTytDerslerineEslestir, tumKarneKazanimlariniIndeksle, siraliListeyiAyristir,
+  pdfSayfaOgeleri,
 } from "@/lib/deneme-pdf-ayristirici";
+import { aytKarneleriniCoz, type AytKarneSonucu } from "@/lib/deneme-ayt-karne";
 import { tytDerslerineIndirge, type SinifListesiSonucu } from "@/lib/deneme-sinif-listesi";
 import type { KarneBirinciSayfa } from "@/lib/karne-birinci-sayfa";
 import { gruplaraBolerekOku, YanitSigmadiHatasi } from "@/lib/gruplu-okuma";
@@ -515,7 +517,7 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
   if (!PDF_BICIMLERI.includes(bicim)) return { error: "PDF biçimi geçersiz.", ...BOS_SONUC };
   const bicimDenensin = (b: PdfBicimi) => bicim === "otomatik" || bicim === b;
   if (bicim !== "otomatik" && bicim !== "claude" && tur === "AYT") {
-    return { error: "Bu PDF biçimi yalnızca TYT ve Branş denemelerinde okunabiliyor; AYT için \"Diğer biçim\" seçin.", ...BOS_SONUC };
+    return { error: "Bu PDF biçimi yalnızca TYT ve Branş denemelerinde okunabiliyor. AYT için \"Otomatik tanı\" seçin (öğrenci karneli AYT dosyaları okunur).", ...BOS_SONUC };
   }
 
   const base64 =Buffer.from(await dosya.arrayBuffer()).toString("base64");
@@ -687,6 +689,34 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
       );
     } else {
       console.info("[deneme-pdf sıralı liste] tanınmadı:", sirali.hata);
+    }
+  }
+
+  // AYT kişisel karneleri (kullanıcı isteği 10.12.2026, "FEN AYT" yüklemesi
+  // reddedilmişti): AYT için yapay zekâsız okuyucu yoktu. Okul listesi yalnız
+  // dört birleşik test veriyor; öğrenci başına karne sayfası ders ders sonuç
+  // veriyor, sonuçlar oradan okunur (bkz. deneme-ayt-karne.ts). Adı PDF'te
+  // yazılmamış satır numarasıyla kuyruğa düşer.
+  let aytKarneSonucu: AytKarneSonucu | null = null;
+  if (ayristirilan === null && tur === "AYT" && bicim === "otomatik") {
+    try {
+      aytKarneSonucu = aytKarneleriniCoz(await pdfSayfaOgeleri(Buffer.from(await dosya.arrayBuffer())));
+    } catch (aytHatasi) {
+      console.warn("[deneme-pdf AYT karne] beklenmeyen hata:", hataOzeti(aytHatasi));
+    }
+    if (aytKarneSonucu?.basarili) {
+      const ad = (o: { isimHam: string; ogrenciNo: string }) => o.isimHam || `İSİMSİZ (NO ${o.ogrenciNo || "YOK"})`;
+      ayristirilan = aytKarneSonucu.ogrenciler.map((o) => ({
+        ad_soyad: ad(o), ders_sonuclari: o.dersler, ogrenci_no: Number(o.ogrenciNo) || undefined, sinif: o.sinif || undefined,
+      }));
+      okunamayanAdlar.push(...aytKarneSonucu.okunamayan.map(ad));
+      console.info(
+        "[deneme-pdf AYT karne] okunan:", aytKarneSonucu.ogrenciler.length,
+        "| okunamayan karne:", aytKarneSonucu.okunamayan.length,
+        "| nedenler:", [...new Set(aytKarneSonucu.okunamayan.map((o) => o.neden))].join(" / "),
+      );
+    } else {
+      console.info("[deneme-pdf AYT karne] tanınmadı:", aytKarneSonucu?.hata ?? "okunamadı");
     }
   }
 
@@ -904,6 +934,9 @@ export async function denemePdfIceriAktar(formData: FormData): Promise<{
     for (const o of tgHazirlik.ogrenciler) if (o.sinif) pdfSinifMap.set(adNormalize(o.ad_soyad), o.sinif);
   }
   // Sıralı liste ŞB sütunu: aynı ada sahip iki öğrenciyi sınıfla ayırır (adaş koruması).
+  if (aytKarneSonucu?.basarili) {
+    for (const o of aytKarneSonucu.ogrenciler) if (o.sinif && o.isimHam) pdfSinifMap.set(adNormalize(o.isimHam), o.sinif);
+  }
   if (siraliSonuc?.basarili) {
     for (const o of siraliSonuc.ogrenciler) if (o.sinif && o.isimHam) pdfSinifMap.set(adNormalize(o.isimHam), o.sinif);
   }
