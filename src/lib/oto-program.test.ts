@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  bloklariDogrula, haftaninPazartesisi, otoProgramOlustur, paylastir, periyotHatasi, sonrakiPeriyot,
+  bloklariDogrula, dersKonuKuyrugu, haftaninPazartesisi, otoProgramOlustur, paylastir, periyotHatasi, sonrakiPeriyot,
   type OtoProgramAyari, type OtoProgramVerisi,
 } from "./oto-program";
 
@@ -158,5 +158,21 @@ describe("bloklariDogrula", () => {
     expect(bloklariDogrula([blok({}), blok({ anahtar: "y", baslangic: "17:20", bitis: "18:00" })], veri())).toMatch(/aynı saate/);
     expect(bloklariDogrula([blok({ baslangic: "10:00", bitis: "10:40" })], veri())).toMatch(/okul saatine/);
     expect(bloklariDogrula([blok({ ders: "Tarih" })], veri())).toMatch(/ders listenizde yok/);
+  });
+});
+
+describe("konu sınıfı seçimi (hata bildirimi 10.12.2026)", () => {
+  const siniflar = { "Matematik|M1": 9, "Matematik|M2": 10, "Matematik|M3": 9, "Matematik|M4": 10 };
+  test("seçim yoksa kuyruk sırası korunur (9. sınıf konusu da gelir)", () => {
+    const konular = otoProgramOlustur(veri({ konuSiniflari: siniflar }), ayar()).map((b) => b.konu);
+    expect(konular[0]).toBe("M1");
+  });
+  test("10. sınıf seçilince 9. sınıf konuları gelmez", () => {
+    const konular = otoProgramOlustur(veri({ konuSiniflari: siniflar }), ayar({ konuSinifi: 10 })).map((b) => b.konu);
+    expect(konular.length).toBeGreaterThan(0);
+    expect(konular.every((k) => k === "M2" || k === "M4")).toBe(true);
+  });
+  test("sınıfı bilinmeyen ortak konu her seçimde kalır", () => {
+    expect(dersKonuKuyrugu(veri({ konuSiniflari: { "Matematik|M1": 9 } }), "Matematik", 10)).toEqual(["M2", "M3", "M4"]);
   });
 });

@@ -44,6 +44,11 @@ export interface OtoProgramAyari {
   // çalışmayı tamamlarken (onay anında) konuyu kendisi seçer. Eski
   // kayıtlarda alan yok — tanımsızsa eski davranış (SeFu seçer) geçerli.
   konulariSefuSecsin?: boolean;
+  // Hata bildirimi (10.12.2026): "10. sınıf istiyorum ama sistem 9'u da
+  // koyuyor". Konu havuzu öğrencinin sınıfına kadar tüm sınıfları kapsıyor;
+  // bir sınıf seçilirse SeFu yalnız o sınıfın konularını (ve sınıfı olmayan
+  // TYT Türkçe gibi ortak konuları) dağıtır. Tanımsız/null = tüm uygun sınıflar.
+  konuSinifi?: number | null;
 }
 export interface DoluAralik { tarih: string; baslangic: string; bitis: string }
 // Öğretmenin saat vermediği, programa henüz eklenmemiş ödev.
@@ -66,6 +71,11 @@ export interface OtoProgramVerisi {
   okulOgrencisi: boolean;
   dersListesi: string[];
   konuKuyruklari: Record<string, string[]>;
+  /** "ders|konu" → konunun müfredat sınıfı (9-12); sınıfsız ortak konularda null. */
+  konuSiniflari?: Record<string, number | null>;
+  /** Öğrencinin seçebileceği konu sınıfları (sınıfına kadar, ör. 10. sınıf → [9, 10]). */
+  sinifSecenekleri?: number[];
+  ogrenciSinifi?: number | null;
   doluAraliklar: DoluAralik[];
   sabitGorevler: SabitGorev[];
   degisecekKalemSayisi: number;
@@ -232,6 +242,18 @@ function slotlariUret(veri: OtoProgramVerisi, ayar: OtoProgramAyari): Slot[] {
   return slotlar;
 }
 
+// Bir dersin konu kuyruğu, seçilen konu sınıfına göre süzülmüş hâliyle.
+// Sınıfı bilinmeyen konular (TYT Türkçe, önceki programdan kalan eski adlar)
+// her sınıf seçiminde kalır.
+export function dersKonuKuyrugu(veri: Pick<OtoProgramVerisi, "konuKuyruklari" | "konuSiniflari">, ders: string, konuSinifi: number | null | undefined): string[] {
+  const kuyruk = veri.konuKuyruklari[ders] ?? [];
+  if (konuSinifi == null) return kuyruk;
+  return kuyruk.filter((konu) => {
+    const sinif = veri.konuSiniflari?.[`${ders}|${konu}`];
+    return sinif == null || sinif === konuSinifi;
+  });
+}
+
 export function otoProgramOlustur(veri: OtoProgramVerisi, ayar: OtoProgramAyari): ProgramBlogu[] {
   // Konuyu öğrenci sonra seçecekse üretimde hiç konu yazılmaz (öğretmen
   // ödevleri hariç — onların konusu öğretmenden gelir).
@@ -259,7 +281,7 @@ export function otoProgramOlustur(veri: OtoProgramVerisi, ayar: OtoProgramAyari)
   // 2) Seçilen dersler: her hafta ağırlık paylarıyla; konular haftalar boyunca ilerler.
   const dersler = ayar.dersler;
   if (dersler.length > 0) {
-    const kuyruklar = new Map(dersler.map((d) => [d.ders, [...(veri.konuKuyruklari[d.ders] ?? [])]]));
+    const kuyruklar = new Map(dersler.map((d) => [d.ders, [...dersKonuKuyrugu(veri, d.ders, ayar.konuSinifi)]]));
     const bekleyenSoru = new Map<string, string | null>();
     const sonKonu = new Map<string, string | null>();
     const sonGun = new Map<string, string>();

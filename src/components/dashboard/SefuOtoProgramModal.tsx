@@ -7,7 +7,7 @@ import {
   Plus, RefreshCw, Sparkles, Trash2, X,
 } from "lucide-react";
 import { otoProgramHazirla, otoProgramUygula } from "@/app/dashboard/oto-program-actions";
-import { CEYREK_SAATLER, DERS_AGIRLIGI_ETIKET, EN_FAZLA_PERIYOT, GUN_ADLARI, ayarHatasi, blokDakikasi, bloklariDogrula, dakikayiSaateCevir, gunEkle, gunlukYukUyarisi, haftaninPazartesisi, otoProgramOlustur, sonrakiPeriyot } from "@/lib/oto-program";
+import { CEYREK_SAATLER, DERS_AGIRLIGI_ETIKET, EN_FAZLA_PERIYOT, GUN_ADLARI, ayarHatasi, blokDakikasi, bloklariDogrula, dakikayiSaateCevir, dersKonuKuyrugu, gunEkle, gunlukYukUyarisi, haftaninPazartesisi, otoProgramOlustur, sonrakiPeriyot } from "@/lib/oto-program";
 import { saatAraligiSuresi, saatiDakikayaCevir } from "@/lib/saat-araligi";
 import type {
   DersAgirligi, OtoProgramAyari, OtoProgramVerisi, Periyot, ProgramBlogu, ProgramKapsami,
@@ -328,6 +328,19 @@ export function SefuOtoProgramModal({ ilkHafta, onKapat, ogrenciId }: { ilkHafta
                     </span>
                   </span>
                 </label>
+                {/* Hata bildirimi (10.12.2026): 10. sınıf öğrencisi yalnız kendi
+                    sınıfının konularını isteyebilsin (havuz 9'u da kapsıyordu). */}
+                {ayar.konulariSefuSecsin !== false && (veri.sinifSecenekleri?.length ?? 0) > 1 && (
+                  <label className="mt-3 flex flex-col gap-1 rounded-2xl p-3" style={{ background: BG1_ALT, border: `1px solid ${BORDER}` }}>
+                    <span className="text-[11px] font-extrabold" style={{ color: TEXT }}>Konu sınıfı</span>
+                    <select value={ayar.konuSinifi ?? ""} onChange={(e) => setAyar({ ...ayar, konuSinifi: e.target.value ? Number(e.target.value) : null })}
+                      className="rounded-xl px-2 py-2 text-xs outline-none" style={{ background: BG0, color: TEXT, border: `1px solid ${BORDER_STRONG}` }}>
+                      <option value="">Tüm uygun sınıflar ({veri.sinifSecenekleri?.join(", ")}. sınıf)</option>
+                      {veri.sinifSecenekleri?.map((s) => <option key={s} value={s}>Yalnız {s}. sınıf konuları{s === veri.ogrenciSinifi ? " (mevcut sınıfım)" : ""}</option>)}
+                    </select>
+                    <span className="text-[10px]" style={{ color: TEXT_MUTED }}>SeFu konuları yalnız seçilen sınıftan önerir; Türkçe gibi sınıfa bölünmeyen ortak konular her seçimde kalır.</span>
+                  </label>
+                )}
               </div>
             </div>
           ) : adim === 3 && veri ? (
@@ -344,7 +357,7 @@ export function SefuOtoProgramModal({ ilkHafta, onKapat, ogrenciId }: { ilkHafta
                 <table className="w-full min-w-[780px] border-collapse text-left">
                   <thead style={{ background: BG1_ALT, color: TEXT_MUTED }}><tr>{["Tarih", "Saat", "Tür", "Ders", "Konu (opsiyonel)", ""].map((h) => <th key={h} className="px-2 py-2 text-[10px] font-extrabold uppercase tracking-wide">{h}</th>)}</tr></thead>
                   <tbody>{bloklar.map((b) => {
-                    const konuSecenekleri = [...new Set([...(veri.konuKuyruklari[b.ders] ?? []), ...(b.konu ? [b.konu] : [])])];
+                    const konuSecenekleri = [...new Set([...dersKonuKuyrugu(veri, b.ders, ayar.konuSinifi), ...(b.konu ? [b.konu] : [])])];
                     return <tr key={b.anahtar} style={{ borderTop: `1px solid ${BORDER}` }}>
                     <td className="p-2"><select value={b.tarih} onChange={(e) => bloguDegistir(b.anahtar, { tarih: e.target.value })} className="w-28 rounded-lg px-1.5 py-1.5 text-[10px] outline-none" style={{ background: BG0, color: TEXT, border: `1px solid ${BORDER}` }}>{donemTarihleri.map((t) => <option key={t} value={t}>{tarihYaz(t)}</option>)}</select></td>
                     <td className="p-2"><div className="flex items-center gap-1"><select value={b.baslangic} onChange={(e) => baslangiciDegistir(b, e.target.value)} className="rounded-lg px-1 py-1.5 text-[10px] outline-none" style={{ background: BG0, color: TEXT, border: `1px solid ${BORDER}` }}>{DUZENLEME_SAATLERI.map((s) => <option key={s}>{s}</option>)}</select><span style={{ color: TEXT_MUTED }}>–</span><select value={b.bitis} onChange={(e) => bloguDegistir(b.anahtar, { bitis: e.target.value })} className="rounded-lg px-1 py-1.5 text-[10px] outline-none" style={{ background: BG0, color: TEXT, border: `1px solid ${BORDER}` }}>{DUZENLEME_SAATLERI.map((s) => <option key={s}>{s}</option>)}</select></div></td>

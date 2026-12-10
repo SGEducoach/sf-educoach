@@ -4,6 +4,7 @@ import { konuHakimiyetiGetir } from "@/lib/konu-hakimiyeti";
 import { oncelikSiralamasiOlustur } from "@/lib/analiz-motoru";
 import { TYT_DERSLERI, AYT_DERSLERI, dokuzOnSinifMi } from "@/lib/types";
 import { kademeBul } from "@/lib/kademe";
+import { konuSinifi, konuSinifiSecenekleri } from "@/lib/mufredat-konulari";
 import type { AytAlan, GorevDurumu } from "@/lib/types";
 import { bugununTarihiTR } from "@/lib/tarih";
 import { gunEkle } from "@/lib/oto-program";
@@ -101,6 +102,9 @@ export async function otoProgramVerisiGetir(
   // çalışılmamış + ders ağırlığı), "gerek yok" işaretliler hariç.
   const gerekYok = new Set(hakimiyet.filter((s) => s.tekrarDurumu === "gerek_yok").map((s) => `${s.ders}|${s.konu}`));
   const konuKuyruklari: Record<string, string[]> = {};
+  const konuSiniflari: Record<string, number | null> = {};
+  for (const s of hakimiyet) konuSiniflari[`${s.ders}|${s.konu}`] = konuSinifi(s.seviye);
+  const ogrenciSinifi = Number.isInteger(Number(seviye)) ? Number(seviye) : null;
   const oncelik = oncelikSiralamasiOlustur(hakimiyet.map((s) => ({
     ders: s.ders, ustKonu: s.ustKonu, konu: s.konu, seviye: s.seviye, masterySkoru: s.masterySkoru, guncellenmeTarihi: s.guncellenmeTarihi,
   })));
@@ -166,6 +170,9 @@ export async function otoProgramVerisiGetir(
       okulOgrencisi: !dershaneMi,
       dersListesi,
       konuKuyruklari,
+      konuSiniflari,
+      ogrenciSinifi,
+      sinifSecenekleri: ogrenciSinifi === null ? [] : konuSinifiSecenekleri(ogrenciSinifi, null),
       doluAraliklar,
       sabitGorevler,
       degisecekKalemSayisi,

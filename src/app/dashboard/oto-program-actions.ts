@@ -208,6 +208,7 @@ export async function otoProgramUygula(input: {
     haftaSonuPeriyotlari: input.ayar.haftaSonuPeriyotlari.map((p) => ({ baslangic: p.baslangic, bitis: p.bitis })),
     dersler: input.ayar.dersler.map((d) => ({ ders: d.ders, agirlik: d.agirlik })),
     konulariSefuSecsin: input.ayar.konulariSefuSecsin !== false,
+    konuSinifi: typeof input.ayar.konuSinifi === "number" && (veri.sinifSecenekleri ?? []).includes(input.ayar.konuSinifi) ? input.ayar.konuSinifi : null,
   };
 
   const admin = createAdminClient();
