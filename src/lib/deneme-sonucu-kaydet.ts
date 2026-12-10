@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adNormalize } from "@/lib/validators";
-import type { DenemeTuru } from "@/lib/types";
+import { AYT_DERSLERI, type DenemeTuru } from "@/lib/types";
 import type { KarneBirinciSayfa } from "@/lib/karne-birinci-sayfa";
 import { bransKazanimBasligi } from "@/lib/kazanim-konu-oneri";
 
@@ -26,6 +26,18 @@ export interface DenemeKazanimSonucu {
 
 function dersAdiNormalize(ad: string): string {
   return ad.trim().replace(/-\d$/, "").replace(/^Felsefe Grubu$/i, "Felsefe");
+}
+
+// AYT'de yalnız Sayısal dersler kaydedilir (kullanıcı kararı 10.12.2026:
+// "öğrenciler sayısal öğrencisi olduğu için sözel puan bölümüne gerek yok").
+// Sözel öğrencide Tarih-1 + Tarih-2 sadeleşince ikisi de "Tarih" olup tek
+// upsert'te iki kez gidiyor, veritabanı bütün satırı reddediyordu (6 Kasım
+// kuyruğunda 12 satır, 9 boş deneme). Bütün PDF yolları (yükleme, kuyruk
+// ataması, ön kayıtlı aktarım) buradan geçer. Sözel/EA öğrencili kurum gelirse
+// alan seçimi açılır.
+const AYT_SAYISAL = new Set(AYT_DERSLERI.SAY);
+export function kaydedilecekDersler(tur: DenemeTuru, sonuclar: DenemeDersSonucu[]): DenemeDersSonucu[] {
+  return tur === "AYT" ? sonuclar.filter((s) => AYT_SAYISAL.has(s.ders.trim())) : sonuclar;
 }
 
 // Aynı gün + tür için iki yayınevi adı aynı denemeyi mi gösteriyor?
@@ -145,6 +157,11 @@ export async function ogretmenDenemeSonucuKaydet(
     pdfAktoruId?: string;
   },
 ): Promise<{ error: string | null; denemeId: string | null }> {
+  // Deneme kaydı açılmadan önce: kaydedilecek ders yoksa boş deneme kalmasın.
+  const dersSonuclari = kaydedilecekDersler(input.tur, input.dersSonuclari);
+  if (dersSonuclari.length === 0) {
+    return { error: "AYT sonucunda Sayısal ders (Matematik, Fizik, Kimya, Biyoloji) yok; kaydedilmedi.", denemeId: null };
+  }
   const hazirlik = await okulDenemeKaydiniHazirla(admin, {
     studentId: input.studentId,
     tarih: input.tarih,
@@ -156,9 +173,9 @@ export async function ogretmenDenemeSonucuKaydet(
   if (hazirlik.error || !hazirlik.denemeId) return { error: hazirlik.error ?? "Deneme oluşturulamadı.", denemeId: null };
   const denemeId = hazirlik.denemeId;
 
-  const okulDersleri = [...new Set(input.dersSonuclari.map((sonuc) => dersAdiNormalize(sonuc.ders)))];
+  const okulDersleri = [...new Set(dersSonuclari.map((sonuc) => dersAdiNormalize(sonuc.ders)))];
   const { error: dersHatasi } = await admin.from("deneme_ders_sonuclari").upsert(
-    input.dersSonuclari.map((sonuc) => ({
+    dersSonuclari.map((sonuc) => ({
       deneme_id: denemeId,
       ders: dersAdiNormalize(sonuc.ders),
       dogru: sonuc.dogru,
