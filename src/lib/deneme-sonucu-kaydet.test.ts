@@ -153,30 +153,51 @@ describe("ogretmenDenemeSonucuKaydet — öğrenci kaydıyla çakışma", () => 
   });
 });
 
-describe("ogretmenDenemeSonucuKaydet — AYT yalnız Sayısal", () => {
-  const SOZELLI = [
+describe("ogretmenDenemeSonucuKaydet — AYT öğrencinin alanına göre", () => {
+  const KARMA = [
     { ders: "Matematik", dogru: 20, yanlis: 4 }, { ders: "Fizik", dogru: 5, yanlis: 2 },
     { ders: "Kimya", dogru: 6, yanlis: 1 }, { ders: "Biyoloji", dogru: 7, yanlis: 0 },
     { ders: "Edebiyat", dogru: 10, yanlis: 2 }, { ders: "Tarih-1", dogru: 4, yanlis: 1 }, { ders: "Tarih-2", dogru: 5, yanlis: 0 },
-    { ders: "Coğrafya-1", dogru: 2, yanlis: 0 }, { ders: "Coğrafya-2", dogru: 3, yanlis: 1 }, { ders: "Felsefe Grubu", dogru: 6, yanlis: 1 },
+    { ders: "Coğrafya-1", dogru: 2, yanlis: 0 }, { ders: "Coğrafya-2", dogru: 3, yanlis: 1 },
+    { ders: "Felsefe Grubu", dogru: 6, yanlis: 1 }, { ders: "Din Kültürü", dogru: 3, yanlis: 0 },
   ];
-
-  test("sözel dersler atlanır, Tarih-1/Tarih-2 çakışması kaydı düşürmez", async () => {
+  async function kaydet(alan: string | null, dersSonuclari = KARMA) {
     const tablolar: Record<string, Satir[]> = {
+      students: [{ id: "ogr-1", ayt_alan: alan }],
       denemeler: [{ id: "d-okul", student_id: "ogr-1", tarih: "2026-11-06", tur: "AYT", kaynak: "ogretmen", yayinevi: "BİLGİ SARMALI" }],
       deneme_ders_sonuclari: [],
     };
     const sonuc = await ogretmenDenemeSonucuKaydet(sahteIstemci(tablolar), {
-      studentId: "ogr-1", tarih: "2026-11-06", tur: "AYT", yayinevi: "BİLGİ SARMALI", dersSonuclari: SOZELLI,
+      studentId: "ogr-1", tarih: "2026-11-06", tur: "AYT", yayinevi: "BİLGİ SARMALI", dersSonuclari,
     });
+    return { sonuc, dersler: tablolar.deneme_ders_sonuclari.map((d) => d.ders).sort() };
+  }
+
+  test("Sayısal öğrencide sözel dersler atlanır", async () => {
+    const { sonuc, dersler } = await kaydet("SAY");
     expect(sonuc).toEqual({ error: null, denemeId: "d-okul" });
-    expect(tablolar.deneme_ders_sonuclari.map((d) => d.ders).sort()).toEqual(["Biyoloji", "Fizik", "Kimya", "Matematik"]);
+    expect(dersler).toEqual(["Biyoloji", "Fizik", "Kimya", "Matematik"]);
   });
 
-  test("Sayısal ders yoksa deneme kaydı hiç açılmaz", async () => {
-    const tablolar: Record<string, Satir[]> = { denemeler: [], deneme_ders_sonuclari: [] };
+  test("Sözel öğrencide sayısal atlanır, Tarih-1/Tarih-2 ayrı kalır", async () => {
+    const { sonuc, dersler } = await kaydet("SOZ");
+    expect(sonuc.error).toBeNull();
+    expect(dersler).toEqual(["Coğrafya-1", "Coğrafya-2", "Din Kültürü", "Edebiyat", "Felsefe Grubu", "Tarih-1", "Tarih-2"]);
+  });
+
+  test("EA öğrencide Tarih-1/Coğrafya-1 Tarih/Coğrafya olur", async () => {
+    const { dersler } = await kaydet("EA");
+    expect(dersler).toEqual(["Coğrafya", "Edebiyat", "Matematik", "Tarih"]);
+  });
+
+  test("alanı boş öğrenci Sayısal sayılır", async () => {
+    expect((await kaydet(null)).dersler).toEqual(["Biyoloji", "Fizik", "Kimya", "Matematik"]);
+  });
+
+  test("alanına ait ders yoksa deneme kaydı hiç açılmaz", async () => {
+    const tablolar: Record<string, Satir[]> = { students: [{ id: "ogr-1", ayt_alan: "SAY" }], denemeler: [], deneme_ders_sonuclari: [] };
     const sonuc = await ogretmenDenemeSonucuKaydet(sahteIstemci(tablolar), {
-      studentId: "ogr-1", tarih: "2026-11-06", tur: "AYT", yayinevi: "X", dersSonuclari: SOZELLI.slice(4),
+      studentId: "ogr-1", tarih: "2026-11-06", tur: "AYT", yayinevi: "X", dersSonuclari: KARMA.slice(4),
     });
     expect(sonuc.error).toMatch(/Sayısal/);
     expect(tablolar.denemeler).toHaveLength(0);

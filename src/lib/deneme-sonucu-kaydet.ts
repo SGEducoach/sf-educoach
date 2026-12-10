@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adNormalize } from "@/lib/validators";
-import { AYT_DERSLERI, type DenemeTuru } from "@/lib/types";
+import { AYT_ALAN_ETIKET, AYT_DERSLERI, type AytAlan, type DenemeTuru } from "@/lib/types";
 import type { KarneBirinciSayfa } from "@/lib/karne-birinci-sayfa";
 import { bransKazanimBasligi } from "@/lib/kazanim-konu-oneri";
 
@@ -28,16 +28,29 @@ function dersAdiNormalize(ad: string): string {
   return ad.trim().replace(/-\d$/, "").replace(/^Felsefe Grubu$/i, "Felsefe");
 }
 
-// AYT'de yalnız Sayısal dersler kaydedilir (kullanıcı kararı 10.12.2026:
-// "öğrenciler sayısal öğrencisi olduğu için sözel puan bölümüne gerek yok").
-// Sözel öğrencide Tarih-1 + Tarih-2 sadeleşince ikisi de "Tarih" olup tek
-// upsert'te iki kez gidiyor, veritabanı bütün satırı reddediyordu (6 Kasım
-// kuyruğunda 12 satır, 9 boş deneme). Bütün PDF yolları (yükleme, kuyruk
-// ataması, ön kayıtlı aktarım) buradan geçer. Sözel/EA öğrencili kurum gelirse
-// alan seçimi açılır.
-const AYT_SAYISAL = new Set(AYT_DERSLERI.SAY);
-export function kaydedilecekDersler(tur: DenemeTuru, sonuclar: DenemeDersSonucu[]): DenemeDersSonucu[] {
-  return tur === "AYT" ? sonuclar.filter((s) => AYT_SAYISAL.has(s.ders.trim())) : sonuclar;
+// AYT'de öğrencinin KENDİ ALANININ dersleri kaydedilir (kullanıcı kararı
+// 10.12.2026: "aytde sözelcide sayısal sayısalcıda sözel verisi olmasın").
+// Öğrenci karnede başka alanın testini de çözmüş olsa o dersler atlanır.
+// Adlar AYT_DERSLERI'ndeki kanonik hale çevrilir (elle girişle aynı): EA'da
+// Tarih/Coğrafya, Sözel'de Tarih-1/Coğrafya-1. Okuyucular Sözel'i bazen
+// "Tarih", EA'yı bazen "Tarih-1" diye verir — ikisi de kabul edilir.
+// Eskiden adlar sadeleştiriliyordu (Tarih-1 + Tarih-2 → "Tarih"); Sözel'de
+// aynı ders iki kez gidip kayıt düşüyordu (6 Kasım: 12 satır, 9 boş deneme).
+// Bütün PDF yolları (yükleme, kuyruk ataması, ön kayıtlı aktarım) buradan geçer.
+const AYT_ESDEGER: Record<AytAlan, Record<string, string>> = {
+  SAY: {},
+  EA: { "Tarih-1": "Tarih", "Coğrafya-1": "Coğrafya" },
+  SOZ: { "Tarih": "Tarih-1", "Coğrafya": "Coğrafya-1", "Felsefe": "Felsefe Grubu" },
+};
+export function aytAlanDersleri(alan: AytAlan, sonuclar: DenemeDersSonucu[]): DenemeDersSonucu[] {
+  const izinli = new Set(AYT_DERSLERI[alan]);
+  const sonuc = new Map<string, DenemeDersSonucu>();
+  for (const s of sonuclar) {
+    const ad = s.ders.trim();
+    const kanonik = AYT_ESDEGER[alan][ad] ?? ad;
+    if (izinli.has(kanonik) && !sonuc.has(kanonik)) sonuc.set(kanonik, { ders: kanonik, dogru: s.dogru, yanlis: s.yanlis });
+  }
+  return [...sonuc.values()];
 }
 
 // Aynı gün + tür için iki yayınevi adı aynı denemeyi mi gösteriyor?
@@ -158,9 +171,16 @@ export async function ogretmenDenemeSonucuKaydet(
   },
 ): Promise<{ error: string | null; denemeId: string | null }> {
   // Deneme kaydı açılmadan önce: kaydedilecek ders yoksa boş deneme kalmasın.
-  const dersSonuclari = kaydedilecekDersler(input.tur, input.dersSonuclari);
-  if (dersSonuclari.length === 0) {
-    return { error: "AYT sonucunda Sayısal ders (Matematik, Fizik, Kimya, Biyoloji) yok; kaydedilmedi.", denemeId: null };
+  let dersSonuclari = input.dersSonuclari;
+  if (input.tur === "AYT") {
+    const { data: ogrenci, error: alanHatasi } = await admin.from("students").select("ayt_alan").eq("id", input.studentId).maybeSingle();
+    if (alanHatasi) return { error: alanHatasi.message, denemeId: null };
+    // Alanı boş (ortaokuldan kalma) öğrencide varsayılan Sayısal.
+    const alan = ((ogrenci?.ayt_alan as AytAlan | null) ?? "SAY");
+    dersSonuclari = aytAlanDersleri(alan, input.dersSonuclari);
+    if (dersSonuclari.length === 0) {
+      return { error: `AYT sonucunda öğrencinin alanına (${AYT_ALAN_ETIKET[alan]}) ait ders yok; kaydedilmedi.`, denemeId: null };
+    }
   }
   const hazirlik = await okulDenemeKaydiniHazirla(admin, {
     studentId: input.studentId,
@@ -173,11 +193,13 @@ export async function ogretmenDenemeSonucuKaydet(
   if (hazirlik.error || !hazirlik.denemeId) return { error: hazirlik.error ?? "Deneme oluşturulamadı.", denemeId: null };
   const denemeId = hazirlik.denemeId;
 
-  const okulDersleri = [...new Set(dersSonuclari.map((sonuc) => dersAdiNormalize(sonuc.ders)))];
+  // AYT adları yukarıda kanonik hale getirildi; sadeleştirme Sözel'i bozar.
+  const dersAdi = (ad: string) => (input.tur === "AYT" ? ad : dersAdiNormalize(ad));
+  const okulDersleri = [...new Set(dersSonuclari.map((sonuc) => dersAdi(sonuc.ders)))];
   const { error: dersHatasi } = await admin.from("deneme_ders_sonuclari").upsert(
     dersSonuclari.map((sonuc) => ({
       deneme_id: denemeId,
-      ders: dersAdiNormalize(sonuc.ders),
+      ders: dersAdi(sonuc.ders),
       dogru: sonuc.dogru,
       yanlis: sonuc.yanlis,
     })),
