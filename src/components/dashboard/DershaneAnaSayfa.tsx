@@ -23,6 +23,14 @@ import {
 // veri katmanında HİÇ üretilmez (netOrtalama null) ve çizgi o haftada KOPAR;
 // önceden bütün çizgi kesikli çiziliyor ama yetersiz haftanın ham değeri
 // yine de normal bir nokta gibi bağlanıyordu.
+//
+// Kullanıcı bulgusu (11.12.2026): "Sınıf bazlı TYT net ortalaması üzerine
+// gelmedikçe gözükmüyor, sadece nokta çıkıyor; üstteki de benzer." Sınıflar
+// her hafta deneme girmiyor (Elbistan'da 11. sınıflar 8 haftanın 3'ünde);
+// kopuk çizgide tek kalan hafta noktasız sınıf grafiğinde hiç çizilmiyordu.
+// Artık çizgi iki GEÇERLİ ölçümü birleştirir (connectNulls) ve her ölçüm
+// noktalı çizilir. Kapsamı yetersiz haftanın ham değeri yine HİÇ çizilmez
+// (veri katmanında null); o haftada yalnız nokta olmaz, tooltip nedenini yazar.
 
 // Kademe (9./10./11./12. sınıf) çizgi/bar rengi — dersRenkleri (theme.ts)
 // ile aynı paletten, en fazla 4 kademe olduğu için 4 sabit renk yeterli.
@@ -213,8 +221,8 @@ export function DershaneAnaSayfa({ veri }: { veri: DershaneAnaSayfaVerisi }) {
             ) : (
               <>
                 <p className="mb-3 text-xs" style={{ color: TEXT_MUTED }}>
-                  Çizginin koptuğu haftalarda yeterli öğrenci deneme girmemiştir (bir kapsamın en az %30&apos;u gerekir);
-                  o hafta için ortalama üretilmez, eğilim olarak okunmamalı. Noktaların üzerine gelince n/toplam öğrenci görünür.
+                  Nokta olmayan haftalarda deneme yapılmamış ya da yeterli öğrenci girmemiştir (bir kapsamın en az %30&apos;u gerekir);
+                  o hafta için ortalama üretilmez, çizgi iki ölçümü birleştirir. Noktaların üzerine gelince n/toplam öğrenci görünür.
                 </p>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={netChartData} margin={{ left: -20, right: 10 }}>
@@ -225,10 +233,10 @@ export function DershaneAnaSayfa({ veri }: { veri: DershaneAnaSayfaVerisi }) {
                       content={(p) => <NetTooltip active={p.active} label={String(p.label ?? "")} payload={p.payload} seriler={genelSerileri} />} />
                     <Legend wrapperStyle={{ fontSize: 11, color: TEXT_MUTED }} />
                     <Line type="monotone" dataKey="Genel" stroke={TEXT} strokeWidth={2.5}
-                      dot={{ r: 3.5, fill: TEXT, strokeWidth: 2, stroke: BG1 }} connectNulls={false} />
+                      dot={{ r: 3.5, fill: TEXT, strokeWidth: 2, stroke: BG1 }} connectNulls />
                     {seri.kademeler.map((k) => (
                       <Line key={k.seviye} type="monotone" dataKey={`${k.seviye}. sınıf`} stroke={KADEME_RENGI(k.seviye)} strokeWidth={2}
-                        dot={{ r: 3, fill: KADEME_RENGI(k.seviye), strokeWidth: 1.5, stroke: BG1 }} connectNulls={false} />
+                        dot={{ r: 3, fill: KADEME_RENGI(k.seviye), strokeWidth: 1.5, stroke: BG1 }} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
@@ -259,12 +267,13 @@ export function DershaneAnaSayfa({ veri }: { veri: DershaneAnaSayfaVerisi }) {
                       content={(p) => <NetTooltip active={p.active} label={String(p.label ?? "")} payload={p.payload} seriler={sinifSerileri} />} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
                     {seri.siniflar.map((x, i) => (
-                      <Line key={x.id} type="monotone" dataKey={x.ad} stroke={SINIF_RENKLERI[i % SINIF_RENKLERI.length]} strokeWidth={2} dot={false} connectNulls={false} />
+                      <Line key={x.id} type="monotone" dataKey={x.ad} stroke={SINIF_RENKLERI[i % SINIF_RENKLERI.length]} strokeWidth={2}
+                        dot={{ r: 3, fill: SINIF_RENKLERI[i % SINIF_RENKLERI.length], strokeWidth: 1.5, stroke: BG1 }} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
                 <p className="mt-2 text-[11px]" style={{ color: TEXT_MUTED }}>
-                  {aralikMetni} · bir sınıfın o hafta en az %30&apos;u {tur} denemesi girmediyse çizgi o haftada kopar; sınıf başına n/toplam öğrenci noktaya gelince görünür.
+                  {aralikMetni} · bir sınıfın o hafta en az %30&apos;u {tur} denemesi girmediyse o haftada nokta olmaz, çizgi iki ölçümü birleştirir; sınıf başına n/toplam öğrenci noktaya gelince görünür.
                 </p>
               </>
             )}
