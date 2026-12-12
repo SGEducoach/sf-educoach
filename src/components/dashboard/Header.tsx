@@ -119,7 +119,8 @@ export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunm
               </form>
             </div>
 
-            <MobilMenu ad={ad} role={role} kademe={kademe} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} okunmamisMesajSayisi={okunmamisMesajSayisi} moderatorMu={moderatorMu} rolEtiketi={gorunenRolEtiketi} aktifBolum={aktifBolum} navigasyonGoster={mobilNavigasyon} rozetler={rozetler} />
+            <MobilMenu ad={ad} role={role} kademe={kademe} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} okunmamisMesajSayisi={okunmamisMesajSayisi} moderatorMu={moderatorMu} rolEtiketi={gorunenRolEtiketi} aktifBolum={aktifBolum} navigasyonGoster={mobilNavigasyon} rozetler={rozetler}
+              geriDonusHref={geriDonusHref} geriDonusEtiketi={geriDonusEtiketi} />
           </div>
         </div>
       </header>
