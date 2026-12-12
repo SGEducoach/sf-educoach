@@ -58,7 +58,8 @@ export default async function ModeratorPage({ searchParams }: { searchParams: Pr
     <div className="flex min-h-screen flex-col">
       <Header ad={profil.ad} role={profil.role as UserRole} moderatorMu={!adminGoruntuluyor} rolEtiketi={adminGoruntuluyor ? undefined : "Moderatör"} mobilNavigasyon={false}
         geriDonusHref={adminGoruntuluyor ? "/yonetici/moderatorler" : "/dashboard"}
-        geriDonusEtiketi={adminGoruntuluyor ? "Yönetim paneline dön" : profil.role === "ogretmen" ? "Öğretmen paneline dön" : profil.role === "mudur" ? "Müdür paneline dön" : "Ana sayfaya dön"}
+        geriDonusEtiketi={adminGoruntuluyor ? "Yönetim paneline dön" : "Ana sayfaya dön"}
+        mobilGeriDonusEtiketi={adminGoruntuluyor ? undefined : profil.role === "ogretmen" ? "Öğretmen paneline dön" : profil.role === "mudur" ? "Müdür paneline dön" : undefined}
       />
       <main id="ana-icerik" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-7 pb-24 sm:px-6">
         <ModeratorNavigasyonu aktif={bolum} denemeAcik={denemeAcik} adminOkulId={adminOkulId} modulYetkileri={modulYetkileri} />
