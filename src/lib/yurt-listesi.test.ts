@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { adBaslik, ogretmeninGrubu, tumOgrencileriBirlestir, yurtBilgiSatirlari, yurtKartImzasi, yurtOgrencileriniBirlestir, yurtSayfalari, yurtSutunSatiri } from "./yurt-listesi";
+import { adBaslik, ogretmeninGrubu, tumOgrencileriBirlestir, yurtBilgiSatirlari, yurtKartImzasi, yurtOgrencileriniBirlestir, yurtOdaSirala, yurtOdaTemizle, yurtSayfalari, yurtSutunSatiri } from "./yurt-listesi";
 
 describe("yurt öğrencileri", () => {
   const resmi = [
@@ -76,5 +76,33 @@ describe("yardımcılar", () => {
   });
   test("sütun başına satır: 36'ya kadar 12, sonra eşit dağılım", () => {
     expect([1, 20, 36, 37, 45, 80].map(yurtSutunSatiri)).toEqual([12, 12, 12, 13, 15, 27]);
+  });
+});
+
+describe("yurt oda sırası (12.12.2026)", () => {
+  const o = (ad: string, oda: string | null, sira: number | null) => ({ ad, oda, sira });
+  test("oda numarasına, oda içinde sıraya göre; sırasız odanın sonunda, odasız en sonda", () => {
+    const liste = [o("Ece", null, null), o("Ada", "205", null), o("Can", "204", 2), o("Bora", "204", 1), o("Deniz", "210", 1), o("Ali", "205", 3), o("Ayla", null, null)];
+    expect(liste.sort(yurtOdaSirala).map((x) => x.ad)).toEqual(["Bora", "Can", "Ali", "Ada", "Deniz", "Ayla", "Ece"]);
+  });
+  test("oda numaralarını sayı gibi karşılaştırır", () => {
+    expect([o("A", "1001", null), o("B", "99", null), o("C", "305", null)].sort(yurtOdaSirala).map((x) => x.ad)).toEqual(["B", "C", "A"]);
+  });
+  test("oda girdisini temizler", () => {
+    expect(yurtOdaTemizle("  ")).toBeNull();
+    expect(yurtOdaTemizle(" 204 ")).toBe("204");
+    expect(yurtOdaTemizle("b-12")).toBe("B-12");
+    expect(yurtOdaTemizle("204; drop")).toBeUndefined();
+    expect(yurtOdaTemizle("12345678901")).toBeUndefined();
+  });
+  test("birleştirmede oda ve sıra resmî listeden, yoksa kayıtlı öğrenciden gelir", () => {
+    const sonuc = tumOgrencileriBirlestir(
+      [{ id: "r1", ad_soyad: "AYŞE YILMAZ", okul_no: "1", yurt_ogrencisi: true, cinsiyet: "kiz", yurt_oda: "204", yurt_sira: 2 }],
+      [
+        { id: "s1", ad: "Ayşe Yılmaz", okul_no: "1", yurt_ogrencisi: true, sinif: null, seviye: null, sube: null, yurt_oda: "999", yurt_sira: 9 },
+        { id: "s2", ad: "Fatma Kaya", okul_no: "2", yurt_ogrencisi: true, sinif: null, seviye: null, sube: null, yurt_oda: "205", yurt_sira: null },
+      ],
+    );
+    expect(sonuc.map((x) => [x.anahtar, x.oda, x.sira])).toEqual([["r:r1", "204", 2], ["s:s2", "205", null]]);
   });
 });

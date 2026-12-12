@@ -117,6 +117,7 @@ import { takipBildirimleriniGetir, takipBildirimleriniUret, takipKapsamiGetir, t
 import { taramaGerekliMi } from "@/lib/rehber-takip";
 import { RehberTakipBildirimleri } from "@/components/dashboard/RehberTakipBildirimleri";
 import { yurtDurumlariGetir, yurtVerisiGetir } from "@/lib/yurt-listesi-verisi";
+import { yurtIkiGrupYetkisi } from "@/lib/yurt-yetki";
 import { YurtOgrencileriListesi } from "@/components/dashboard/YurtOgrencileriListesi";
 import { YurtNobetPdfPaneli } from "@/components/dashboard/YurtNobetPdfPaneli";
 import { YurtTakasTalepleri } from "@/components/dashboard/YurtTakasTalepleri";
@@ -916,7 +917,7 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
     }
     const [{ data: kurumSatiri }, yurtVerisi, { ayarlar }] = await Promise.all([
       admin.from("schools").select("ad, logo_url").eq("id", teacher.school_id).maybeSingle(),
-      yurtVerisiGetir(admin, teacher.school_id, userId, false),
+      yurtIkiGrupYetkisi(admin, userId, role, teacher.school_id).then((ikiGrup) => yurtVerisiGetir(admin, teacher.school_id, userId, false, ikiGrup)),
       sablonAyarlariGetir(admin),
     ]);
     const kurumBilgisi = kurumSatiri as { ad: string; logo_url?: string | null } | null;
@@ -1254,7 +1255,8 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
   }
   if (aktifBolum === "yurt-ogrencileri") {
     if (!idare?.yurt) redirect("/dashboard");
-    return <YurtOgrencileriListesi ogrenciler={await yurtDurumlariGetir(createAdminClient(), teacher.school_id)} />;
+    const { ogrenciler: yurtDurumlari, odaHazir } = await yurtDurumlariGetir(createAdminClient(), teacher.school_id);
+    return <YurtOgrencileriListesi ogrenciler={yurtDurumlari} odaHazir={odaHazir} />;
   }
 
   // Yalnız yurt sorumlusu müdür yardımcısı yalnız yurt kartlarını hazırlar.
@@ -1267,7 +1269,9 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
     const genelWhatsapp = alan === "genel";
     const admin = createAdminClient();
     const [yurtVerisi, { ayarlar: sablonAyarlari }] = await Promise.all([
-      alan === "yurt" ? yurtVerisiGetir(admin, teacher.school_id, userId, role === "mudur" || !!idare?.yurt) : Promise.resolve(null),
+      // Kurum moderatörü de iki grubu hazırlar (12.12.2026); Gelen Yoklamalar
+      // ve Cinsiyet Bilgileri yine yalnız müdür / yurt sorumlusunda.
+      alan === "yurt" ? yurtIkiGrupYetkisi(admin, userId, role, teacher.school_id).then((ikiGrup) => yurtVerisiGetir(admin, teacher.school_id, userId, role === "mudur" || !!idare?.yurt, ikiGrup)) : Promise.resolve(null),
       sablonAyarlariGetir(admin),
     ]);
     // logo_url 0159, ozel 0166 ile geldi; sütun yoksa bir öncekine düşülür.

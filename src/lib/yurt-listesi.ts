@@ -95,8 +95,8 @@ export function adBaslik(ad: string): string {
     .map((s) => s.toLocaleLowerCase("tr-TR").replace(/^./, (h) => h.toLocaleUpperCase("tr-TR"))).join(" ");
 }
 
-export interface ResmiYurtSatiri { id: string; ad_soyad: string; okul_no: string; yurt_ogrencisi: boolean; cinsiyet?: string | null }
-export interface KayitliOgrenciSatiri { id: string; ad: string; okul_no: string | null; yurt_ogrencisi: boolean; sinif: string | null; seviye: string | null; sube: string | null; cinsiyet?: string | null }
+export interface ResmiYurtSatiri { id: string; ad_soyad: string; okul_no: string; yurt_ogrencisi: boolean; cinsiyet?: string | null; yurt_oda?: string | null; yurt_sira?: number | null }
+export interface KayitliOgrenciSatiri { id: string; ad: string; okul_no: string | null; yurt_ogrencisi: boolean; sinif: string | null; seviye: string | null; sube: string | null; cinsiyet?: string | null; yurt_oda?: string | null; yurt_sira?: number | null }
 
 export interface YurtOgrencisi {
   anahtar: string;            // "r:<resmi id>" ya da "s:<öğrenci id>" — cinsiyet kaydı buna yazılır
@@ -108,6 +108,8 @@ export interface YurtOgrencisi {
   sube: string | null;
   kayitli: boolean;
   cinsiyet: OgrenciCinsiyeti | null;
+  oda: string | null;          // yurt oda numarası (migration 0192)
+  sira: number | null;         // oda içinde kâğıt yoklama listesindeki sıra
 }
 
 const cinsiyetOku = (c: string | null | undefined): OgrenciCinsiyeti | null => (c === "kiz" || c === "erkek" ? c : null);
@@ -138,14 +140,40 @@ export function tumOgrencileriBirlestir(resmi: ResmiYurtSatiri[], kayitli: Kayit
       anahtar: `r:${r.id}`, ogrenciId: k?.id ?? null, ad: k?.ad?.trim() || adBaslik(r.ad_soyad), okulNo: r.okul_no,
       sinif: k?.sinif ?? null, seviye: k?.seviye ?? null, sube: k?.sube ?? null, kayitli: !!k,
       cinsiyet: cinsiyetOku(r.cinsiyet) ?? cinsiyetOku(k?.cinsiyet),
+      oda: r.yurt_oda ?? k?.yurt_oda ?? null, sira: r.yurt_sira ?? k?.yurt_sira ?? null,
       yurt: k ? k.yurt_ogrencisi : r.yurt_ogrencisi,
     });
   }
   for (const k of kayitli) {
     if (kullanilan.has(k.id)) continue;
-    sonuc.push({ anahtar: `s:${k.id}`, ogrenciId: k.id, ad: k.ad.trim(), okulNo: k.okul_no, sinif: k.sinif, seviye: k.seviye, sube: k.sube, kayitli: true, cinsiyet: cinsiyetOku(k.cinsiyet), yurt: k.yurt_ogrencisi });
+    sonuc.push({ anahtar: `s:${k.id}`, ogrenciId: k.id, ad: k.ad.trim(), okulNo: k.okul_no, sinif: k.sinif, seviye: k.seviye, sube: k.sube, kayitli: true, cinsiyet: cinsiyetOku(k.cinsiyet), oda: k.yurt_oda ?? null, sira: k.yurt_sira ?? null, yurt: k.yurt_ogrencisi });
   }
   return sonuc.sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+}
+
+// Dijital yoklama sırası (kullanıcı isteği 12.12.2026): kâğıt yoklama
+// listesindeki gibi oda numarasına, oda içinde listedeki sıraya göre; sırası
+// girilmemiş öğrenci odasının sonunda ada göre, odası girilmemiş öğrenci en
+// sonda ada göre.
+export function yurtOdaSirala(a: Pick<YurtOgrencisi, "oda" | "sira" | "ad">, b: Pick<YurtOgrencisi, "oda" | "sira" | "ad">): number {
+  if (a.oda !== b.oda) {
+    if (!a.oda) return 1;
+    if (!b.oda) return -1;
+    return a.oda.localeCompare(b.oda, "tr", { numeric: true });
+  }
+  if (a.sira !== b.sira) {
+    if (a.sira == null) return 1;
+    if (b.sira == null) return -1;
+    return a.sira - b.sira;
+  }
+  return a.ad.localeCompare(b.ad, "tr");
+}
+
+/** Oda numarası girdisini temizler: boşsa null; en çok 10 karakter, harf/rakam/tire. */
+export function yurtOdaTemizle(ham: string): string | null | undefined {
+  const t = ham.trim().toLocaleUpperCase("tr-TR");
+  if (!t) return null;
+  return /^[0-9A-ZÇĞİÖŞÜ-]{1,10}$/.test(t) ? t : undefined;
 }
 
 export function yurtSayfalari<T>(liste: T[], sayfaSatiri = YURT_LISTE_SAYFA_SATIRI): T[][] {

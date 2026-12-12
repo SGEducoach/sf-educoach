@@ -10,13 +10,15 @@ import Link from "next/link";
 import { BedDouble } from "lucide-react";
 import { BG0, BG1, BG1_ALT, BLUSH, BORDER, BORDER_STRONG, MINT, MINT_ON, TEXT, TEXT_MUTED } from "@/lib/theme";
 import { sinifSiraKarsilastir } from "@/lib/types";
-import type { DurumluOgrenci, OgrenciCinsiyeti } from "@/lib/yurt-listesi";
+import { yurtOdaSirala, type DurumluOgrenci, type OgrenciCinsiyeti } from "@/lib/yurt-listesi";
 import { yurtDurumuKaydet } from "@/app/dashboard/yurt-durumu-actions";
 import { cinsiyetKaydet } from "@/app/dashboard/yurt-cinsiyet-actions";
+import { yurtOdaKaydet } from "@/app/dashboard/yurt-oda-actions";
 
 const girdi = { background: BG0, color: TEXT, border: `2px solid ${BORDER_STRONG}` };
 
-export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgrenci[] }) {
+// odaHazir: migration 0192 uygulandı mı (oda sütunu yoksa gizlenir).
+export function YurtOgrencileriListesi({ ogrenciler, odaHazir = false }: { ogrenciler: DurumluOgrenci[]; odaHazir?: boolean }) {
   const [arama, setArama] = useState("");
   const [cinsiyet, setCinsiyet] = useState<"" | "kiz" | "erkek" | "yok">("");
   const [sinif, setSinif] = useState("");
@@ -24,6 +26,7 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
   // Kaydedilen değişiklikler sayfa yenilenmeden listeye yansır.
   const [degisen, setDegisen] = useState<Record<string, boolean>>({});
   const [cinsiyetDegisen, setCinsiyetDegisen] = useState<Record<string, OgrenciCinsiyeti>>({});
+  const [odaDegisen, setOdaDegisen] = useState<Record<string, string | null>>({});
   const [secili, setSecili] = useState<Set<string>>(new Set());
   const [hata, setHata] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -32,7 +35,8 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
     ...o,
     yurt: o.anahtar in degisen ? degisen[o.anahtar] : o.yurt,
     cinsiyet: cinsiyetDegisen[o.anahtar] ?? o.cinsiyet,
-  })), [ogrenciler, degisen, cinsiyetDegisen]);
+    ...(o.anahtar in odaDegisen ? { oda: odaDegisen[o.anahtar], sira: null } : {}),
+  })), [ogrenciler, degisen, cinsiyetDegisen, odaDegisen]);
   const yurtlular = tum.filter((o) => o.yurt);
   // Cinsiyeti girilmemiş yurt öğrencisi kız/erkek yoklama listelerinde görünmez.
   const cinsiyetsiz = yurtlular.filter((o) => !o.cinsiyet).length;
@@ -49,6 +53,8 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
     && (!k || o.ad.toLocaleLowerCase("tr-TR").includes(k) || (o.okulNo ?? "").includes(k))
     && (!sinif || o.sinif === sinif)
     && (!cinsiyet || (cinsiyet === "yok" ? !o.cinsiyet : o.cinsiyet === cinsiyet)));
+  // Yurt öğrencileri yoklama listesindeki gibi oda sırasıyla (12.12.2026).
+  if (goster === "yurt" && odaHazir) liste.sort(yurtOdaSirala);
   const kiz = yurtlular.filter((o) => o.cinsiyet === "kiz").length;
   const erkek = yurtlular.filter((o) => o.cinsiyet === "erkek").length;
   const kayitli = yurtlular.filter((o) => o.kayitli).length;
@@ -72,6 +78,16 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
       if (r.error) return setHata(r.error);
       setCinsiyetDegisen((d) => ({ ...d, ...Object.fromEntries(anahtarlar.map((a) => [a, c])) }));
       setSecili(new Set());
+    });
+  }
+
+  function odayiKaydet(anahtar: string, eski: string | null, ham: string) {
+    if ((ham.trim() || null) === eski) return;
+    setHata(null);
+    start(async () => {
+      const r = await yurtOdaKaydet(anahtar, ham);
+      if (r.error) return setHata(r.error);
+      setOdaDegisen((d) => ({ ...d, [anahtar]: r.oda }));
     });
   }
 
@@ -102,6 +118,7 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
       )}
       <p className="text-[11px]" style={{ color: TEXT_MUTED }}>
         Ön kayıtlılar dahil bütün öğrenciler listelenir. Yurt öğrencisi olanı işaretleyin, ayrılanın işaretini kaldırın; yoklama ve izin listeleri buna göre hazırlanır.
+        {odaHazir && " Oda numarası dijital yoklama listesinin sırasını belirler (kâğıt listedeki gibi oda oda)."}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {([["yurt", "Yurt öğrencileri"], ["degil", "Yurt öğrencisi olmayanlar"], ["hepsi", "Tüm öğrenciler"]] as const).map(([d, e]) => (
@@ -151,6 +168,7 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
                 <input type="checkbox" aria-label="Listedekilerin tümünü seç" checked={tumuSecili}
                   onChange={() => setSecili(tumuSecili ? new Set() : new Set(liste.map((o) => o.anahtar)))} />
               </th>
+              {odaHazir && <th className="px-2 py-2 font-semibold">Oda</th>}
               <th className="px-2 py-2 font-semibold">Ad Soyad</th>
               <th className="px-2 py-2 font-semibold">Okul No</th>
               <th className="px-2 py-2 font-semibold">Sınıf</th>
@@ -165,6 +183,17 @@ export function YurtOgrencileriListesi({ ogrenciler }: { ogrenciler: DurumluOgre
                 <td className="px-2 py-2">
                   <input type="checkbox" aria-label={`${o.ad} seç`} checked={secili.has(o.anahtar)} onChange={() => sec(o.anahtar)} />
                 </td>
+                {odaHazir && (
+                  <td className="px-2 py-2">
+                    {o.yurt && (
+                      <input key={`${o.anahtar}-${o.oda ?? ""}`} defaultValue={o.oda ?? ""} maxLength={10} inputMode="numeric" disabled={pending}
+                        aria-label={`${o.ad} oda numarası`} placeholder="—"
+                        onBlur={(e) => odayiKaydet(o.anahtar, o.oda, e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                        className="w-14 rounded-lg px-2 py-1 text-xs font-semibold outline-none" style={girdi} />
+                    )}
+                  </td>
+                )}
                 <td className="px-2 py-2 font-semibold">
                   {o.ogrenciId && o.yurt
                     ? <Link href={`/dashboard?bolum=ozet&ogrenci=${o.ogrenciId}`} className="underline-offset-2 hover:underline">{o.ad}</Link>

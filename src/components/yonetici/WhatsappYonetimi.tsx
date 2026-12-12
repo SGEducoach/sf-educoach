@@ -4,16 +4,17 @@
 // şablon adı, karttaki başlık, gizleme, fotoğraf ekleme/silme; kurum adına
 // logo yükleme/kaldırma ve yurt listesi için cinsiyet bilgisi (müdürün
 // yaptığı işlerin tamamı).
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { EyeOff, Eye, ImagePlus, MessageSquareShare, Trash2 } from "lucide-react";
 import { BG0, BG1, BG1_ALT, BORDER, BORDER_STRONG, BLUSH, MINT, MINT_BG, MINT_ON, TEXT, TEXT_MUTED } from "@/lib/theme";
-import { type SablonAyari, type SablonGrubu, type SablonTanimi } from "@/lib/whatsapp-sablon-ayarlari";
+import { etkinSablonlar, type SablonAyari, type SablonGrubu, type SablonTanimi } from "@/lib/whatsapp-sablon-ayarlari";
+import { YURT_SABLONLARI } from "@/lib/yurt-listesi";
 import { yerlesikFotoAdresi } from "@/lib/duyuru-foto-adresi";
 import {
   adminKurumLogosuKaldir, adminKurumLogosuYukle, adminKurumWhatsappVerisi, sablonAyariKaydet, sablonFotografiSil, sablonFotografiYukle, yerlesikFotoGizle,
 } from "@/app/yonetici/whatsapp-actions";
-import { CinsiyetBilgileri, type YurtVerisi } from "@/components/dashboard/YurtListeStudyosu";
+import { CinsiyetBilgileri, YurtListeDuzenleyici, type YurtVerisi } from "@/components/dashboard/YurtListeStudyosu";
 import { AdminWhatsappDuyurusu } from "@/components/yonetici/AdminWhatsappDuyurusu";
 import { WhatsappDriveAyarlari } from "@/components/yonetici/WhatsappDriveAyarlari";
 
@@ -40,7 +41,7 @@ export function WhatsappYonetimi({ sablonlar, ayarlar, okullar, hazir }: {
         {!hazir && <p className="mt-2 text-xs font-semibold" style={{ color: BLUSH }}>Şablon ayarları için veritabanı güncellemesi (migration 0162) henüz uygulanmamış.</p>}
       </section>
 
-      <KurumIslemleri okullar={okullar} />
+      <KurumIslemleri okullar={okullar} ayarlar={ayarlar} />
 
       {GRUPLAR.map((g) => (
         <section key={g} className="flex flex-col gap-3">
@@ -150,8 +151,21 @@ function SablonKarti({ tanim, ayar, hazir }: { tanim: SablonTanimi; ayar: Sablon
   );
 }
 
-function KurumIslemleri({ okullar }: { okullar: { id: string; ad: string; yurtlu: boolean }[] }) {
+function KurumIslemleri({ okullar, ayarlar }: { okullar: { id: string; ad: string; yurtlu: boolean }[]; ayarlar: SablonAyari[] }) {
   const [okul, setOkul] = useState("");
+  // Yurtlu kurumda admin de yoklama listesi hazırlar (kullanıcı isteği
+  // 12.12.2026): kız ve erkek gruplarının ikisi; kart indirilir ya da paylaşılır.
+  const [yurtSekmesi, setYurtSekmesi] = useState<string>("cinsiyet");
+  const [paylasilabilir, setPaylasilabilir] = useState(false);
+  useEffect(() => {
+    const z = window.setTimeout(() => {
+      try { setPaylasilabilir(!!navigator.canShare?.({ files: [new File([new Blob()], "k.png", { type: "image/png" })] })); } catch { /* yok */ }
+    }, 0);
+    return () => window.clearTimeout(z);
+  }, []);
+  const etkin = etkinSablonlar(ayarlar);
+  const yurtSablonlari = YURT_SABLONLARI.filter((t) => !etkin[t.anahtar]?.gizli);
+  const seciliYurtSablonu = yurtSablonlari.find((t) => t.anahtar === yurtSekmesi) ?? null;
   const [veri, setVeri] = useState<{ logoAdresi: string | null; yurtlu: boolean; yurt: YurtVerisi | null } | null>(null);
   const [mesaj, setMesaj] = useState<{ hata: boolean; metin: string } | null>(null);
   const [pending, start] = useTransition();
@@ -171,7 +185,7 @@ function KurumIslemleri({ okullar }: { okullar: { id: string; ad: string; yurtlu
   return (
     <section className="flex flex-col gap-3 rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
       <h3 className="text-sm font-bold" style={{ color: TEXT }}>Kurum İşlemleri</h3>
-      <p className="text-[11px]" style={{ color: TEXT_MUTED }}>Kurum adına logo yükleyin ya da kaldırın; yurtlu kurumda yurt listesi için cinsiyet bilgilerini girin.</p>
+      <p className="text-[11px]" style={{ color: TEXT_MUTED }}>Kurum adına logo yükleyin ya da kaldırın; yurtlu kurumda yurt listesi için cinsiyet bilgilerini girin ya da kız / erkek yoklama listesini hazırlayın.</p>
       <select value={okul} onChange={(e) => sec(e.target.value)} aria-label="Kurum" className="max-w-md rounded-xl px-3 py-2 text-xs font-semibold outline-none" style={girdi}>
         <option value="">Kurum seçin…</option>
         {okullar.map((o) => <option key={o.id} value={o.id}>{o.ad}{o.yurtlu ? " · yurtlu" : ""}</option>)}
@@ -216,7 +230,22 @@ function KurumIslemleri({ okullar }: { okullar: { id: string; ad: string; yurtlu
           <span className="text-[10px]" style={{ color: TEXT_MUTED }}>PNG/JPG/WEBP, en fazla 1 MB. Yatay logo kartta çerçevesiz, kare logo yuvarlak görünür.</span>
         </div>
       )}
-      {veri?.yurtlu && veri.yurt && <CinsiyetBilgileri key={okul} yurt={veri.yurt} />}
+      {veri?.yurtlu && veri.yurt && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Yurt işlemleri">
+          {[{ anahtar: "cinsiyet", ad: "Cinsiyet Bilgileri" }, ...yurtSablonlari.map((t) => ({ anahtar: t.anahtar, ad: etkin[t.anahtar]?.ad ?? t.ad }))].map((t) => (
+            <button key={t.anahtar} type="button" onClick={() => setYurtSekmesi(t.anahtar)} aria-pressed={yurtSekmesi === t.anahtar}
+              className="sfec-btn rounded-full px-3 py-1.5 text-xs font-bold"
+              style={yurtSekmesi === t.anahtar ? { background: MINT, color: MINT_ON } : { color: TEXT, border: `2px solid ${BORDER_STRONG}` }}>
+              {t.ad}
+            </button>
+          ))}
+        </div>
+      )}
+      {veri?.yurtlu && veri.yurt && seciliYurtSablonu && etkin[seciliYurtSablonu.anahtar] && (
+        <YurtListeDuzenleyici key={`${okul}-${seciliYurtSablonu.anahtar}`} sablon={seciliYurtSablonu} etkin={etkin[seciliYurtSablonu.anahtar]}
+          kurumAdi={okullar.find((o) => o.id === okul)?.ad ?? "Kurumumuz"} logo={veri.logoAdresi} yurt={veri.yurt} paylasilabilir={paylasilabilir} />
+      )}
+      {veri?.yurtlu && veri.yurt && !seciliYurtSablonu && <CinsiyetBilgileri key={okul} yurt={veri.yurt} />}
       {veri && !veri.yurtlu && <p className="text-[11px]" style={{ color: TEXT_MUTED }}>Bu kurum yurtlu değil; yurt listesi ve cinsiyet bilgisi kullanılmaz.</p>}
     </section>
   );

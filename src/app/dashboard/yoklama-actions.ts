@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { bildirimGonder } from "@/lib/bildirim-gonder";
 import { pushGonderProfile } from "@/lib/push-send";
 import { mudurYardimcisiUyeligiGetir, yurtSorumlulari } from "@/lib/mudur-yardimcisi";
+import { yurtIkiGrupYetkisi } from "@/lib/yurt-yetki";
 import { YURT_SABLONLARI, grupEtiketi, ogretmeninGrubu, type OgrenciCinsiyeti, type YurtListeTuru } from "@/lib/yurt-listesi";
 
 export interface YoklamaSatiri { anahtar: string; ad: string; okulNo: string; sinif: string; not: string }
@@ -45,9 +46,10 @@ export async function yoklamaGonder(girdi: {
   if (!okul?.yurtlu) return { error: "Kurumunuzda yurt yok.", aliciSayisi: 0 };
 
   // Kadın öğretmen kız, erkek öğretmen erkek öğrencilerin listesini gönderir;
-  // müdür ve yurt sorumlusu müdür yardımcısı iki grubu da gönderebilir.
-  const idare = profil.role === "ogretmen" ? await mudurYardimcisiUyeligiGetir(admin, user.id) : null;
-  if (profil.role === "ogretmen" && !idare?.yurt && ogretmeninGrubu((ogretmen.cinsiyet as "kadin" | "erkek" | null) ?? null) !== grup) {
+  // müdür, yurt sorumlusu müdür yardımcısı ve kurum moderatörü (12.12.2026)
+  // iki grubu da gönderebilir.
+  const ikiGrup = await yurtIkiGrupYetkisi(admin, user.id, profil.role, ogretmen.school_id);
+  if (!ikiGrup && ogretmeninGrubu((ogretmen.cinsiyet as "kadin" | "erkek" | null) ?? null) !== grup) {
     return { error: "Bu grubun listesini gönderme yetkiniz yok.", aliciSayisi: 0 };
   }
 

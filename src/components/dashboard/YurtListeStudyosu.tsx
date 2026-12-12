@@ -13,7 +13,7 @@ import { bugununTarihiTR } from "@/lib/tarih";
 import { kartTarihi } from "@/lib/whatsapp-duyuru";
 import { sinifSiraKarsilastir } from "@/lib/types";
 import {
-  YURT_LISTE_SAYFA_SATIRI, YURT_SABLONLARI, grupEtiketi, ogretmeninGrubu, yurtBilgiSatirlari, yurtKartImzasi, yurtSayfalari, yurtVarsayilanlari,
+  YURT_LISTE_SAYFA_SATIRI, YURT_SABLONLARI, grupEtiketi, ogretmeninGrubu, yurtBilgiSatirlari, yurtKartImzasi, yurtSayfalari, yurtVarsayilanlari, yurtOdaSirala,
   type OgrenciCinsiyeti, type OgretmenCinsiyeti, type YurtOgrencisi, type YurtSablonu,
 } from "@/lib/yurt-listesi";
 import { yurtListesiCiz } from "@/components/dashboard/whatsapp-kart-cizim";
@@ -28,6 +28,9 @@ export interface YurtVerisi {
   ogretmenler: YurtOgretmeni[];          // yalnız müdüre dolu gelir
   benimCinsiyetim: OgretmenCinsiyeti | null;
   mudurMu: boolean;
+  // Kız ve erkek listelerinin ikisini de hazırlayabilir (müdür, yurt sorumlusu
+  // müdür yardımcısı, kurum moderatörü, admin). Yoksa mudurMu geçerli.
+  ikiGrup?: boolean;
   hazirlayan: string;
   cinsiyetHazir: boolean;                // migration 0161 uygulandı mı
   okulId?: string;                       // admin başka kurum adına girerken
@@ -55,8 +58,10 @@ export function YurtListeDuzenleyici({ sablon, etkin, kurumAdi, logo: kurumLogos
   const [durum, setDurum] = useState<string | null>(null);
   const [gonderiliyor, startGonder] = useTransition();
 
-  const grubum = yurt.mudurMu ? grup : kendiGrubum;
-  const gruptakiler = useMemo(() => yurt.ogrenciler.filter((o) => o.cinsiyet === grubum), [yurt.ogrenciler, grubum]);
+  const ikiGrup = yurt.ikiGrup ?? yurt.mudurMu;
+  const grubum = ikiGrup ? grup : kendiGrubum;
+  // Kâğıt yoklama listesindeki sıra: oda, oda içinde listedeki sıra (12.12.2026).
+  const gruptakiler = useMemo(() => yurt.ogrenciler.filter((o) => o.cinsiyet === grubum).sort(yurtOdaSirala), [yurt.ogrenciler, grubum]);
   const cinsiyetsiz = yurt.ogrenciler.filter((o) => !o.cinsiyet).length;
   const aramaKucuk = arama.toLocaleLowerCase("tr-TR");
   const listelenen = gruptakiler.filter((o) => !aramaKucuk || o.ad.toLocaleLowerCase("tr-TR").includes(aramaKucuk) || (o.okulNo ?? "").includes(aramaKucuk));
@@ -121,7 +126,7 @@ export function YurtListeDuzenleyici({ sablon, etkin, kurumAdi, logo: kurumLogos
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold" style={{ color: TEXT }}>{etkin.ad}</h3>
-          {yurt.mudurMu ? (
+          {ikiGrup ? (
             <div className="inline-flex gap-1 rounded-xl p-1" style={{ background: BG1_ALT }}>
               {(["kiz", "erkek"] as const).map((g) => (
                 <button key={g} type="button" onClick={() => { setGrup(g); setSecili({}); setSayfa(0); }} aria-pressed={grup === g}
@@ -175,6 +180,7 @@ export function YurtListeDuzenleyici({ sablon, etkin, kurumAdi, logo: kurumLogos
                     if (e.target.checked) y[o.anahtar] = ""; else delete y[o.anahtar];
                     return y;
                   })} />
+                  {o.oda && <span className="w-14 shrink-0 font-bold tabular-nums" style={{ color: TEXT_MUTED }}>Oda {o.oda}</span>}
                   <span className="flex-1 truncate font-semibold">{o.ad}</span>
                   <span style={{ color: TEXT_MUTED }}>{[o.okulNo ? `No ${o.okulNo}` : "", o.sinif].filter(Boolean).join(" · ") || "—"}</span>
                 </label>
