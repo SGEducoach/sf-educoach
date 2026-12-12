@@ -28,7 +28,7 @@ const rolEtiket: Record<UserRole, string> = {
   mezun: "Mezun",
 };
 
-export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunmamisMesajSayisi = 0, mobilNavigasyon = true, moderatorMu = false, rolEtiketi, aktifBolum = "ozet", geriDonusHref, geriDonusEtiketi, rozetler, kademe }: { ad: string; role: UserRole; kurumTuru?: KurumTuru; brans?: string; grupMu?: boolean; okunmamisMesajSayisi?: number; mobilNavigasyon?: boolean; moderatorMu?: boolean; rolEtiketi?: string; aktifBolum?: DashboardBolumu;
+export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunmamisMesajSayisi = 0, mobilNavigasyon = true, moderatorMu = false, rolEtiketi, aktifBolum = "ozet", geriDonusHref, geriDonusEtiketi, mobilGeriDonusEtiketi, rozetler, kademe }: { ad: string; role: UserRole; kurumTuru?: KurumTuru; brans?: string; grupMu?: boolean; okunmamisMesajSayisi?: number; mobilNavigasyon?: boolean; moderatorMu?: boolean; rolEtiketi?: string; aktifBolum?: DashboardBolumu;
   // Ortaokul paneli (Faz 1) — MobilMenu icin tasiniyor.
   kademe?: "ortaokul" | "lise" | "ikisi" | null;
   // Mobil menüde bölüm başına bekleyen iş sayısı (bkz. DashboardYanMenu).
@@ -40,6 +40,8 @@ export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunm
   // normal "Moderatör Paneli" linkinin YERİNE geçer (zaten o panelin
   // içindeyken kendine link vermek anlamsız).
   geriDonusHref?: string; geriDonusEtiketi?: string;
+  // Yalnız mobil menüde gösterilecek etiket (verilmezse geriDonusEtiketi).
+  mobilGeriDonusEtiketi?: string;
 }) {
   // Kullanıcı isteği (26.08.2026): admin duyurusu artık rol fark etmeksizin
   // sitenin üstünde sabit bir şerit olarak da görünüyor (bkz. src/lib/
@@ -119,7 +121,8 @@ export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunm
               </form>
             </div>
 
-            <MobilMenu ad={ad} role={role} kademe={kademe} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} okunmamisMesajSayisi={okunmamisMesajSayisi} moderatorMu={moderatorMu} rolEtiketi={gorunenRolEtiketi} aktifBolum={aktifBolum} navigasyonGoster={mobilNavigasyon} rozetler={rozetler} />
+            <MobilMenu ad={ad} role={role} kademe={kademe} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} okunmamisMesajSayisi={okunmamisMesajSayisi} moderatorMu={moderatorMu} rolEtiketi={gorunenRolEtiketi} aktifBolum={aktifBolum} navigasyonGoster={mobilNavigasyon} rozetler={rozetler}
+              geriDonusHref={geriDonusHref} geriDonusEtiketi={mobilGeriDonusEtiketi ?? geriDonusEtiketi} />
           </div>
         </div>
       </header>
