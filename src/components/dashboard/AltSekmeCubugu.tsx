@@ -21,7 +21,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BellRing, MessageSquareText,
+import { Compass, BellRing, MessageSquareText,
   BarChart3, BookOpen, BookOpenCheck, Bot, Bug, CalendarDays, CalendarPlus2, CircleUserRound, ClipboardCheck,
   ClipboardList, Crown, Ellipsis, FileCheck2, FileSpreadsheet, GraduationCap, HeartHandshake, History, Home,
   ListChecks, Megaphone, PenLine, School, ScrollText, Settings2, ShieldCheck, UserPlus, Users, UsersRound, Rss, X,
@@ -41,6 +41,7 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   rehberlik: HeartHandshake,
   bildirim: BellRing,
   sms: MessageSquareText,
+  kocluk: Compass,
 };
 
 /** Çubukta kaç bölüm doğrudan görünsün. Beşinci yuva "Daha"ya ayrılır. */

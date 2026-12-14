@@ -44,6 +44,8 @@ export type DashboardBolumu =
   | "kurum-sms-gecmisi"
   // Rehber Takip Bildirimleri (20.10.2026, migration 0171).
   | "takip-bildirimleri"
+  // Koçluğum (14.12.2026, migration 0193): öğretmenin en fazla 5 öğrenciyle bireysel koçluğu.
+  | "kocluk"
   // YÖNETİCİ (admin) paneline özel — bkz. ADMIN_MENUSU
   // İletişim (20.10.2026): yazışma, site duyurusu, WhatsApp kartları, pano ve
   // duyuru geçmişi tek sayfada sekmeli. "mesajlar", "whatsapp-yonetimi",
@@ -88,7 +90,7 @@ export type DashboardIkonu =
   | "ana-sayfa" | "gorev" | "plan" | "veri" | "hakimiyet" | "analiz" | "ai" | "takvim" | "duyuru" | "talep" | "onay" | "ders"
   | "ogretmen" | "ogrenci" | "deneme"
   | "kullanici" | "eslestir" | "okul" | "moderator" | "icerik" | "blog" | "kural" | "profil" | "hata"
-  | "ayarlar" | "admin" | "gecmis" | "rehberlik" | "grup" | "bildirim" | "sms";
+  | "ayarlar" | "admin" | "gecmis" | "rehberlik" | "grup" | "bildirim" | "sms" | "kocluk";
 
 export interface DashboardMenuOgesi {
   bolum: DashboardBolumu;
@@ -519,13 +521,34 @@ function dashboardMenusuTemel(
   return [];
 }
 
+// Koçluğum (kullanıcı isteği 14.12.2026, migration 0193): öğretmenin en fazla
+// 5 öğrenciyle yürüttüğü bireysel koçluk. Lise/dershane öğretmeni, rehber ve
+// grup koçunda; belletmen, İdare paneli ve ortaokul branş/sınıf öğretmeni
+// menüsünde yok (öncesi/sonrası hesabı lise veri girişine dayanıyor; aday
+// listesi de 5-8. sınıfları dışarıda bırakır, bkz. kocluk-verisi.ts).
+const KOCLUK_MENU_OGESI: DashboardMenuOgesi = {
+  bolum: "kocluk", href: "/dashboard/kocluk", etiket: "Koçluğum", ikon: "kocluk",
+};
+
+function koclukEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, kademe: "ortaokul" | "lise" | "ikisi" | null | undefined, okulRehberi: boolean, idare: IdareMenusu | null): DashboardMenuOgesi[] {
+  if (role !== "ogretmen" || belletmenMi(brans) || idare) return menu;
+  // Rehber menüsü kademeden bağımsızdır; branş öğretmeni ortaokulda görmez.
+  if (kademe === "ortaokul" && !rehberlikBirimiMi(brans, okulRehberi)) return menu;
+  if (menu.length === 0 || menu.some((o) => o.bolum === "kocluk")) return menu;
+  // Grup koçunda "Öğrenci Takibi"nin hemen ardından, diğerlerinde "Duyurular"dan önce.
+  const takip = menu.findIndex((o) => o.bolum === "ogrenci-takibi");
+  const duyuru = menu.findIndex((o) => o.bolum === "duyurular");
+  const yer = takip >= 0 ? takip + 1 : duyuru >= 0 ? duyuru : menu.length;
+  return [...menu.slice(0, yer), KOCLUK_MENU_OGESI, ...menu.slice(yer)];
+}
+
 export function dashboardMenusu(
   role: UserRole, kurumTuru?: KurumTuru, brans?: string, grupMu = false,
   kademe?: "ortaokul" | "lise" | "ikisi" | null,
   okulRehberi = false, idare: IdareMenusu | null = null,
   modulYetkileri?: KurumModulYetkileri,
 ): DashboardMenuOgesi[] {
-  const menu = dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare);
+  const menu = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare);
   return role === "admin" ? menu : menu.filter((oge) => kurumBolumuAcikMi(modulYetkileri, oge.bolum));
 }
 
@@ -543,7 +566,7 @@ export function dashboardMenuYapisi(
 export const DASHBOARD_ROUTE_BOLUMLERI = new Set<DashboardBolumu>([
   "yurt-ogrencileri", "yoklama", "nobetlerim", "yurt-nobet-listesi", "yurt-takas-talepleri", "belletmen-basvurulari",
   "sinif-analizi", "gorevler", "planlar", "veri-girisi", "konu-hakimiyeti", "analiz", "yapay-zeka", "tg-denemeleri",
-  "duyurular", "talepler", "onaylar", "dersler", "ortaokul-dersler", "ortaokul-yardim", "ortaokul-calisma", "ortaokul-onaylar", "ortaokul-yeterlilik", "ilkokul-gelisim", "kurum-performansi", "ogretmenler", "ogrenciler", "denemeler", "rehberlik", "profil", "takvim", "yarismalar", "ogrenci-takibi", "takip-bildirimleri", "sms", "mezun-takip",
+  "duyurular", "talepler", "onaylar", "dersler", "ortaokul-dersler", "ortaokul-yardim", "ortaokul-calisma", "ortaokul-onaylar", "ortaokul-yeterlilik", "ilkokul-gelisim", "kurum-performansi", "ogretmenler", "ogrenciler", "denemeler", "rehberlik", "profil", "takvim", "yarismalar", "ogrenci-takibi", "takip-bildirimleri", "sms", "mezun-takip", "kocluk",
 ]);
 // Yazılı analizinin ayrı sayfası yok (kullanıcı kararı 11.09.2026: yalnızca
 // öğretmene özel) — öğretmen Ajandam > Yazılı Analizi sekmesinden girer.
