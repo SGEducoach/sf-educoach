@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BellRing, MessageSquareText,
+import { Compass, BellRing, MessageSquareText,
   BarChart3, BookOpen, BookOpenCheck, Bot, Bug, CalendarDays, CalendarPlus2, ChevronDown,
   CircleUserRound, ClipboardCheck, ClipboardList,
   Copyright, Crown, FileCheck2, FileSpreadsheet, GraduationCap, HeartHandshake, History, Home, ListChecks, Megaphone, PenLine, School, ScrollText,
@@ -46,6 +46,7 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   rehberlik: HeartHandshake,
   bildirim: BellRing,
   sms: MessageSquareText,
+  kocluk: Compass,
 };
 
 export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri }: {

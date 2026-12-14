@@ -87,6 +87,9 @@ import { AltSekmeCubugu } from "@/components/dashboard/AltSekmeCubugu";
 import { SmsBolumu } from "@/components/dashboard/SmsBolumu";
 import { MezunTakipBolumu } from "@/components/dashboard/MezunTakipBolumu";
 import { MezunPaneli } from "@/components/dashboard/MezunPaneli";
+import { KoclukBolumu } from "@/components/dashboard/KoclukBolumu";
+import { OgrenciKoclukKarti } from "@/components/dashboard/OgrenciKoclukKarti";
+import { ogrenciKoclugunuGetir, type OgrenciKoclugu } from "@/lib/kocluk-verisi";
 import { kurumBolumuAcikMi, kurumErisimiKapaliMi, KURUM_BAGLANTI_HATASI } from "@/lib/kurum-yetkileri";
 import { SinifAnaliziPanel } from "@/components/dashboard/SinifAnaliziPanel";
 import { sinifAnaliziGetir } from "@/lib/sinif-analizi-verisi";
@@ -410,6 +413,8 @@ export default async function DashboardPage({
             <SmsBolumu userId={user.id} />
           ) : aktifBolum === "mezun-takip" && (role === "ogretmen" || role === "mudur") ? (
             <MezunTakipBolumu userId={user.id} />
+          ) : aktifBolum === "kocluk" && role === "ogretmen" ? (
+            <KoclukBolumu userId={user.id} secilenOgrenciId={params.ogrenci} />
           ) : grupKocu && aktifBolum === "ozet" ? (
             <GrupKocIcerik />
           ) : grupKocu && aktifBolum === "denemeler" ? (
@@ -638,15 +643,23 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
   let veriGecmisiGunleri: GunGecmisi[] = [];
   let dunGecmisi: GunGecmisi | null = null;
   let gecikmisIsler: GecikmisIs[] = [];
+  // Koçluğum (migration 0193): aktif koçluğu olan öğrenciye Ana Sayfada
+  // haftanın önceliği ve öncesi/sonrası. Hata Ana Sayfayı düşürmez.
+  let koclugum: OgrenciKoclugu | null = null;
   if (aktifBolum === "veri-girisi") {
     veriGecmisiGunleri = await veriGecmisiGetir(supabase, userId, gecmisBaslangic, gecmisBitis);
   } else if (aktifBolum === "ozet") {
-    const [dunGunleri, gecikmisler] = await Promise.all([
+    const [dunGunleri, gecikmisler, kocluk] = await Promise.all([
       veriGecmisiGetir(supabase, userId, dunTarihi, dunTarihi),
       gecikmisIslerGetir(supabase, userId, bugunTR),
+      ogrenciKoclugunuGetir(createAdminClient(), userId, bugunTR).catch((hata) => {
+        console.warn("Koçluk kartı okunamadı:", hata);
+        return null;
+      }),
     ]);
     dunGecmisi = dunGunleri[0] ?? null;
     gecikmisIsler = gecikmisler;
+    koclugum = kocluk;
   }
 
   type Row = {
@@ -796,6 +809,7 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
             <OzetIstatistikKarti Icon={Target} etiket="Son deneme neti" deger={analiz!.sonDenemeNet === null ? "—" : String(analiz!.sonDenemeNet)} aciklama="En güncel sonuç" />
             <OzetIstatistikKarti Icon={BarChart3} etiket="Bekleyen ödev" deger={String(gorevlerimListesi.filter((g) => g.kaynak === "gorev" && g.durum === "bekliyor").length)} aciklama="Bu hafta" />
           </section>
+          {koclugum && <OgrenciKoclukKarti kocluk={koclugum} />}
         </>
       )}
       {(aktifBolum === "gorevler" || aktifBolum === "planlar") && <section className="print:hidden">
