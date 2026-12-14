@@ -19,15 +19,15 @@ function tek<T>(deger: T | T[] | null | undefined): T | null {
 
 export interface KoclukErisimi { kocId: string; schoolId: string }
 
-// Koç olabilen: öğretmen hesabı (okul öğretmeni, rehber, dershane rehberi,
-// grup koçu). Kurum dışı belletmen ve pasif hesap olamaz.
+// Koç olabilen: Koçluğum'u açılmış (teachers.kocluk_acik, migration 0194)
+// öğretmen hesabı. Kurum dışı belletmen ve pasif hesap olamaz.
 export async function koclukErisimi(admin: Admin, userId: string): Promise<KoclukErisimi | null> {
   const [{ data: profil }, { data: ogretmen }] = await Promise.all([
     admin.from("profiles").select("role, aktif").eq("id", userId).maybeSingle(),
-    admin.from("teachers").select("school_id, brans").eq("id", userId).maybeSingle(),
+    admin.from("teachers").select("school_id, brans, kocluk_acik").eq("id", userId).maybeSingle(),
   ]);
   if (!profil || profil.role !== "ogretmen" || profil.aktif === false) return null;
-  if (!ogretmen?.school_id || belletmenMi(ogretmen.brans)) return null;
+  if (!ogretmen?.school_id || belletmenMi(ogretmen.brans) || ogretmen.kocluk_acik !== true) return null;
   return { kocId: userId, schoolId: ogretmen.school_id };
 }
 

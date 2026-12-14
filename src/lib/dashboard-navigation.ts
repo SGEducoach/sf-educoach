@@ -522,16 +522,17 @@ function dashboardMenusuTemel(
 }
 
 // Koçluğum (kullanıcı isteği 14.12.2026, migration 0193): öğretmenin en fazla
-// 5 öğrenciyle yürüttüğü bireysel koçluk. Lise/dershane öğretmeni, rehber ve
-// grup koçunda; belletmen, İdare paneli ve ortaokul branş/sınıf öğretmeni
+// 5 öğrenciyle yürüttüğü bireysel koçluk. YALNIZ `teachers.kocluk_acik` açık
+// hesaplarda (0194, kullanıcı kararı 14.12.2026 "yalnız bana açık olsun").
+// Açık olsa bile lise/dershane öğretmeni, rehber ve grup koçunda; belletmen, İdare paneli ve ortaokul branş/sınıf öğretmeni
 // menüsünde yok (öncesi/sonrası hesabı lise veri girişine dayanıyor; aday
 // listesi de 5-8. sınıfları dışarıda bırakır, bkz. kocluk-verisi.ts).
 const KOCLUK_MENU_OGESI: DashboardMenuOgesi = {
   bolum: "kocluk", href: "/dashboard/kocluk", etiket: "Koçluğum", ikon: "kocluk",
 };
 
-function koclukEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, kademe: "ortaokul" | "lise" | "ikisi" | null | undefined, okulRehberi: boolean, idare: IdareMenusu | null): DashboardMenuOgesi[] {
-  if (role !== "ogretmen" || belletmenMi(brans) || idare) return menu;
+function koclukEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, kademe: "ortaokul" | "lise" | "ikisi" | null | undefined, okulRehberi: boolean, idare: IdareMenusu | null, koclukAcik: boolean): DashboardMenuOgesi[] {
+  if (!koclukAcik || role !== "ogretmen" || belletmenMi(brans) || idare) return menu;
   // Rehber menüsü kademeden bağımsızdır; branş öğretmeni ortaokulda görmez.
   if (kademe === "ortaokul" && !rehberlikBirimiMi(brans, okulRehberi)) return menu;
   if (menu.length === 0 || menu.some((o) => o.bolum === "kocluk")) return menu;
@@ -547,8 +548,10 @@ export function dashboardMenusu(
   kademe?: "ortaokul" | "lise" | "ikisi" | null,
   okulRehberi = false, idare: IdareMenusu | null = null,
   modulYetkileri?: KurumModulYetkileri,
+  // Koçluğum bu öğretmene açık mı (teachers.kocluk_acik, migration 0194).
+  koclukAcik = false,
 ): DashboardMenuOgesi[] {
-  const menu = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare);
+  const menu = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare, koclukAcik);
   return role === "admin" ? menu : menu.filter((oge) => kurumBolumuAcikMi(modulYetkileri, oge.bolum));
 }
 
@@ -559,8 +562,9 @@ export function dashboardMenuYapisi(
   okulRehberi = false,
   idare: IdareMenusu | null = null,
   modulYetkileri?: KurumModulYetkileri,
+  koclukAcik = false,
 ): DashboardMenuKalemi[] {
-  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri);
+  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik);
 }
 
 export const DASHBOARD_ROUTE_BOLUMLERI = new Set<DashboardBolumu>([
