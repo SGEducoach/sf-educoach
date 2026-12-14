@@ -49,7 +49,7 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   kocluk: Compass,
 };
 
-export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri }: {
+export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri, koclukAcik = false }: {
   role: UserRole; kurumTuru?: KurumTuru; brans?: string; grupMu?: boolean; aktifBolum: DashboardBolumu;
   // Ortaokul paneli (Faz 1): yalnız bayrak acikken ve ortaokul sinifinda dolu gelir.
   kademe?: "ortaokul" | "lise" | "ikisi" | null;
@@ -59,8 +59,10 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
   okulRehberi?: boolean;
   idare?: { yurt: boolean } | null;
   modulYetkileri?: KurumModulYetkileri;
+  // Koçluğum açık mı (migration 0194).
+  koclukAcik?: boolean;
 }) {
-  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri);
+  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik);
   const [acikGrup, setAcikGrup] = useState<string | null>(
     () => menu.filter(menuGrubuMu).find((kalem) => kalem.ogeler.some((oge) => oge.bolum === aktifBolum))?.baslik ?? null,
   );
@@ -94,7 +96,7 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
         </div>
 
         {role === "admin" && <div className="pb-1">
-          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe}
+          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe} koclukAcik={koclukAcik}
             okulRehberi={okulRehberi} idare={idare} />
         </div>}
 

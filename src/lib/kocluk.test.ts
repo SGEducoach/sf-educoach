@@ -105,25 +105,33 @@ describe("degisimYonu", () => {
 });
 
 describe("Koçluğum menüsü", () => {
-  const bolumler = (...a: Parameters<typeof dashboardMenusu>) => dashboardMenusu(...a).map((o) => o.bolum);
+  // Son iki parametre: kurum modül yetkileri ve koclukAcik (teachers.kocluk_acik, 0194).
+  type Arg = Parameters<typeof dashboardMenusu>;
+  const acik = (role: Arg[0], kurumTuru?: Arg[1], brans?: Arg[2], grupMu = false, kademe: Arg[4] = null, okulRehberi = false, idare: Arg[6] = null, yetki?: Arg[7]) =>
+    dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, yetki, true).map((o) => o.bolum);
 
-  it("okul öğretmeninde Duyurular'dan önce, grup koçunda Öğrenci Takibi'nin ardından", () => {
-    const ogretmen = bolumler("ogretmen", "okul", "Matematik");
-    expect(ogretmen.indexOf("kocluk")).toBe(ogretmen.indexOf("duyurular") - 1);
-    const grup = bolumler("ogretmen", "dershane", REHBER_BRANSI, true);
-    expect(grup.indexOf("kocluk")).toBe(grup.indexOf("ogrenci-takibi") + 1);
-    expect(bolumler("ogretmen", "dershane", REHBER_BRANSI)).toContain("kocluk");
+  it("anahtarı kapalı öğretmende (varsayılan) hiç görünmez", () => {
+    expect(dashboardMenusu("ogretmen", "okul", "Matematik").map((o) => o.bolum)).not.toContain("kocluk");
+    expect(dashboardMenusu("ogretmen", "dershane", REHBER_BRANSI, true).map((o) => o.bolum)).not.toContain("kocluk");
   });
 
-  it("öğrenci, müdür, belletmen, İdare paneli ve ortaokul branş öğretmeninde yok", () => {
-    expect(bolumler("ogrenci", "okul")).not.toContain("kocluk");
-    expect(bolumler("mudur", "okul")).not.toContain("kocluk");
-    expect(bolumler("ogretmen", "okul", KURUM_DISI_BELLETMEN_BRANSI)).not.toContain("kocluk");
-    expect(bolumler("ogretmen", "okul", "Matematik", false, null, false, { yurt: false })).not.toContain("kocluk");
-    expect(bolumler("ogretmen", "okul", "Türkçe", false, "ortaokul")).not.toContain("kocluk");
+  it("açık öğretmende Duyurular'dan önce, grup koçunda Öğrenci Takibi'nin ardından", () => {
+    const ogretmen = acik("ogretmen", "okul", "Matematik");
+    expect(ogretmen.indexOf("kocluk")).toBe(ogretmen.indexOf("duyurular") - 1);
+    const grup = acik("ogretmen", "dershane", REHBER_BRANSI, true);
+    expect(grup.indexOf("kocluk")).toBe(grup.indexOf("ogrenci-takibi") + 1);
+    expect(acik("ogretmen", "dershane", REHBER_BRANSI)).toContain("kocluk");
+  });
+
+  it("anahtar açık olsa da öğrenci, müdür, belletmen, İdare paneli ve ortaokul branş öğretmeninde yok", () => {
+    expect(acik("ogrenci", "okul")).not.toContain("kocluk");
+    expect(acik("mudur", "okul")).not.toContain("kocluk");
+    expect(acik("ogretmen", "okul", KURUM_DISI_BELLETMEN_BRANSI)).not.toContain("kocluk");
+    expect(acik("ogretmen", "okul", "Matematik", false, null, false, { yurt: false })).not.toContain("kocluk");
+    expect(acik("ogretmen", "okul", "Türkçe", false, "ortaokul")).not.toContain("kocluk");
   });
 
   it("kurum Analiz modülünü kapatınca gizlenir", () => {
-    expect(bolumler("ogretmen", "okul", "Matematik", false, null, false, null, { analiz: false })).not.toContain("kocluk");
+    expect(acik("ogretmen", "okul", "Matematik", false, null, false, null, { analiz: false })).not.toContain("kocluk");
   });
 });

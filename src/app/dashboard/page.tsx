@@ -206,7 +206,7 @@ export default async function DashboardPage({
   const [kurum, { data: ogretmenBransHam }, { data: moderatorYetkisi }, { count: okunmamisMesajSayisiHam }, rehberlikUyeligi, mudurYardimcisiUyelik] = await Promise.all([
     kullaniciKurumuGetir(supabase, user.id, role),
     role === "ogretmen"
-      ? supabase.from("teachers").select("brans").eq("id", user.id).maybeSingle()
+      ? supabase.from("teachers").select("brans, kocluk_acik").eq("id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     role === "ogretmen" || role === "mudur"
       ? supabase.from("school_moderators").select("school_id").eq("profile_id", user.id).maybeSingle()
@@ -249,6 +249,8 @@ export default async function DashboardPage({
   // (bkz. dashboard-navigation.ts REHBERLIK_MENU_OGESI) branş bilgisine
   // bağlı olduğundan menü geçerliliği kontrolünden ÖNCE çekiliyor.
   const brans = ogretmenBransHam?.brans;
+  // Koçluğum yalnız açılan öğretmen hesaplarında (migration 0194).
+  const koclukAcik = role === "ogretmen" && ogretmenBransHam?.kocluk_acik === true;
   // Okul rehberinin kimliği artık BRANŞ DEĞİL, Rehberlik Servisi üyeliği
   // (kullanıcı kararı 07.10.2026, migration 0144). Dershane rehberi ve Grup
   // Koçluk koçu kimliğini hâlâ branştan alıyor — bu yüzden aşağıdaki
@@ -306,7 +308,7 @@ export default async function DashboardPage({
     ? "ortaokul" as const
     : null;
   const menuKademesi = ogrenciKademesi ?? ogretmenKademesi ?? mudurKademesi;
-  const izinliMenu = dashboardMenusu(role, kurumTuru, brans, grupKocu, menuKademesi, okulRehberi, idareMenusu, kurum?.modulYetkileri);
+  const izinliMenu = dashboardMenusu(role, kurumTuru, brans, grupKocu, menuKademesi, okulRehberi, idareMenusu, kurum?.modulYetkileri, koclukAcik);
   if (izinliMenu.length === 0) {
     return <DenemeSuresiSonaErdiEkrani mesaj="Kurumunuz için kullanılabilir modül bulunmuyor. Kurum yetkilinizle görüşün." />;
   }
@@ -399,7 +401,7 @@ export default async function DashboardPage({
       )}
       <HosgeldinPopuplari role={role} />
       <div className="mx-auto flex min-h-[calc(100dvh-6.75rem)] w-full max-w-[100rem] flex-1 items-stretch gap-6 px-4 py-6 sm:px-6 lg:py-7">
-        <DashboardYanMenu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu} kademe={menuKademesi} aktifBolum={aktifBolum} rozetler={menuRozetleri} okulRehberi={okulRehberi} idare={idareMenusu} modulYetkileri={kurum?.modulYetkileri} />
+        <DashboardYanMenu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu} kademe={menuKademesi} aktifBolum={aktifBolum} rozetler={menuRozetleri} okulRehberi={okulRehberi} idare={idareMenusu} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} />
         <main id="ana-icerik" className="sfec-dashboard-main min-h-[calc(100dvh-10.25rem)] min-w-0 w-full flex-1 flex flex-col gap-6">
           {/* Kullanıcı isteği (03.09.2026): Duyuru Geçmişi artık YALNIZCA admin
               panelinde (bkz. duyuru-gecmisi-actions.ts) — müdür menüsünden ve
@@ -437,7 +439,7 @@ export default async function DashboardPage({
           geçildiği için hamburgerde yalnızca hesap/mesaj kaldı, gezinme iki
           yerde birden durmuyor. */}
       <AltSekmeCubugu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu}
-        kademe={menuKademesi} okulRehberi={okulRehberi} idare={idareMenusu} aktifBolum={aktifBolum} rozetler={menuRozetleri} modulYetkileri={kurum?.modulYetkileri} />
+        kademe={menuKademesi} okulRehberi={okulRehberi} idare={idareMenusu} aktifBolum={aktifBolum} rozetler={menuRozetleri} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} />
       {/* Çubuk sabit konumlu: içeriğin son satırı altında kalmasın. */}
       <div aria-hidden="true" className="lg:hidden print:hidden" style={{ height: "var(--mobile-nav-height)" }} />
     </div>
