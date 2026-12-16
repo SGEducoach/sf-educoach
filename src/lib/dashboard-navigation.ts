@@ -46,6 +46,8 @@ export type DashboardBolumu =
   | "takip-bildirimleri"
   // Koçluğum (14.12.2026, migration 0193): öğretmenin en fazla 5 öğrenciyle bireysel koçluğu.
   | "kocluk"
+  // Oturma Planı (16.12.2026, migration 0195): sınıf öğretmeni düzenler; müdür ve rehberlik servisi görür.
+  | "oturma-plani"
   // YÖNETİCİ (admin) paneline özel — bkz. ADMIN_MENUSU
   // İletişim (20.10.2026): yazışma, site duyurusu, WhatsApp kartları, pano ve
   // duyuru geçmişi tek sayfada sekmeli. "mesajlar", "whatsapp-yonetimi",
@@ -90,7 +92,7 @@ export type DashboardIkonu =
   | "ana-sayfa" | "gorev" | "plan" | "veri" | "hakimiyet" | "analiz" | "ai" | "takvim" | "duyuru" | "talep" | "onay" | "ders"
   | "ogretmen" | "ogrenci" | "deneme"
   | "kullanici" | "eslestir" | "okul" | "moderator" | "icerik" | "blog" | "kural" | "profil" | "hata"
-  | "ayarlar" | "admin" | "gecmis" | "rehberlik" | "grup" | "bildirim" | "sms" | "kocluk";
+  | "ayarlar" | "admin" | "gecmis" | "rehberlik" | "grup" | "bildirim" | "sms" | "kocluk" | "oturma";
 
 export interface DashboardMenuOgesi {
   bolum: DashboardBolumu;
@@ -531,6 +533,23 @@ const KOCLUK_MENU_OGESI: DashboardMenuOgesi = {
   bolum: "kocluk", href: "/dashboard/kocluk", etiket: "Koçluğum", ikon: "kocluk",
 };
 
+// Oturma Planı (kullanıcı isteği 16.12.2026, migration 0195): sınıf öğretmeni
+// (teachers.class_id) kendi sınıfının planını hazırlar; okul müdürü ve okulun
+// rehberlik servisi planları görür. Belletmen ve İdare panelinde yok.
+const OTURMA_PLANI_MENU_OGESI: DashboardMenuOgesi = {
+  bolum: "oturma-plani", href: "/dashboard/oturma-plani", etiket: "Oturma Planı", ikon: "oturma",
+};
+
+function oturmaPlaniEkle(menu: DashboardMenuOgesi[], role: UserRole, kurumTuru: KurumTuru | undefined, brans: string | undefined, okulRehberi: boolean, idare: IdareMenusu | null, sinifOgretmeni: boolean): DashboardMenuOgesi[] {
+  const gorur = (role === "mudur" && kurumTuru === "okul")
+    || (role === "ogretmen" && !belletmenMi(brans) && !idare && (sinifOgretmeni || okulRehberi));
+  if (!gorur || menu.length === 0 || menu.some((o) => o.bolum === "oturma-plani")) return menu;
+  // "Sınıf Analizi"nin, yoksa ilk ögenin hemen ardından.
+  const analiz = menu.findIndex((o) => o.bolum === "sinif-analizi");
+  const yer = analiz >= 0 ? analiz + 1 : 1;
+  return [...menu.slice(0, yer), OTURMA_PLANI_MENU_OGESI, ...menu.slice(yer)];
+}
+
 function koclukEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, kademe: "ortaokul" | "lise" | "ikisi" | null | undefined, okulRehberi: boolean, idare: IdareMenusu | null, koclukAcik: boolean): DashboardMenuOgesi[] {
   if (!koclukAcik || role !== "ogretmen" || belletmenMi(brans) || idare) return menu;
   // Rehber menüsü kademeden bağımsızdır; branş öğretmeni ortaokulda görmez.
@@ -550,8 +569,11 @@ export function dashboardMenusu(
   modulYetkileri?: KurumModulYetkileri,
   // Koçluğum bu öğretmene açık mı (teachers.kocluk_acik, migration 0194).
   koclukAcik = false,
+  // Sınıf öğretmeni mi (teachers.class_id dolu) — Oturma Planı (0195).
+  sinifOgretmeni = false,
 ): DashboardMenuOgesi[] {
-  const menu = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare, koclukAcik);
+  const temel = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare, koclukAcik);
+  const menu = oturmaPlaniEkle(temel, role, kurumTuru, brans, okulRehberi, idare, sinifOgretmeni);
   return role === "admin" ? menu : menu.filter((oge) => kurumBolumuAcikMi(modulYetkileri, oge.bolum));
 }
 
@@ -563,14 +585,15 @@ export function dashboardMenuYapisi(
   idare: IdareMenusu | null = null,
   modulYetkileri?: KurumModulYetkileri,
   koclukAcik = false,
+  sinifOgretmeni = false,
 ): DashboardMenuKalemi[] {
-  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik);
+  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
 }
 
 export const DASHBOARD_ROUTE_BOLUMLERI = new Set<DashboardBolumu>([
   "yurt-ogrencileri", "yoklama", "nobetlerim", "yurt-nobet-listesi", "yurt-takas-talepleri", "belletmen-basvurulari",
   "sinif-analizi", "gorevler", "planlar", "veri-girisi", "konu-hakimiyeti", "analiz", "yapay-zeka", "tg-denemeleri",
-  "duyurular", "talepler", "onaylar", "dersler", "ortaokul-dersler", "ortaokul-yardim", "ortaokul-calisma", "ortaokul-onaylar", "ortaokul-yeterlilik", "ilkokul-gelisim", "kurum-performansi", "ogretmenler", "ogrenciler", "denemeler", "rehberlik", "profil", "takvim", "yarismalar", "ogrenci-takibi", "takip-bildirimleri", "sms", "mezun-takip", "kocluk",
+  "duyurular", "talepler", "onaylar", "dersler", "ortaokul-dersler", "ortaokul-yardim", "ortaokul-calisma", "ortaokul-onaylar", "ortaokul-yeterlilik", "ilkokul-gelisim", "kurum-performansi", "ogretmenler", "ogrenciler", "denemeler", "rehberlik", "profil", "takvim", "yarismalar", "ogrenci-takibi", "takip-bildirimleri", "sms", "mezun-takip", "kocluk", "oturma-plani",
 ]);
 // Yazılı analizinin ayrı sayfası yok (kullanıcı kararı 11.09.2026: yalnızca
 // öğretmene özel) — öğretmen Ajandam > Yazılı Analizi sekmesinden girer.

@@ -769,3 +769,19 @@ input[type="file"]:active::-webkit-file-upload-button {
   .sfec-konu-durumu tr { break-inside: avoid; }
   .sfec-konu-durumu .overflow-x-auto { overflow: visible !important; }
 }
+
+/* Oturma Planı (16.12.2026, migration 0195): "Yazdır" yalnız plan kartını
+   A4 yatay basar; menüler gizlenir, zemin beyaz, yerler ince çerçeveli.
+   Altta imza bloğu: solda sınıf rehber öğretmeni, sağda tarih ve okul müdürü. */
+@page oturma { size: A4 landscape; margin: 12mm; }
+@media print {
+  body:has(.sfec-oturma-yazdir) * { visibility: hidden; }
+  body .sfec-oturma-yazdir, body .sfec-oturma-yazdir * { visibility: visible; }
+  .sfec-oturma-yazdir {
+    page: oturma; position: absolute; top: 0; left: 0; width: 100%;
+    padding: 0 !important; border: none !important; animation: none !important; background: #fff !important;
+  }
+  .sfec-oturma-yazdir * { background: transparent !important; color: #111 !important; border-color: #999 !important; box-shadow: none !important; }
+  .sfec-oturma-yazdir .overflow-x-auto { overflow: visible !important; }
+  .sfec-oturma-yer { border: 1px solid #555 !important; }
+}

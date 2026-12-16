@@ -21,7 +21,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Compass, BellRing, MessageSquareText,
+import { Armchair, Compass, BellRing, MessageSquareText,
   BarChart3, BookOpen, BookOpenCheck, Bot, Bug, CalendarDays, CalendarPlus2, CircleUserRound, ClipboardCheck,
   ClipboardList, Crown, Ellipsis, FileCheck2, FileSpreadsheet, GraduationCap, HeartHandshake, History, Home,
   ListChecks, Megaphone, PenLine, School, ScrollText, Settings2, ShieldCheck, UserPlus, Users, UsersRound, Rss, X,
@@ -42,6 +42,7 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   bildirim: BellRing,
   sms: MessageSquareText,
   kocluk: Compass,
+  oturma: Armchair,
 };
 
 /** Çubukta kaç bölüm doğrudan görünsün. Beşinci yuva "Daha"ya ayrılır. */
@@ -69,7 +70,7 @@ export function sekmeleriBol(menu: DashboardMenuOgesi[], aktifBolum: DashboardBo
   return { gorunen, kalan };
 }
 
-export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, aktifBolum, rozetler, idare = null, modulYetkileri, koclukAcik = false }: {
+export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, aktifBolum, rozetler, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false }: {
   role: UserRole;
   kurumTuru?: KurumTuru;
   brans?: string;
@@ -81,9 +82,10 @@ export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe,
   rozetler?: Partial<Record<DashboardBolumu, number>>;
   modulYetkileri?: KurumModulYetkileri;
   koclukAcik?: boolean;
+  sinifOgretmeni?: boolean;
 }) {
   const [dahaAcik, setDahaAcik] = useState(false);
-  const menu = dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik);
+  const menu = dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
   if (menu.length === 0) return null;
   const { gorunen, kalan } = sekmeleriBol(menu, aktifBolum);
 

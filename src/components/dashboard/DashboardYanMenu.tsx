@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Compass, BellRing, MessageSquareText,
+import { Armchair, Compass, BellRing, MessageSquareText,
   BarChart3, BookOpen, BookOpenCheck, Bot, Bug, CalendarDays, CalendarPlus2, ChevronDown,
   CircleUserRound, ClipboardCheck, ClipboardList,
   Copyright, Crown, FileCheck2, FileSpreadsheet, GraduationCap, HeartHandshake, History, Home, ListChecks, Megaphone, PenLine, School, ScrollText,
@@ -47,9 +47,10 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   bildirim: BellRing,
   sms: MessageSquareText,
   kocluk: Compass,
+  oturma: Armchair,
 };
 
-export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri, koclukAcik = false }: {
+export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false }: {
   role: UserRole; kurumTuru?: KurumTuru; brans?: string; grupMu?: boolean; aktifBolum: DashboardBolumu;
   // Ortaokul paneli (Faz 1): yalnız bayrak acikken ve ortaokul sinifinda dolu gelir.
   kademe?: "ortaokul" | "lise" | "ikisi" | null;
@@ -61,8 +62,10 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
   modulYetkileri?: KurumModulYetkileri;
   // Koçluğum açık mı (migration 0194).
   koclukAcik?: boolean;
+  // Sınıf öğretmeni mi (Oturma Planı, migration 0195).
+  sinifOgretmeni?: boolean;
 }) {
-  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik);
+  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
   const [acikGrup, setAcikGrup] = useState<string | null>(
     () => menu.filter(menuGrubuMu).find((kalem) => kalem.ogeler.some((oge) => oge.bolum === aktifBolum))?.baslik ?? null,
   );
@@ -96,7 +99,7 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
         </div>
 
         {role === "admin" && <div className="pb-1">
-          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe} koclukAcik={koclukAcik}
+          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni}
             okulRehberi={okulRehberi} idare={idare} />
         </div>}
 

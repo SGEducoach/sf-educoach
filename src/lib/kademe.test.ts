@@ -424,7 +424,8 @@ describe("ortaokul kurumunda rol menüleri", () => {
     // rehber menüsünü alıyor. Tek fark servise ÖZEL kalemler — "Kapsamım"
     // (Adım 2); bu da rehberin atandığı
     // sinif_duzeyleri'ne dayanıyor, eski branş kimliğinde böyle bir kapsam yok.
-    const servisEOzel: string[] = ["kapsamim", "takip-bildirimleri", "program-destegi", "mezun-takip"];
+    // "oturma-plani" (0195): servis sorumlu olduğu düzeylerin planlarını görür.
+    const servisEOzel: string[] = ["kapsamim", "takip-bildirimleri", "program-destegi", "mezun-takip", "oturma-plani"];
     expect(servisUyesi.filter((b) => !servisEOzel.includes(b))).toEqual(eskiBransli);
     expect(servisUyesi).toContain("rehberlik");
     for (const b of servisEOzel) expect(eskiBransli).not.toContain(b);
