@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Dices, Pin, Printer, Save, Settings2, Undo2, UserX } from "lucide-react";
+import { AlertTriangle, Dices, Link2, Pin, Printer, Save, Settings2, Undo2, UserX } from "lucide-react";
 import {
   acikYerler, ayEkle, oncekiPlanlar, BOY_ETIKETI, boyuEksikOlanlar, donemEtiketi, gunEkle, kapasiteUyarilari, kuraCek,
   PLAN_TURU_ETIKETI, planUyarilari, tarihinDonemi, yerAnahtari, yerlesimiDuzeneUyarla, DUZEN_SINIRLARI,
@@ -437,6 +437,7 @@ function PlanIzgarasi({ ayarlar, kapiTarafi, yerlesim, ogrenciBilgisi, duzenleye
                                 {duzenleyebilir && kr && (
                                   <span className="absolute right-0.5 top-0.5 flex gap-0.5 print:hidden">
                                     {kr.sabit === yer && <Pin size={10} color={LILAC} aria-label="Sabit yer" />}
+                                    {kr.es && ayarlar.kriterler[kr.es]?.es === id && <Link2 size={10} color={SKY} aria-label="İkili" />}
                                     {kr.on && <span className="rounded px-0.5 text-[9px] font-bold" style={{ background: LILAC_BG, color: LILAC }} title="Sağlık nedeniyle önde">S</span>}
                                     {kr.boy && kr.boy !== "orta" && (
                                       <span className="rounded px-0.5 text-[9px] font-bold" style={{ background: BUTTER_BG, color: BUTTER }} title={BOY_ETIKETI[kr.boy]}>
@@ -496,8 +497,29 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
       for (const o of ogrenciler) if (!kriterler[o.id]?.boy) kriterler[o.id] = { ...kriterler[o.id], boy: "orta" };
       return { ...x, kriterler };
     });
+  // Tekli / ikili: eşleme iki tarafa da yazılır; eski eşler tekliye döner.
+  const ikiliYap = (id: string, es: string | null) =>
+    setA((x) => {
+      const kriterler = { ...x.kriterler };
+      const coz = (o: string | null | undefined) => {
+        if (!o) return;
+        const eski = kriterler[o]?.es;
+        if (eski && kriterler[eski]?.es === o) kriterler[eski] = { ...kriterler[eski], es: null };
+        kriterler[o] = { ...kriterler[o], es: null };
+      };
+      coz(id);
+      if (es) {
+        coz(es);
+        kriterler[id] = { ...kriterler[id], es };
+        kriterler[es] = { ...kriterler[es], es: id };
+      }
+      return { ...x, kriterler };
+    });
+  const ayriMi = (x: string, y: string) => a.ayrilar.some(([p, q]) => (p === x && q === y) || (p === y && q === x));
+  const ikiliSayisi = ogrenciler.filter((o) => { const e = a.kriterler[o.id]?.es; return e && a.kriterler[e]?.es === o.id; }).length / 2;
   const ciftEkle = () => {
     if (!ciftA || !ciftB || ciftA === ciftB) return;
+    if (a.kriterler[ciftA]?.es === ciftB) return;
     if (a.ayrilar.some(([x, y]) => (x === ciftA && y === ciftB) || (x === ciftB && y === ciftA))) return;
     setA((x) => ({ ...x, ayrilar: [...x.ayrilar, [ciftA, ciftB]] }));
     setCiftA(""); setCiftB("");
@@ -593,19 +615,22 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
         </div>
         <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>
           Boy zorunludur: kısa öğrenciler ilk iki sırada, uzunlar son iki sırada oturur. “Sağlık” görme, işitme ya da dikkat nedeniyle önde oturması gerekenler içindir ve kısa boydan önce gelir.
+          “Tekli / İkili”: tekli öğrenciye kurallar tek tek işler; ikili eşlenen iki öğrenci kurada birlikte gezer ve her planda yan yana oturur
+          (eşlerden biri kısa ya da sağlık nedeniyle öndeyse ikisi önde, biri uzunsa ikisi arkada).{ikiliSayisi > 0 ? ` Şu an ${ikiliSayisi} ikili var.` : ""}{" "}
           Bu bilgileri yalnız siz görürsünüz; öğrenci yalnız kendi yerini öğrenir.
         </p>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm" style={{ color: TEXT }}>
+          <table className="w-full min-w-[820px] text-sm" style={{ color: TEXT }}>
             <thead>
               <tr className="text-left text-xs" style={{ color: TEXT_MUTED }}>
                 <th className="py-1 pr-2">No</th><th className="py-1 pr-2">Ad Soyad</th><th className="py-1 pr-2">Boy</th>
-                <th className="py-1 pr-2">Sağlık (önde)</th><th className="py-1 pr-2">Cinsiyet</th><th className="py-1">Sabit yer</th>
+                <th className="py-1 pr-2">Tekli / İkili</th><th className="py-1 pr-2">Sağlık (önde)</th><th className="py-1 pr-2">Cinsiyet</th><th className="py-1">Sabit yer</th>
               </tr>
             </thead>
             <tbody>
               {ogrenciler.map((o) => {
                 const k = a.kriterler[o.id] ?? {};
+                const es = k.es && a.kriterler[k.es]?.es === o.id ? k.es : "";
                 return (
                   <tr key={o.id} style={{ borderTop: `1px solid ${BORDER}` }}>
                     <td className="py-1.5 pr-2 text-xs" style={{ color: TEXT_MUTED }}>{o.okulNo}</td>
@@ -617,6 +642,17 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
                             style={{ background: k.boy === b ? MINT : "transparent", color: k.boy === b ? MINT_ON : TEXT }}>{BOY_ETIKETI[b]}</button>
                         ))}
                       </div>
+                    </td>
+                    <td className="py-1.5 pr-2">
+                      <select value={es} onChange={(e) => ikiliYap(o.id, e.target.value || null)} aria-label={`${o.ad} tekli ya da ikili`}
+                        className="max-w-[190px] rounded-lg px-2 py-1 text-xs" style={{ ...alanStili, ...(es ? { border: `1px solid ${SKY}`, color: SKY } : {}) }}>
+                        <option value="">Tekli</option>
+                        {ogrenciler.filter((x) => x.id !== o.id && !ayriMi(o.id, x.id)).map((x) => {
+                          const xEs = a.kriterler[x.id]?.es;
+                          const bosta = !xEs || a.kriterler[xEs]?.es !== x.id || xEs === o.id;
+                          return <option key={x.id} value={x.id}>İkili: {x.okulNo ? `${x.okulNo} · ` : ""}{x.ad}{bosta ? "" : " (eşini bırakır)"}</option>;
+                        })}
+                      </select>
                     </td>
                     <td className="py-1.5 pr-2">
                       <input type="checkbox" checked={k.on === true} onChange={(e) => kriter(o.id, { on: e.target.checked })} aria-label={`${o.ad} sağlık nedeniyle önde`} />
@@ -647,7 +683,7 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
 
       <section className={kart} style={kartStili}>
         <h2 className="font-extrabold" style={{ color: TEXT }}>Yan Yana Oturmasın</h2>
-        <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>Bu öğrenciler aynı sıraya ve bitişik (yan dizi, hemen ön/arka) yerlere konmaz.</p>
+        <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>Bu öğrenciler aynı sıraya ve bitişik (yan dizi, hemen ön/arka) yerlere konmaz. İkili eşlenen iki öğrenci buraya eklenemez.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {[ciftA, ciftB].map((deger, i) => (
             <select key={i} value={deger} onChange={(e) => (i === 0 ? setCiftA : setCiftB)(e.target.value)} className="rounded-xl px-3 py-2 text-sm" style={alanStili}>
@@ -655,7 +691,7 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
               {ogrenciler.map((o) => <option key={o.id} value={o.id}>{o.okulNo ? `${o.okulNo} · ` : ""}{o.ad}</option>)}
             </select>
           ))}
-          <button type="button" onClick={ciftEkle} disabled={!ciftA || !ciftB || ciftA === ciftB}
+          <button type="button" onClick={ciftEkle} disabled={!ciftA || !ciftB || ciftA === ciftB || a.kriterler[ciftA]?.es === ciftB}
             className="sfec-btn rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50" style={{ background: SKY, color: "#fff" }}>Ekle</button>
         </div>
         {a.ayrilar.length > 0 && (

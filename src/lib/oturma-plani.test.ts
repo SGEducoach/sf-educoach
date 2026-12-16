@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   acikYerler, arkadaMi, ayEkle, ayrilariOku, donemEtiketi, donemGecerliMi, oturmaBildirimi, pazartesisi, sutunTarifi, tarihinDonemi, yerTarifi, boyuEksikOlanlar, kapasiteUyarilari, kriterleriOku, kriterleriSuz, kuraCek, ondeMi,
-  planUyarilari, tohumluRastgele, yerCoz, yerlesimiDuzeneUyarla, yerlesimiTemizle,
+  planUyarilari, tohumluRastgele, ikiliEsler, yanYanaMi, yerCoz, yerlesimiDuzeneUyarla, yerlesimiTemizle,
   type Boy, type KuraOgrencisi, type OgrenciKriteri, type OturmaAyarlari, type Yerlesim,
 } from "./oturma-plani";
 import { dashboardMenusu } from "./dashboard-navigation";
@@ -78,14 +78,14 @@ describe("oturma planı kurası", () => {
     const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(30) }, tohumluRastgele(7));
     expect(ondeMi(a.duzen, sirasi(s.yerlesim, "o0"))).toBe(true);
     expect(ondeMi(a.duzen, sirasi(s.yerlesim, "o1"))).toBe(true);
-    expect(kapasiteUyarilari(a, ogrenciler(30))[0]).toBe("İlk iki sırada 12 yer var ama 14 öğrencinin orada oturması gerekiyor (kısa boylu ve sağlık nedeniyle önde oturanlar).");
+    expect(kapasiteUyarilari(a, ogrenciler(30))[0]).toBe("İlk iki sırada 12 yer var ama 14 öğrencinin orada oturması gerekiyor (kısa boylu, sağlık nedeniyle önde oturanlar ve ikili eşleri).");
   });
 
   it("uzun boylu yerinden fazlaysa açıkça söyler", () => {
     const ek: Record<string, OgrenciKriteri> = {};
     for (let i = 0; i < 13; i++) ek[`o${i}`] = { boy: "uzun" };
     const a = ayar(20, {}, ek);
-    expect(kapasiteUyarilari(a, ogrenciler(20))).toEqual(["Son iki sırada 12 yer var ama 13 uzun boylu öğrenci var."]);
+    expect(kapasiteUyarilari(a, ogrenciler(20))).toEqual(["Son iki sırada 12 yer var ama 13 öğrencinin orada oturması gerekiyor (uzun boylular ve ikili eşleri)."]);
   });
 
   it("boyu belirlenmemiş öğrencileri bulur", () => {
@@ -285,5 +285,95 @@ describe("oturma planı menüsü", () => {
   });
   it("İdare panelinde görünmez", () => {
     expect(bolumler("ogretmen", "okul", "Matematik", false, "lise", false, { yurt: false, yalnizYurt: false }, undefined, false, true)).not.toContain("oturma-plani");
+  });
+});
+
+describe("tekli / ikili eşleme", () => {
+  const es = (a: string, b: string): Record<string, OgrenciKriteri> => ({ [a]: { es: b }, [b]: { es: a } });
+  const yanYana = (a: OturmaAyarlari, y: Yerlesim, x: string, z: string) => {
+    const yer = (id: string) => yerCoz(Object.entries(y).find(([, o]) => o === id)![0])!;
+    return yanYanaMi(a.duzen, yer(x), yer(z));
+  };
+
+  it("ikililer her kurada yan yana oturur, yeri kuradan kuraya değişir", () => {
+    const a = ayar(24, {}, { ...es("o1", "o2"), ...es("o5", "o9"), ...es("o10", "o20") });
+    const masalar = new Set<string>();
+    for (let t = 1; t <= 8; t++) {
+      const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(24) }, tohumluRastgele(t));
+      expect(yanYana(a, s.yerlesim, "o1", "o2")).toBe(true);
+      expect(yanYana(a, s.yerlesim, "o5", "o9")).toBe(true);
+      expect(yanYana(a, s.yerlesim, "o10", "o20")).toBe(true);
+      expect(planUyarilari({ ayarlar: a, ogrenciler: ogrenciler(24) }, s.yerlesim)).toEqual([]);
+      masalar.add(masa(s.yerlesim, "o1"));
+    }
+    expect(masalar.size).toBeGreaterThan(1);
+  });
+
+  it("haftalıkta ikili birlikte gezer: geçen haftanın masası tekrar etmez, eşler ayrılmaz", () => {
+    const a = ayar(24, {}, es("o3", "o4"));
+    const ogr = ogrenciler(24);
+    const gecmis: Yerlesim[] = [];
+    for (let h = 0; h < 4; h++) {
+      const s = kuraCek({ ayarlar: a, ogrenciler: ogr, gecmis }, tohumluRastgele(100 + h));
+      expect(yanYana(a, s.yerlesim, "o3", "o4")).toBe(true);
+      if (gecmis[0]) expect(sirasi(s.yerlesim, "o3")).not.toBe(sirasi(gecmis[0], "o3"));
+      gecmis.unshift(s.yerlesim);
+    }
+  });
+
+  it("eşlerden biri kısaysa ikili ilk iki sırada, biri uzunsa son iki sırada", () => {
+    const a = ayar(24, {}, { ...es("o1", "o2"), o1: { boy: "kisa", es: "o2" }, ...es("o7", "o8"), o8: { boy: "uzun", es: "o7" } });
+    for (let t = 1; t <= 5; t++) {
+      const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(24) }, tohumluRastgele(t));
+      expect(yanYana(a, s.yerlesim, "o1", "o2")).toBe(true);
+      expect(sirasi(s.yerlesim, "o2")).toBeLessThan(2);
+      expect(yanYana(a, s.yerlesim, "o7", "o8")).toBe(true);
+      expect(sirasi(s.yerlesim, "o7")).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("kısa ile uzun eşlenirse ikili önde oturur ve öğretmen uyarılır", () => {
+    const a = ayar(12, {}, { o1: { boy: "kisa", es: "o2" }, o2: { boy: "uzun", es: "o1" } });
+    const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(12) }, tohumluRastgele(3));
+    expect(sirasi(s.yerlesim, "o2")).toBeLessThan(2);
+    expect(kapasiteUyarilari(a, ogrenciler(12)).some((u) => u.includes("ikisi birlikte ilk iki sırada"))).toBe(true);
+    expect(planUyarilari({ ayarlar: a, ogrenciler: ogrenciler(12) }, s.yerlesim).some((u) => u.includes("son iki sırada oturmalı"))).toBe(false);
+  });
+
+  it("sırada tek kişi oturuyorsa ikili yan yana iki sıraya konur", () => {
+    const a = ayar(12, { duzen: { sutun: 4, sira: 4, kisi: 1, kapali: [] } }, es("o0", "o11"));
+    const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(12) }, tohumluRastgele(9));
+    expect(yanYana(a, s.yerlesim, "o0", "o11")).toBe(true);
+  });
+
+  it("eşi sabit olan öğrenci sabit eşinin yanına gelir", () => {
+    const a = ayar(20, {}, { o4: { es: "o5", sabit: "2-1-0" }, o5: { es: "o4" } });
+    const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(20) }, tohumluRastgele(4));
+    expect(s.yerlesim["2-1-0"]).toBe("o4");
+    expect(s.yerlesim["2-1-1"]).toBe("o5");
+  });
+
+  it("tek taraflı, sınıf dışı ya da 'yan yana oturmasın' ile çelişen eşleme yok sayılır", () => {
+    const idler = new Set(ogrenciler(10).map((o) => o.id));
+    expect(ikiliEsler({ kriterler: { o1: { es: "o2" } }, ayrilar: [] }, idler)).toEqual([]);
+    expect(ikiliEsler({ kriterler: { o1: { es: "x9" }, x9: { es: "o1" } }, ayrilar: [] }, idler)).toEqual([]);
+    expect(ikiliEsler({ kriterler: es("o1", "o2"), ayrilar: [["o2", "o1"]] }, idler)).toEqual([]);
+    expect(ikiliEsler({ kriterler: es("o2", "o1"), ayrilar: [] }, idler)).toEqual([["o1", "o2"]]);
+  });
+
+  it("kayıtta eş okunur, karşılıksız eş süzülür", () => {
+    const k = kriterleriOku({ o1: { boy: "orta", es: "o2" }, o2: { boy: "orta", es: "o1" }, o3: { boy: "kisa", es: "o4" }, o5: { es: "o5" } });
+    expect(k.o1.es).toBe("o2");
+    expect(k.o5).toBeUndefined();
+    const t = kriterleriSuz(k, { sutun: 3, sira: 6, kisi: 2, kapali: [] }, new Set(["o1", "o2", "o3", "o4"]));
+    expect(t.o1.es).toBe("o2");
+    expect(t.o2.es).toBe("o1");
+    expect(t.o3.es).toBeUndefined();
+  });
+
+  it("elle ayrılan ikili için uyarı verilir", () => {
+    const a = ayar(6, {}, es("o0", "o1"));
+    const y: Yerlesim = { "0-0-0": "o0", "3-2-1": "o1", "0-0-1": "o2", "1-0-0": "o3", "1-0-1": "o4", "2-0-0": "o5" };
+    expect(planUyarilari({ ayarlar: a, ogrenciler: ogrenciler(6) }, y).some((u) => u.includes("ikili ama yan yana oturmuyor"))).toBe(true);
   });
 });

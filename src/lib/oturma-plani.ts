@@ -14,6 +14,14 @@
 // içinde hangi yere düştüğü serbesttir: "herhangi bir kısa ve uzunun o sırada
 // oturması sınırlama için yeterli". "Önde oturmalı" ayrıca sağlık (görme,
 // işitme, dikkat) içindir ve kısa öğrenciden de önceliklidir.
+//
+// TEKLİ / İKİLİ (kullanıcı isteği 16.12.2026): kura öncesi öğrenci tekli ya da
+// bir arkadaşıyla ikili eşlenir. Tekli öğrenciye bütün kurallar tek tek
+// işler; ikili eşler kurada BİRLİKTE gezer: her planda aynı sırada yan yana
+// (sırada tek kişi oturuyorsa yan yana iki sırada) otururlar. Eşlerden biri
+// önde/arkada oturmalıysa ikili o bölgeye gider. Eşleme kriterlerde iki
+// tarafa da yazılır ("es"); tek taraflı ya da "yan yana oturmasın" listesiyle
+// çelişen eşleme yok sayılır.
 
 export type CinsiyetKurali = "farketmez" | "karisik" | "ayni";
 export type Cinsiyet = "kiz" | "erkek";
@@ -38,6 +46,8 @@ export interface OgrenciKriteri {
   on?: boolean;
   cinsiyet?: Cinsiyet | null;
   sabit?: string | null;
+  // İkili eşi (liste öğrenci id). Yoksa tekli.
+  es?: string | null;
 }
 
 export interface OturmaAyarlari {
@@ -123,6 +133,45 @@ function arkadaOturmali(k: OgrenciKriteri | undefined): boolean {
   return !!k && !ondeOturmali(k) && k.boy === "uzun";
 }
 
+// Geçerli ikili eşler: iki tarafta da yazılı, ikisi de sınıfta, "yan yana
+// oturmasın" listesinde değil. Her çift bir kez, [küçük id, büyük id].
+export function ikiliEsler(ayarlar: Pick<OturmaAyarlari, "kriterler" | "ayrilar">, idler: Set<string>): [string, string][] {
+  const ayri = new Set(ayarlar.ayrilar.map(([a, b]) => ciftAnahtari(a, b)));
+  const sonuc: [string, string][] = [];
+  for (const [a, k] of Object.entries(ayarlar.kriterler)) {
+    const b = k.es;
+    if (!b || a >= b || !idler.has(a) || !idler.has(b)) continue;
+    if (ayarlar.kriterler[b]?.es !== a || ayri.has(ciftAnahtari(a, b))) continue;
+    sonuc.push([a, b]);
+  }
+  return sonuc;
+}
+
+// Öğrencinin oturması gereken bölge, ikili eşi hesaba katılarak: eşlerden
+// biri önde oturmalıysa ikisi önde (önde kuralı uzundan güçlü), değilse
+// biri uzunsa ikisi arkada.
+export type Bolge = "on" | "arka";
+export function bolgeleriBul(ayarlar: Pick<OturmaAyarlari, "kriterler" | "ayrilar">, idler: Set<string>): Map<string, Bolge> {
+  const k = ayarlar.kriterler;
+  const es = new Map<string, string>();
+  for (const [a, b] of ikiliEsler(ayarlar, idler)) { es.set(a, b); es.set(b, a); }
+  const sonuc = new Map<string, Bolge>();
+  for (const id of idler) {
+    const e = es.get(id);
+    if (ondeOturmali(k[id]) || (e && ondeOturmali(k[e]))) sonuc.set(id, "on");
+    else if (arkadaOturmali(k[id]) || (e && arkadaOturmali(k[e]))) sonuc.set(id, "arka");
+  }
+  return sonuc;
+}
+
+// İki yer "yan yana" mı: aynı sıranın bitişik iki yeri; sırada tek kişi
+// oturuyorsa aynı hizada bitişik iki sıra.
+export function yanYanaMi(d: SinifDuzeni, x: { sira: number; sutun: number; kisi: number }, y: { sira: number; sutun: number; kisi: number }): boolean {
+  if (x.sira !== y.sira) return false;
+  if (d.kisi === 1) return Math.abs(x.sutun - y.sutun) === 1;
+  return x.sutun === y.sutun && Math.abs(x.kisi - y.kisi) === 1;
+}
+
 // Boyu belirlenmemiş öğrenciler — kura ve kayıt bunlar varken yapılmaz.
 export function boyuEksikOlanlar(ogrenciler: { id: string }[], kriterler: Record<string, OgrenciKriteri>): string[] {
   return ogrenciler.filter((o) => !kriterler[o.id]?.boy).map((o) => o.id);
@@ -137,6 +186,7 @@ const A = {
   kisaOnde: 1000,
   uzunArkada: 1000,
   ayniSira: 1000,
+  ikiliAyri: 1000,
   komsu: 150,
   cinsiyet: 30,
   basari: 12,
@@ -160,6 +210,8 @@ interface Hazirlik {
   ogrenciIndeksi: Map<string, KuraOgrencisi>;
   sabitler: Map<string, string>; // yer → öğrenci
   ayriKume: Map<string, Set<string>>;
+  esler: Map<string, string>; // ikili eşler, iki yönlü
+  bolge: Map<string, Bolge>;
   gecmisArkadas: Map<string, number>; // "a|b" → ceza
   gecmisSira: Map<string, number[]>; // öğrenci → önceki haftaların sıraları
   basariMedyani: number | null;
@@ -199,6 +251,10 @@ function hazirla({ ayarlar, ogrenciler, gecmis = [] }: KuraGirdisi): Hazirlik {
     ayriKume.set(b, (ayriKume.get(b) ?? new Set()).add(a));
   }
 
+  const esler = new Map<string, string>();
+  for (const [a, b] of ikiliEsler(ayarlar, new Set(ogrenciIndeksi.keys()))) { esler.set(a, b); esler.set(b, a); }
+  const bolge = bolgeleriBul(ayarlar, new Set(ogrenciIndeksi.keys()));
+
   const gecmisArkadas = new Map<string, number>();
   const gecmisSira = new Map<string, number[]>();
   gecmis.slice(0, GECMIS_HAFTA_SAYISI).forEach((plan, i) => {
@@ -221,7 +277,7 @@ function hazirla({ ayarlar, ogrenciler, gecmis = [] }: KuraGirdisi): Hazirlik {
   const basarilar = ogrenciler.map((o) => o.basari).filter((b): b is number => b !== null).sort((a, b) => a - b);
   const basariMedyani = basarilar.length >= 4 ? basarilar[Math.floor(basarilar.length / 2)] : null;
 
-  return { yerler, koordinat, ogrenciIndeksi, sabitler, ayriKume, gecmisArkadas, gecmisSira, basariMedyani };
+  return { yerler, koordinat, ogrenciIndeksi, sabitler, ayriKume, esler, bolge, gecmisArkadas, gecmisSira, basariMedyani };
 }
 
 // Bir yerleşimin toplam cezası (küçük daha iyi).
@@ -236,12 +292,11 @@ export function yerlesimCezasi(girdi: KuraGirdisi, yerlesim: Yerlesim, h: Hazirl
     if (!y) continue;
     ogrenciYeri.set(id, y);
     const k = ayarlar.kriterler[id];
-    if (!ondeMi(d, y.sira)) {
-      const uzaklik = y.sira - BOLGE_SIRA_SAYISI + 1;
-      if (k?.on) ceza += A.saglikOnde + uzaklik * 10;
-      else if (k?.boy === "kisa") ceza += A.kisaOnde + uzaklik * 10;
+    const b = h.bolge.get(id);
+    if (b === "on" && !ondeMi(d, y.sira)) {
+      ceza += (k?.on ? A.saglikOnde : A.kisaOnde) + (y.sira - BOLGE_SIRA_SAYISI + 1) * 10;
     }
-    if (arkadaOturmali(k) && !arkadaMi(d, y.sira)) ceza += A.uzunArkada + (d.sira - BOLGE_SIRA_SAYISI - y.sira) * 10;
+    if (b === "arka" && !arkadaMi(d, y.sira)) ceza += A.uzunArkada + (d.sira - BOLGE_SIRA_SAYISI - y.sira) * 10;
     const onceki = h.gecmisSira.get(id);
     if (onceki && !k?.sabit) {
       if (onceki[0] === y.sira) ceza += A.gecmisSiraTekrari;
@@ -264,6 +319,8 @@ export function yerlesimCezasi(girdi: KuraGirdisi, yerlesim: Yerlesim, h: Hazirl
       for (let z = x + 1; z < grup.length; z++) {
         const a = grup[x], b = grup[z];
         if (h.ayriKume.get(a)?.has(b)) ceza += A.ayniSira;
+        // İkili eşler her zaman birlikte: geçmiş, cinsiyet, başarı onlara işlemez.
+        if (h.esler.get(a) === b) continue;
         ceza += h.gecmisArkadas.get(ciftAnahtari(a, b)) ?? 0;
         if (ayarlar.cinsiyetKurali !== "farketmez") {
           const ca = ogrenciCinsiyeti(h.ogrenciIndeksi.get(a)!, ayarlar.kriterler[a]);
@@ -291,6 +348,13 @@ export function yerlesimCezasi(girdi: KuraGirdisi, yerlesim: Yerlesim, h: Hazirl
       const onArka = ya.sutun === yb.sutun && Math.abs(ya.sira - yb.sira) === 1;
       if (yanSira || onArka) ceza += A.komsu;
     }
+  }
+
+  // İkili eşler yan yana oturmalı.
+  for (const [a, b] of h.esler) {
+    if (a > b) continue;
+    const ya = ogrenciYeri.get(a), yb = ogrenciYeri.get(b);
+    if (ya && yb && !yanYanaMi(d, ya, yb)) ceza += A.ikiliAyri + (Math.abs(ya.sira - yb.sira) + Math.abs(ya.sutun - yb.sutun)) * 10;
   }
   return ceza;
 }
@@ -325,69 +389,116 @@ export interface KuraSonucu {
 }
 
 // Kura: önce sabit yerler, sonra önde/arkada oturması gerekenler kendi
-// bölgelerine, kalanlar rastgele; ardından yer değiştirmelerle ceza
-// düşürülür. Birkaç bağımsız denemenin en iyisi seçilir.
+// bölgelerine (ikililer yan yana bir yer çiftine), kalanlar rastgele; ardından
+// yer değiştirmelerle ceza düşürülür. Birkaç bağımsız denemenin en iyisi seçilir.
 export function kuraCek(girdi: KuraGirdisi, rnd: Rastgele = Math.random, deneme = 6, adim = 3000): KuraSonucu {
   const h = hazirla(girdi);
   const k = girdi.ayarlar.kriterler;
+  const d = girdi.ayarlar.duzen;
   const sabitOgrenciler = new Set(h.sabitler.values());
   const serbestYerler = h.yerler.filter((y) => !h.sabitler.has(y));
   const serbestOgrenciler = girdi.ogrenciler.map((o) => o.id).filter((id) => !sabitOgrenciler.has(id));
-  const kapasite = serbestYerler.length;
+  const serbestSet = new Set(serbestOgrenciler);
+
+  // Birlikte gezen ikililer: iki eş de serbestse. Eşlerden biri sabitse
+  // öteki tekli gibi yerleşir, ceza onu sabit eşinin yanına çeker.
+  const ikililer: [string, string][] = [];
+  const ikilide = new Set<string>();
+  for (const [a, b] of h.esler) {
+    if (a < b && serbestSet.has(a) && serbestSet.has(b)) { ikililer.push([a, b]); ikilide.add(a); ikilide.add(b); }
+  }
+  const tekliler = serbestOgrenciler.filter((id) => !ikilide.has(id));
+  const ikiliOnde = (c: [string, string]) => h.bolge.get(c[0]) === "on";
+  const ikiliArkada = (c: [string, string]) => h.bolge.get(c[0]) === "arka";
+
+  // Yan yana yer çiftleri (ikili yuvası) — ikililer bunlarla birlikte taşınır.
+  const koord = (y: string) => h.koordinat.get(y)!;
+  const yuvalar: [string, string][] = [];
+  for (let i = 0; i < serbestYerler.length; i++) {
+    for (let j = i + 1; j < serbestYerler.length; j++) {
+      const x = serbestYerler[i], y = serbestYerler[j];
+      const a = koord(x), b = koord(y);
+      if (!yanYanaMi(d, a, b)) continue;
+      const solda = d.kisi === 1 ? a.sutun < b.sutun : a.kisi < b.kisi;
+      yuvalar.push(solda ? [x, y] : [y, x]);
+    }
+  }
 
   let enIyi: KuraSonucu | null = null;
   for (let t = 0; t < deneme; t++) {
-    // Önce zorunlu bölgesi olanlar (sağlık, kısa, uzun), sonra diğerleri;
-    // yer yetmezse fazlası yerleşemez.
-    const saglik = karistir(serbestOgrenciler.filter((id) => k[id]?.on), rnd);
-    const kisa = karistir(serbestOgrenciler.filter((id) => !k[id]?.on && k[id]?.boy === "kisa"), rnd);
-    const uzun = karistir(serbestOgrenciler.filter((id) => arkadaOturmali(k[id])), rnd);
-    const diger = karistir(serbestOgrenciler.filter((id) => !ondeOturmali(k[id]) && !arkadaOturmali(k[id])), rnd);
-    const siradakiler = [...saglik, ...kisa, ...uzun, ...diger];
-    const yerlesecek = siradakiler.slice(0, kapasite);
-    const yerlesemeyenler = siradakiler.slice(kapasite);
-
-    // Yerler önden arkaya; önde oturacaklar baştan, uzunlar sondan alır.
-    const sirali = karistir(serbestYerler, rnd).sort((x, y) => h.koordinat.get(x)!.sira - h.koordinat.get(y)!.sira);
-    const atama: (string | null)[] = new Array(sirali.length).fill(null);
-    let bas = 0, son = sirali.length - 1;
-    for (const id of yerlesecek) {
-      if (ondeOturmali(k[id])) atama[bas++] = id;
-      else if (arkadaOturmali(k[id])) atama[son--] = id;
-    }
-    // Diğerleri kalan yerleri önden doldurur; boş yerler arkada kalır.
-    const bosIndeksler = atama.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
-    let bi = 0;
-    for (const id of yerlesecek) {
-      if (!ondeOturmali(k[id]) && !arkadaOturmali(k[id])) atama[bosIndeksler[bi++]] = id;
-    }
-
+    // Yerler önden arkaya (sıra içi rastgele).
+    const sirali = karistir(serbestYerler, rnd).sort((x, y) => koord(x).sira - koord(y).sira);
+    const yuvaSirali = karistir(yuvalar, rnd).sort((x, y) => koord(x[0]).sira - koord(y[0]).sira);
+    const bos = new Set(sirali);
     const yerlesim: Yerlesim = Object.fromEntries(h.sabitler);
-    sirali.forEach((yer, i) => { if (atama[i]) yerlesim[yer] = atama[i]!; });
+    const yerlesemeyenler: string[] = [];
+    const ata = (yer: string, id: string) => { yerlesim[yer] = id; bos.delete(yer); };
+    const tekYerlestir = (id: string, bastan: boolean) => {
+      const yer = bastan ? sirali.find((y) => bos.has(y)) : [...sirali].reverse().find((y) => bos.has(y));
+      if (yer) ata(yer, id); else yerlesemeyenler.push(id);
+    };
+    const ikiliYerlestir = (c: [string, string], bastan: boolean) => {
+      const uygun = (yv: [string, string]) => bos.has(yv[0]) && bos.has(yv[1]);
+      const yuva = bastan ? yuvaSirali.find(uygun) : [...yuvaSirali].reverse().find(uygun);
+      if (!yuva) { tekYerlestir(c[0], bastan); tekYerlestir(c[1], bastan); return; }
+      const [p, q] = rnd() < 0.5 ? c : [c[1], c[0]];
+      ata(yuva[0], p); ata(yuva[1], q);
+    };
+
+    // Sıra: önce zorunlu bölgesi olanlar (önde: sağlık > kısa; arkada: uzun),
+    // ikililer tekillerden önce (yan yana boş yer bulabilsinler); en son
+    // diğerleri önden. Yer yetmezse en son gelenler yerleşemez.
+    const ondeIkili = karistir(ikililer.filter(ikiliOnde), rnd);
+    const arkadaIkili = karistir(ikililer.filter(ikiliArkada), rnd);
+    const digerIkili = karistir(ikililer.filter((c) => !ikiliOnde(c) && !ikiliArkada(c)), rnd);
+    const saglik = karistir(tekliler.filter((id) => k[id]?.on), rnd);
+    const kisa = karistir(tekliler.filter((id) => !k[id]?.on && k[id]?.boy === "kisa"), rnd);
+    const uzun = karistir(tekliler.filter((id) => arkadaOturmali(k[id])), rnd);
+    const diger = karistir(tekliler.filter((id) => !ondeOturmali(k[id]) && !arkadaOturmali(k[id])), rnd);
+    for (const c of ondeIkili) ikiliYerlestir(c, true);
+    for (const id of [...saglik, ...kisa]) tekYerlestir(id, true);
+    for (const c of arkadaIkili) ikiliYerlestir(c, false);
+    for (const id of uzun) tekYerlestir(id, false);
+    for (const c of digerIkili) ikiliYerlestir(c, true);
+    for (const id of diger) tekYerlestir(id, true);
 
     // Tavlama: küçük cezalı geri adımlar kabul edilir (boş yerlerin arkaya
     // toplanması gibi çok adımlı düzeltmeler takılmasın); sıcaklık 8'den
     // sıfıra iner, zorunlu kural cezaları (≥1000) pratikte hiç kabul edilmez.
+    // Hamle: iki yerin takası ya da (ikililer birlikte gezsin diye) iki yan
+    // yana yer çiftinin takası.
+    const takas = (x: string, y: string) => {
+      const ox = yerlesim[x], oy = yerlesim[y];
+      if (oy) yerlesim[x] = oy; else delete yerlesim[x];
+      if (ox) yerlesim[y] = ox; else delete yerlesim[y];
+    };
     let ceza = yerlesimCezasi(girdi, yerlesim, h);
     let enIyiYerlesim = { ...yerlesim }, enIyiCeza = ceza;
     if (sirali.length > 1) {
       for (let s = 0; s < adim && enIyiCeza > 0; s++) {
-        const i = Math.floor(rnd() * sirali.length);
-        let j = Math.floor(rnd() * (sirali.length - 1));
-        if (j >= i) j++;
-        const yi = sirali[i], yj = sirali[j];
-        const oi = yerlesim[yi], oj = yerlesim[yj];
-        if (!oi && !oj) continue;
-        if (oj) yerlesim[yi] = oj; else delete yerlesim[yi];
-        if (oi) yerlesim[yj] = oi; else delete yerlesim[yj];
+        let hamle: [string, string][];
+        if (yuvalar.length > 1 && (ikililer.length > 0 ? rnd() < 0.4 : rnd() < 0.1)) {
+          const i = Math.floor(rnd() * yuvalar.length);
+          let j = Math.floor(rnd() * (yuvalar.length - 1));
+          if (j >= i) j++;
+          const yi = yuvalar[i], yj = yuvalar[j];
+          if (yi.some((y) => yj.includes(y))) continue;
+          hamle = rnd() < 0.5 ? [[yi[0], yj[0]], [yi[1], yj[1]]] : [[yi[0], yj[1]], [yi[1], yj[0]]];
+        } else {
+          const i = Math.floor(rnd() * sirali.length);
+          let j = Math.floor(rnd() * (sirali.length - 1));
+          if (j >= i) j++;
+          hamle = [[sirali[i], sirali[j]]];
+        }
+        if (hamle.every(([x, y]) => !yerlesim[x] && !yerlesim[y])) continue;
+        for (const [x, y] of hamle) takas(x, y);
         const yeni = yerlesimCezasi(girdi, yerlesim, h);
         const sicaklik = 8 * (1 - s / adim);
         if (yeni <= ceza || (sicaklik > 0.05 && rnd() < Math.exp(-(yeni - ceza) / sicaklik))) {
           ceza = yeni;
           if (ceza < enIyiCeza) { enIyiCeza = ceza; enIyiYerlesim = { ...yerlesim }; }
         } else {
-          if (oi) yerlesim[yi] = oi; else delete yerlesim[yi];
-          if (oj) yerlesim[yj] = oj; else delete yerlesim[yj];
+          for (const [x, y] of [...hamle].reverse()) takas(x, y);
         }
       }
     }
@@ -398,23 +509,35 @@ export function kuraCek(girdi: KuraGirdisi, rnd: Rastgele = Math.random, deneme 
 }
 
 // Yer kapasitesi uyarıları — kuradan önce de gösterilir.
-export function kapasiteUyarilari(ayarlar: OturmaAyarlari, ogrenciler: { id: string }[]): string[] {
+export function kapasiteUyarilari(ayarlar: OturmaAyarlari, ogrenciler: { id: string; ad?: string }[]): string[] {
   const d = ayarlar.duzen;
   const yerler = acikYerler(d).map((y) => yerCoz(y)!);
   const onYer = yerler.filter((y) => ondeMi(d, y.sira)).length;
   const arkaYer = yerler.filter((y) => arkadaMi(d, y.sira) && !ondeMi(d, y.sira)).length;
   const k = ayarlar.kriterler;
-  const onde = ogrenciler.filter((o) => ondeOturmali(k[o.id])).length;
-  const arkada = ogrenciler.filter((o) => arkadaOturmali(k[o.id])).length;
+  const idler = new Set(ogrenciler.map((o) => o.id));
+  const bolge = bolgeleriBul(ayarlar, idler);
+  const onde = ogrenciler.filter((o) => bolge.get(o.id) === "on").length;
+  const arkada = ogrenciler.filter((o) => bolge.get(o.id) === "arka").length;
+  const ad = new Map(ogrenciler.map((o) => [o.id, o.ad ?? "Bir öğrenci"]));
   const uyarilar: string[] = [];
+  for (const [a, b] of ikiliEsler(ayarlar, idler)) {
+    const [uzun, diger] = arkadaOturmali(k[a]) ? [a, b] : arkadaOturmali(k[b]) ? [b, a] : [null, null];
+    if (uzun && diger && ondeOturmali(k[diger])) {
+      uyarilar.push(`${ad.get(a)} ile ${ad.get(b)} ikili: ${ad.get(uzun)} uzun boylu ama eşi önde oturmalı; ikisi birlikte ilk iki sırada oturur.`);
+    }
+  }
+  if (d.kisi === 1 && idler.size > 0 && ikiliEsler(ayarlar, idler).length > 0) {
+    uyarilar.push("Sırada tek kişi oturuyor: ikililer yan yana iki sıraya konur.");
+  }
   if (yerler.length < ogrenciler.length) {
     uyarilar.push(`Sınıfta ${ogrenciler.length} öğrenci var ama ${yerler.length} açık yer var. Sınıf Düzeni'nden yer ekleyin.`);
   }
   if (onde > onYer) {
-    uyarilar.push(`İlk iki sırada ${onYer} yer var ama ${onde} öğrencinin orada oturması gerekiyor (kısa boylu ve sağlık nedeniyle önde oturanlar).`);
+    uyarilar.push(`İlk iki sırada ${onYer} yer var ama ${onde} öğrencinin orada oturması gerekiyor (kısa boylu, sağlık nedeniyle önde oturanlar ve ikili eşleri).`);
   }
   if (arkada > arkaYer) {
-    uyarilar.push(`Son iki sırada ${arkaYer} yer var ama ${arkada} uzun boylu öğrenci var.`);
+    uyarilar.push(`Son iki sırada ${arkaYer} yer var ama ${arkada} öğrencinin orada oturması gerekiyor (uzun boylular ve ikili eşleri).`);
   }
   return uyarilar;
 }
@@ -426,7 +549,8 @@ export function planUyarilari(girdi: KuraGirdisi, yerlesim: Yerlesim): string[] 
   const ad = new Map(ogrenciler.map((o) => [o.id, o.ad]));
   const uyarilar: string[] = kapasiteUyarilari(ayarlar, ogrenciler).filter((u) => !u.startsWith("Sınıfta "));
   const yerler = new Set(acikYerler(d));
-  const yeri = new Map<string, { sira: number; sutun: number }>();
+  const yeri = new Map<string, { sira: number; sutun: number; kisi: number }>();
+  const bolge = bolgeleriBul(ayarlar, new Set(ogrenciler.map((o) => o.id)));
   for (const [yer, id] of Object.entries(yerlesim)) {
     if (!yerler.has(yer)) continue;
     const y = yerCoz(yer)!;
@@ -435,7 +559,7 @@ export function planUyarilari(girdi: KuraGirdisi, yerlesim: Yerlesim): string[] 
     const kim = ad.get(id) ?? "Bir öğrenci";
     if (k?.on && !ondeMi(d, y.sira)) uyarilar.push(`${kim} sağlık nedeniyle önde oturmalı ama ${y.sira + 1}. sırada.`);
     else if (!k?.on && k?.boy === "kisa" && !ondeMi(d, y.sira)) uyarilar.push(`${kim} kısa boylu, ilk iki sırada oturmalı ama ${y.sira + 1}. sırada.`);
-    else if (arkadaOturmali(k) && !arkadaMi(d, y.sira)) uyarilar.push(`${kim} uzun boylu, son iki sırada oturmalı ama ${y.sira + 1}. sırada.`);
+    else if (arkadaOturmali(k) && bolge.get(id) === "arka" && !arkadaMi(d, y.sira)) uyarilar.push(`${kim} uzun boylu, son iki sırada oturmalı ama ${y.sira + 1}. sırada.`);
     if (k?.sabit && k.sabit !== yer) uyarilar.push(`${kim} sabit yerinde değil.`);
   }
   const gorulen = new Set<string>();
@@ -449,6 +573,10 @@ export function planUyarilari(girdi: KuraGirdisi, yerlesim: Yerlesim): string[] 
     } else if ((ya.sira === yb.sira && Math.abs(ya.sutun - yb.sutun) === 1) || (ya.sutun === yb.sutun && Math.abs(ya.sira - yb.sira) === 1)) {
       uyarilar.push(`${ad.get(a) ?? "?"} ile ${ad.get(b) ?? "?"} bitişik oturuyor.`);
     }
+  }
+  for (const [a, b] of ikiliEsler(ayarlar, new Set(ogrenciler.map((o) => o.id)))) {
+    const ya = yeri.get(a), yb = yeri.get(b);
+    if (ya && yb && !yanYanaMi(d, ya, yb)) uyarilar.push(`${ad.get(a) ?? "?"} ile ${ad.get(b) ?? "?"} ikili ama yan yana oturmuyor.`);
   }
   const disarida = ogrenciler.filter((o) => !yeri.has(o.id));
   if (disarida.length > 0) {
@@ -485,6 +613,7 @@ export function kriterleriOku(ham: unknown): Record<string, OgrenciKriteri> {
     if (k.on === true) kriter.on = true;
     if (k.cinsiyet === "kiz" || k.cinsiyet === "erkek") kriter.cinsiyet = k.cinsiyet;
     if (typeof k.sabit === "string" && yerCoz(k.sabit)) kriter.sabit = k.sabit;
+    if (typeof k.es === "string" && k.es && k.es !== id) kriter.es = k.es;
     if (Object.keys(kriter).length > 0) sonuc[id] = kriter;
   }
   return sonuc;
@@ -531,6 +660,8 @@ export function kriterleriSuz(kriterler: Record<string, OgrenciKriteri>, d: Sini
       temiz.sabit = k.sabit;
       tutulanSabit.add(k.sabit);
     }
+    // İkili eş: iki tarafta da yazılı ve ikisi de sınıfta olmalı.
+    if (k.es && k.es !== id && idler.has(k.es) && kriterler[k.es]?.es === id) temiz.es = k.es;
     if (Object.keys(temiz).length > 0) sonuc[id] = temiz;
   }
   return sonuc;
