@@ -784,4 +784,20 @@ input[type="file"]:active::-webkit-file-upload-button {
   .sfec-oturma-yazdir * { background: transparent !important; color: #111 !important; border-color: #999 !important; box-shadow: none !important; }
   .sfec-oturma-yazdir .overflow-x-auto { overflow: visible !important; }
   .sfec-oturma-yer { border: 1px solid #555 !important; }
+  /* Tek sayfa: bölüm yazdırılabilir alanın (A4 yatay, 12 mm kenar) tamamını
+     kaplar; ızgara kalan yüksekliği alır, sıralar eşit bölüşür, yerler
+     genişliği paylaşır. Ad boyu bileşende hesaplanan --oturma-ad. */
+  .sfec-oturma-yazdir { display: flex !important; flex-direction: column; height: 184mm; overflow: hidden; break-inside: avoid; }
+  .sfec-oturma-izgara { flex: 1 1 auto; min-height: 0; margin-top: 2mm !important; overflow: visible !important; }
+  .sfec-oturma-ic { width: 100% !important; min-width: 0 !important; height: 100%; gap: 2mm !important; }
+  .sfec-oturma-govde { flex: 1 1 auto; min-height: 0; min-width: 0; }
+  .sfec-oturma-siralar { gap: 1.5mm !important; min-width: 0; }
+  .sfec-oturma-satir { flex: 1 1 0; min-height: 0; }
+  .sfec-oturma-masalar { gap: 5mm !important; min-width: 0; }
+  .sfec-oturma-masa { flex: 1 1 0; min-width: 0; padding: 0.6mm !important; gap: 0.6mm !important; }
+  .sfec-oturma-yer, .sfec-oturma-kapali { width: auto !important; flex: 1 1 0; min-width: 0; min-height: 0 !important; padding: 0.4mm 0.8mm !important; overflow: hidden; }
+  .sfec-oturma-ad { font-size: var(--oturma-ad) !important; line-height: 1.12; white-space: normal; overflow-wrap: normal; word-break: normal; }
+  .sfec-oturma-yazdir[data-bolme] .sfec-oturma-ad { overflow-wrap: anywhere; }
+  .sfec-oturma-no { font-size: calc(var(--oturma-ad) * 0.82) !important; line-height: 1.1; }
+  .sfec-oturma-imza { margin-top: 4mm !important; }
 }

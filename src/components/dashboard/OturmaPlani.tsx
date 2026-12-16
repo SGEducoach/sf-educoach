@@ -28,6 +28,40 @@ function kisaAd(ad: string): string {
   return p.length <= 2 ? ad : `${p[0]} ${p[p.length - 1]}`;
 }
 
+// Çıktı tek A4 yatay sayfaya sığar (kullanıcı isteği 16.12.2026): sıralar
+// sayfa yüksekliğini, yerler genişliği paylaşır. Ad soyad tam yazılır; yazı
+// boyu (mm) en büyük değerden küçülerek, her adın sözcük bölünmeden yerine
+// sığdığı ilk boy seçilir. Genişlikler yaklaşık (Montserrat kalın ≈ 0,7 em, payıyla
+// harf genişliği) ve payla hesaplanır.
+// En küçük boyda da sığmayan (çok kalabalık düzen) adlar için bolme=true: o
+// zaman uzun sözcük yerin içinde bölünür, sayfa dışına taşmaz.
+function ciktiAdBoyu(d: { sutun: number; sira: number; kisi: number }, adlar: string[]): { boy: string; bolme: boolean } {
+  const yerGenisligi = (249 - (d.sutun - 1) * 5 - d.sutun * (1.8 + 0.6 * (d.kisi - 1))) / (d.sutun * d.kisi) - 2.4;
+  const siraYuksekligi = (186 - 52 - (d.sira - 1) * 1.5) / d.sira - 3;
+  const harf = 0.7, satirAraligi = 1.12;
+  const sigar = (f: number, bol: boolean) => adlar.every((ad) => {
+    let satir = 1, dolu = 0;
+    for (const sozcuk of ad.trim().split(/\s+/)) {
+      const g = sozcuk.length * harf * f;
+      if (g > yerGenisligi) {
+        if (!bol) return false;
+        // Sözcük yerin içinde bölünür: yeni satırdan başlar, taşan kısım alt satırlara.
+        satir += (dolu > 0 ? 1 : 0) + Math.ceil(g / yerGenisligi) - 1;
+        dolu = g % yerGenisligi || yerGenisligi;
+        continue;
+      }
+      const bosluk = dolu > 0 ? harf * f : 0;
+      if (dolu + bosluk + g <= yerGenisligi) dolu += bosluk + g;
+      else { satir++; dolu = g; }
+    }
+    return satir * satirAraligi * f + 0.82 * f * 1.1 <= siraYuksekligi;
+  });
+  for (let f = 3.6; f >= 1.6; f -= 0.1) if (sigar(f, false)) return { boy: `${f.toFixed(2)}mm`, bolme: false };
+  let f = 3.6;
+  while (f > 1.1 && !sigar(f, true)) f -= 0.1;
+  return { boy: `${f.toFixed(2)}mm`, bolme: true };
+}
+
 function tarihTR(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}.${m}.${y}`;
@@ -68,6 +102,7 @@ export function OturmaPlani({ sinif, siniflar, duzenleyebilir, veri, bugun, imza
 
   const ogrenciler = veri.ogrenciler;
   const ogrenciBilgisi = useMemo(() => new Map(ogrenciler.map((o) => [o.id, o])), [ogrenciler]);
+  const ciktiAd = useMemo(() => ciktiAdBoyu(ayarlar.duzen, ogrenciler.map((o) => o.ad)), [ayarlar.duzen, ogrenciler]);
   const kayitli = planlar.find((p) => p.tur === tur && p.donem === donem) ?? null;
   const gorunen = useMemo(
     () => yerlesimiDuzeneUyarla(ayarlar.duzen, taslak ?? kayitli?.yerlesim ?? {}),
@@ -239,7 +274,8 @@ export function OturmaPlani({ sinif, siniflar, duzenleyebilir, veri, bugun, imza
         <DuzenSekmesi key={JSON.stringify(ayarlar) + kapiTarafi} ayarlar={ayarlar} kapiTarafi={kapiTarafi} ogrenciler={ogrenciler} pending={pending}
           kaydet={(a, k) => ayarlariKaydet(a, k, "Sınıf düzeni ve kriterler kaydedildi.")} />
       ) : (
-        <section className="sfec-oturma-yazdir rounded-3xl p-5" style={{ background: BG1, border: `1px solid ${BORDER}` }}>
+        <section className="sfec-oturma-yazdir rounded-3xl p-5" data-bolme={ciktiAd.bolme ? "" : undefined}
+          style={{ background: BG1, border: `1px solid ${BORDER}`, ["--oturma-ad" as string]: ciktiAd.boy }}>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <div className="flex gap-1 rounded-xl p-1" style={{ background: BG0, border: `1px solid ${BORDER}` }}>
               {TURLER.map((t) => (
@@ -315,9 +351,9 @@ export function OturmaPlani({ sinif, siniflar, duzenleyebilir, veri, bugun, imza
             </ul>
           )}
 
-          <div className="hidden print:block">
+          <div className="hidden shrink-0 print:block">
             <h2 className="text-center text-lg font-bold">{imzalar.okulAdi ? `${imzalar.okulAdi} · ` : ""}{sinif.ad} Sınıfı Oturma Planı</h2>
-            <p className="mb-3 text-center text-sm">{donemEtiketi(tur, donem)}</p>
+            <p className="mb-1 text-center text-sm">{donemEtiketi(tur, donem)}</p>
           </div>
 
           {Object.keys(gorunen).length === 0 && !taslak ? (
@@ -371,7 +407,7 @@ export function OturmaPlani({ sinif, siniflar, duzenleyebilir, veri, bugun, imza
           )}
 
           {/* Çıktının imza bloğu (kullanıcı isteği 16.12.2026). */}
-          <div className="mt-10 hidden grid-cols-2 gap-8 text-sm print:grid">
+          <div className="sfec-oturma-imza mt-10 hidden shrink-0 grid-cols-2 gap-8 text-sm print:grid">
             <div className="text-center">
               <p className="h-5">&nbsp;</p>
               <p className="font-semibold">{imzalar.ogretmen ?? " "}</p>
@@ -402,24 +438,24 @@ function PlanIzgarasi({ ayarlar, kapiTarafi, yerlesim, ogrenciBilgisi, duzenleye
     </div>
   );
   return (
-    <div className="mt-4 overflow-x-auto">
-      <div className="mx-auto flex w-max min-w-full flex-col gap-3">
+    <div className="sfec-oturma-izgara mt-4 overflow-x-auto">
+      <div className="sfec-oturma-ic mx-auto flex w-max min-w-full flex-col gap-3">
         <div className="mx-auto rounded-xl px-10 py-2 text-center text-xs font-extrabold tracking-[0.3em]" style={{ background: BG1_ALT, color: TEXT_MUTED, border: `1px solid ${BORDER}` }}>
           TAHTA
         </div>
-        <div className="flex gap-2">
+        <div className="sfec-oturma-govde flex gap-2">
           {kenar("sol")}
-          <div className="flex flex-1 flex-col gap-2">
+          <div className="sfec-oturma-siralar flex flex-1 flex-col gap-2">
             {Array.from({ length: d.sira }, (_, r) => (
-              <div key={r} className="flex items-stretch gap-2">
+              <div key={r} className="sfec-oturma-satir flex items-stretch gap-2">
                 <span className="flex w-5 shrink-0 items-center justify-end text-[11px] font-bold" style={{ color: TEXT_MUTED }}>{r + 1}</span>
-                <div className="flex flex-1 justify-between gap-5">
+                <div className="sfec-oturma-masalar flex flex-1 justify-between gap-5">
                   {Array.from({ length: d.sutun }, (_, c) => (
-                    <div key={c} className="flex gap-1 rounded-xl p-1" style={{ background: BG1_ALT, border: `1px solid ${BORDER}` }}>
+                    <div key={c} className="sfec-oturma-masa flex gap-1 rounded-xl p-1" style={{ background: BG1_ALT, border: `1px solid ${BORDER}` }}>
                       {Array.from({ length: d.kisi }, (_, k) => {
                         const yer = yerAnahtari(r, c, k);
                         if (kapali.has(yer)) {
-                          return <div key={k} className="w-24 rounded-lg" style={{ background: "repeating-linear-gradient(45deg, transparent 0 6px, rgba(127,127,127,.15) 6px 12px)" }} aria-label="Kullanılmayan yer" />;
+                          return <div key={k} className="sfec-oturma-kapali w-24 rounded-lg" style={{ background: "repeating-linear-gradient(45deg, transparent 0 6px, rgba(127,127,127,.15) 6px 12px)" }} aria-label="Kullanılmayan yer" />;
                         }
                         const id = yerlesim[yer];
                         const o = id ? ogrenciBilgisi.get(id) : undefined;
@@ -432,8 +468,9 @@ function PlanIzgarasi({ ayarlar, kapiTarafi, yerlesim, ogrenciBilgisi, duzenleye
                             style={{ background: secili ? SKY_BG : BG0, border: `${secili ? 2 : 1}px solid ${secili ? SKY : BORDER}` }}>
                             {o ? (
                               <>
-                                <span className="line-clamp-2 text-[11px] font-bold leading-tight" style={{ color: TEXT }}>{kisaAd(o.ad)}</span>
-                                {o.okulNo && <span className="text-[10px]" style={{ color: TEXT_MUTED }}>{o.okulNo}</span>}
+                                <span className="line-clamp-2 text-[11px] font-bold leading-tight print:hidden" style={{ color: TEXT }}>{kisaAd(o.ad)}</span>
+                                <span className="sfec-oturma-ad hidden font-bold print:block">{o.ad}</span>
+                                {o.okulNo && <span className="sfec-oturma-no text-[10px]" style={{ color: TEXT_MUTED }}>{o.okulNo}</span>}
                                 {duzenleyebilir && kr && (
                                   <span className="absolute right-0.5 top-0.5 flex gap-0.5 print:hidden">
                                     {kr.sabit === yer && <Pin size={10} color={LILAC} aria-label="Sabit yer" />}
@@ -448,7 +485,7 @@ function PlanIzgarasi({ ayarlar, kapiTarafi, yerlesim, ogrenciBilgisi, duzenleye
                                 )}
                               </>
                             ) : (
-                              <span className="text-[10px]" style={{ color: TEXT_MUTED }}>boş</span>
+                              <span className="sfec-oturma-no text-[10px]" style={{ color: TEXT_MUTED }}>boş</span>
                             )}
                           </button>
                         );
@@ -614,9 +651,9 @@ function DuzenSekmesi({ ayarlar, kapiTarafi, ogrenciler, pending, kaydet }: {
           )}
         </div>
         <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>
-          Boy zorunludur: kısa öğrenciler ilk iki sırada, uzunlar son iki sırada oturur. “Sağlık” görme, işitme ya da dikkat nedeniyle önde oturması gerekenler içindir ve kısa boydan önce gelir.
+          Boy zorunludur: kısa öğrenciler ilk iki sırada, uzunlar son üç sırada oturur. “Sağlık” görme, işitme ya da dikkat nedeniyle önde oturması gerekenler içindir ve kısa boydan önce gelir.
           “Tekli / İkili”: tekli öğrenciye kurallar tek tek işler; ikili eşlenen iki öğrenci kurada birlikte gezer ve her planda yan yana oturur
-          (eşlerden biri kısa ya da sağlık nedeniyle öndeyse ikisi önde, biri uzunsa ikisi arkada).{ikiliSayisi > 0 ? ` Şu an ${ikiliSayisi} ikili var.` : ""}{" "}
+          (eşlerden biri sağlık nedeniyle öndeyse ikisi önde; değilse biri uzunsa ikisi son üç sırada, kısa-uzun eşleşmesi de uzuna göre; biri kısaysa ikisi önde).{ikiliSayisi > 0 ? ` Şu an ${ikiliSayisi} ikili var.` : ""}{" "}
           Bu bilgileri yalnız siz görürsünüz; öğrenci yalnız kendi yerini öğrenir.
         </p>
         <div className="mt-3 overflow-x-auto">
