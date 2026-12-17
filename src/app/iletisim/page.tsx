@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Mail, Globe, MessageSquare } from "lucide-react";
+import Link from "next/link";
+import { Compass, Mail, Globe, MessageSquare } from "lucide-react";
 import { SayfaKabugu } from "@/components/SayfaKabugu";
 
 const LACIVERT = "#0F2540";
@@ -25,6 +26,7 @@ export default function IletisimSayfasi() {
     { Icon: Mail, baslik: "E-posta", metin: EPOSTA, href: `mailto:${EPOSTA}` },
     { Icon: Globe, baslik: "Web", metin: "www.sefukoc.com", href: TABAN },
     { Icon: MessageSquare, baslik: "Kurum Başvurusu", metin: "Okul/dershane olarak kullanmak için bize yazın", href: `mailto:${EPOSTA}?subject=Kurum%20ba%C5%9Fvurusu` },
+    { Icon: Compass, baslik: "Öğrenci Koçluğu", metin: "Elbistan'da YKS koçluğu kontenjanı için bize yazın", href: `mailto:${EPOSTA}?subject=Ko%C3%A7luk%20ba%C5%9Fvurusu` },
   ];
 
   return (
@@ -32,10 +34,13 @@ export default function IletisimSayfasi() {
       <section className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
         <h1 className="text-3xl font-extrabold sm:text-4xl" style={{ color: LACIVERT, fontFamily: "var(--font-baloo)" }}>İletişim</h1>
         <p className="mt-3 text-base leading-7" style={{ color: GRI }}>
-          Soru, öneri veya kurum başvurusu için bize ulaşabilirsiniz. Mesajlarınızı en kısa sürede yanıtlıyoruz.
+          Soru, öneri, kurum başvurusu veya öğrenci koçluğu için bize ulaşabilirsiniz. Mesajlarınızı en kısa
+          sürede yanıtlıyoruz. SeFu Koç Elbistan, Kahramanmaraş&apos;ta hizmet veriyor; koçluk süreci için{" "}
+          <Link href="/elbistan-kocluk" className="font-bold underline" style={{ color: LACIVERT }}>Elbistan koçluk</Link>{" "}
+          sayfasına bakabilirsiniz.
         </p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {kartlar.map(({ Icon, baslik, metin, href }) => (
             <a key={baslik} href={href} className="flex flex-col gap-2 rounded-3xl border border-[#DDE7EA] bg-[#F7FAFB] p-5">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: `${TURKUAZ}1A` }}>

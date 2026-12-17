@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Home, LineChart, Mail, Menu, Rss, X } from "lucide-react";
+import { Compass, Home, LineChart, Mail, Menu, Rss, X } from "lucide-react";
 import { IkonStili } from "@/components/IkonStili";
 
 // Kullanıcı isteği (04.09.2026): navigasyon ORTADA değil, eskisi gibi sağda
@@ -26,6 +26,7 @@ const CIZGI = "#E9EFF3";
 const BAGLANTILAR: { href: string; etiket: string; Icon: typeof Rss }[] = [
   { href: "/", etiket: "Ana Sayfa", Icon: Home },
   { href: "/ogrenci-takip-ve-kocluk", etiket: "Öğrenci Takibi", Icon: LineChart },
+  { href: "/elbistan-kocluk", etiket: "Koçluk", Icon: Compass },
   { href: "/blog", etiket: "Blog", Icon: Rss },
   { href: "/iletisim", etiket: "İletişim", Icon: Mail },
 ];
@@ -100,6 +101,7 @@ export function SiteAltligi() {
       <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <Link href="/" className="font-semibold">Ana Sayfa</Link>
         <Link href="/ogrenci-takip-ve-kocluk" className="font-semibold">Öğrenci Takibi ve Koçluk</Link>
+        <Link href="/elbistan-kocluk" className="font-semibold">Elbistan Koçluk</Link>
         <Link href="/blog" className="inline-flex items-center gap-1 font-semibold"><Rss size={12} /> Blog</Link>
         <Link href="/iletisim" className="inline-flex items-center gap-1 font-semibold"><Mail size={12} /> İletişim</Link>
         <Link href="/login" className="font-semibold">Giriş Yap</Link>
@@ -107,6 +109,9 @@ export function SiteAltligi() {
         <Link href="/kullanim-sartlari" className="font-semibold">Kullanım Şartları</Link>
       </nav>
       </IkonStili>
+      {/* Görünen konum metni: yerel aramalarda ("elbistan koçluk") Google
+          meta keywords'ü değil sayfadaki metni okur (17.12.2026). */}
+      <span>SeFu Koç · Elbistan, Kahramanmaraş</span>
       <span>© {new Date().getFullYear()} www.sefukoc.com. Tüm hakları saklıdır.</span>
     </footer>
   );
