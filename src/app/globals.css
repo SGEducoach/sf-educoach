@@ -542,6 +542,20 @@ input[type="file"]:active::-webkit-file-upload-button {
   .sfec-tg-haber-gir { animation: none; }
 }
 
+/* Grafiğe tıklayınca çerçeve çıkmasın (kullanıcı isteği 17.12.2026).
+   Recharts 3 grafik yüzeyini klavyeyle gezilebilsin diye odaklanabilir
+   yapıyor; tıklamada tarayıcı "outline: auto" çiziyordu. Fareyle odakta
+   çerçeve yok, klavyeyle (Tab) gelindiğinde odak halkası korunuyor. */
+.recharts-wrapper:focus,
+.recharts-surface:focus,
+.recharts-wrapper :focus {
+  outline: none;
+}
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--sfec-mint);
+  outline-offset: 2px;
+}
+
 /* Recharts'in eksen bazlı hover katmanı tüm grafik alanını karartmasın. */
 .recharts-tooltip-cursor,
 .recharts-active-bar {
