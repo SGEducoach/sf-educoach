@@ -55,6 +55,12 @@ export default async function Home() {
     logo: "https://www.sefukoc.com/icon-512.png",
     image: "https://www.sefukoc.com/og-kapak.png",
     slogan: "Sen Geliş, Farkın Duyulur",
+    // Yerel arama sinyali (17.12.2026): sokak adresi yok, yalnız hizmet
+    // verilen yer bildiriliyor.
+    areaServed: [
+      { "@type": "City", name: "Elbistan" },
+      { "@type": "AdministrativeArea", name: "Kahramanmaraş" },
+    ],
   };
 
   return (
