@@ -4,7 +4,7 @@
 // üç grafik — kendine göre, sınıfına göre, okuluna göre — ve tıklanan
 // denemenin tarih + yayınevi + konum dökümü. Veri: lib/deneme-karsilastirma.ts.
 // Yalnız öğretmen/rehber/müdür/admin görünümünde gösterilir.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, LabelList } from "recharts";
 import { netEkseni } from "@/lib/deneme-ders-ozeti";
 import { GRAFIK_TURU_ETIKET, type GrafikTuru } from "@/lib/analiz-motoru";
@@ -25,11 +25,23 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
   const tur = secilenTur && turler.includes(secilenTur) ? secilenTur : turler[0];
   const noktalar = tur ? veri.turler[tur]! : [];
   const [secilenIndeks, setSecilenIndeks] = useState<number | null>(null);
+  const ayrintiRef = useRef<HTMLDivElement>(null);
   const indeks = secilenIndeks !== null && secilenIndeks < noktalar.length ? secilenIndeks : noktalar.length - 1;
   if (!tur || noktalar.length === 0) return null;
 
   const okulEtiketi = `${veri.seviye}. sınıflar`;
-  const sec = (i: number) => setSecilenIndeks(i);
+  // Kullanıcı isteği (17.12.2026): grafikte bir denemenin üzerine gelmek
+  // (mobilde dokunmak) alttaki kendine/sınıfına/okuluna göre dökümü o
+  // denemeye çevirir ve fare grafikten çıkınca da öyle kalır — kullanıcı
+  // aşağıya inip okuyabilsin. Tıklamak ayrıca dökümü görünür alana getirir.
+  const sec = (i: number) => setSecilenIndeks((onceki) => (onceki === i ? onceki : i));
+  const tikla = (i: number) => {
+    sec(i);
+    const kutu = ayrintiRef.current;
+    if (!kutu) return;
+    const { top, bottom } = kutu.getBoundingClientRect();
+    if (top < 80 || bottom > window.innerHeight) kutu.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   return (
     <div className="sfec-grafik-karti sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
@@ -48,13 +60,13 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
         )}
       </div>
       <p className="text-xs mb-4" style={{ color: TEXT_MUTED }}>
-        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için noktaya ya da aşağıdaki denemelerden birine tıklayın.
+        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için grafikte üzerine gelin, noktaya ya da aşağıdaki denemelerden birine tıklayın.
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <OlcutGrafigi olcut="kendi" baslik="Kendine göre" noktalar={noktalar} secili={indeks} onSec={sec} />
-        <OlcutGrafigi olcut="sinif" baslik="Sınıfına göre" noktalar={noktalar} secili={indeks} onSec={sec} />
-        <OlcutGrafigi olcut="okul" baslik={`Okuluna göre (${okulEtiketi})`} noktalar={noktalar} secili={indeks} onSec={sec} />
+        <OlcutGrafigi olcut="kendi" baslik="Kendine göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
+        <OlcutGrafigi olcut="sinif" baslik="Sınıfına göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
+        <OlcutGrafigi olcut="okul" baslik={`Okuluna göre (${okulEtiketi})`} noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Denemeler">
@@ -67,19 +79,33 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
         ))}
       </div>
 
-      <DenemeAyrintisi nokta={noktalar[indeks]} onceki={indeks > 0 ? noktalar[indeks - 1] : null} okulEtiketi={okulEtiketi} tur={tur} />
+      <div ref={ayrintiRef} style={{ scrollMarginTop: 90 }}>
+        <DenemeAyrintisi nokta={noktalar[indeks]} onceki={indeks > 0 ? noktalar[indeks - 1] : null} okulEtiketi={okulEtiketi} tur={tur} />
+      </div>
     </div>
   );
 }
 
-function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
-  olcut: Olcut; baslik: string; noktalar: KarsilastirmaNoktasi[]; secili: number; onSec: (i: number) => void;
+// Recharts olayından fare altındaki denemenin sırası (yoksa null).
+function olayIndeksi(s: unknown): number | null {
+  const ham = (s as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex;
+  if (ham === null || ham === undefined || ham === "") return null;
+  const i = Number(ham);
+  return Number.isInteger(i) && i >= 0 ? i : null;
+}
+
+function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec, onTikla }: {
+  olcut: Olcut; baslik: string; noktalar: KarsilastirmaNoktasi[]; secili: number;
+  onSec: (i: number) => void; onTikla: (i: number) => void;
 }) {
   const konumu = (n: KarsilastirmaNoktasi): DenemeKonumu | null => (olcut === "sinif" ? n.sinif : olcut === "okul" ? n.okul : null);
   const veri = noktalar.map((n, i) => {
     const k = konumu(n);
     return { i, etiket: kisaTarih(n.tarih), net: n.net, netEtiket: sayi(n.net), ortalama: k?.ortalama ?? null, sira: k ? `${k.sira}/${k.kisi}` : "" };
   });
+  // Dokunmatik ekranda tıklama olayında activeTooltipIndex boş geliyor;
+  // son üzerinde olunan deneme kullanılır.
+  const sonUzerinde = useRef<number | null>(null);
   const eksen = netEkseni([...veri.map((v) => v.net), ...veri.flatMap((v) => (v.ortalama === null ? [] : [v.ortalama]))]);
   const ortalamaRengi = olcut === "sinif" ? BUTTER : LILAC;
   const ortalamaAdi = olcut === "sinif" ? "Sınıf ortalaması" : "Okul ortalaması";
@@ -117,8 +143,15 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
         <div className="text-xs py-10 text-center" style={{ color: TEXT_MUTED }}>Bu denemelere başka öğrenci girmemiş.</div>
       ) : (
         <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={veri} margin={{ left: -20, right: 12, top: 16 }}
-            onClick={(s) => { const i = Number((s as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex); if (Number.isInteger(i)) onSec(i); }}>
+          <LineChart data={veri} margin={{ left: -20, right: 12, top: 16 }} style={{ cursor: "pointer" }}
+            onMouseMove={(s) => { const i = olayIndeksi(s); if (i !== null && i < veri.length) { sonUzerinde.current = i; onSec(i); } }}
+            onClick={(s) => {
+              const i = olayIndeksi(s);
+              if (i !== null) { if (i < veri.length) onTikla(i); return; }
+              // Recharts fare hareketini kare başına bir işliyor; dokunmada
+              // tıklama ondan önce geliyor. Hareket işlendikten sonra oku.
+              window.setTimeout(() => { const j = sonUzerinde.current; if (j !== null && j < veri.length) onTikla(j); }, 80);
+            }}>
             <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
             <XAxis dataKey="i" type="category" tickFormatter={(i: number) => veri[i]?.etiket ?? ""} tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
             <YAxis domain={[0, eksen.ust]} ticks={eksen.ticks} interval={0}
@@ -134,7 +167,7 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec }: {
               dot={(p: { cx?: number; cy?: number; index?: number }) => (
                 <circle key={`n-${p.index}`} cx={p.cx} cy={p.cy} r={p.index === secili ? 5.5 : 3.5} fill={p.index === secili ? TEXT : SKY} stroke={BG1} strokeWidth={2} />
               )}
-              activeDot={{ r: 6, onClick: (_e: unknown, d: unknown) => { const i = (d as { index?: number })?.index; if (typeof i === "number") onSec(i); } }}>
+              activeDot={{ r: 6, onClick: (_e: unknown, d: unknown) => { const i = (d as { index?: number })?.index; if (typeof i === "number") onTikla(i); } }}>
               {/* Kendine göre: net; sınıf/okul: o denemedeki sıra. */}
               <LabelList dataKey={olcut === "kendi" ? "netEtiket" : "sira"} position="top" style={{ fontSize: 10, fill: TEXT_MUTED, fontWeight: 600 }} />
             </Line>

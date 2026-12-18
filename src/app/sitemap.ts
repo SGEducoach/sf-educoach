@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sinyali veriyordu. Blog yazılarında gerçek updated_at korunuyor.
     { url: TABAN, changeFrequency: "weekly", priority: 1 },
     { url: `${TABAN}/ogrenci-takip-ve-kocluk`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${TABAN}/elbistan-kocluk`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${TABAN}/blog`, changeFrequency: "daily", priority: 0.9 },
     { url: `${TABAN}/iletisim`, changeFrequency: "yearly", priority: 0.5 },
     { url: `${TABAN}/gizlilik`, changeFrequency: "yearly", priority: 0.3 },

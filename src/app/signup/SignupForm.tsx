@@ -18,6 +18,8 @@ import {
   kullaniciAdiSanitize,
 } from "@/lib/validators";
 import { YukleniyorOverlay } from "@/components/YukleniyorOverlay";
+import { kayitHatasiMesaji } from "@/lib/kayit-hatalari";
+import { ogrenciKayitOnKontrol } from "./ogrenci-kayit-actions";
 import { VELI_KVKK_METNI } from "@/lib/veli-kvkk";
 import { SeFuMarkaAdi, SeFuSlogan } from "@/components/SeFuWordmark";
 import { KurumTuruSecici } from "@/components/KurumTuruSecici";
@@ -259,6 +261,10 @@ function OgrenciKayit({ kurumTuru, schools, classes, router, supabase }: {
 
     const sifre = rastgeleSifre();
     setYukleniyor(true);
+    // Resmî listede ad yoksa ya da bu numarayla zaten hesap varsa nedeni
+    // kayıttan önce söylenir (Supabase tetikleyici hatasını gizliyor).
+    const onKontrol = await ogrenciKayitOnKontrol({ schoolId, ad, okulNo }).catch(() => ({ hata: null }));
+    if (onKontrol.hata) { setYukleniyor(false); return setHata(onKontrol.hata); }
     const { error } = await supabase.auth.signUp({
       email, password: sifre,
       options: {
@@ -270,7 +276,7 @@ function OgrenciKayit({ kurumTuru, schools, classes, router, supabase }: {
       },
     });
     setYukleniyor(false);
-    if (error) return setHata(error.message);
+    if (error) return setHata(kayitHatasiMesaji(error.message));
 
     const { data: { session } } = await supabase.auth.getSession();
     setGeciciSifre(sifre);
