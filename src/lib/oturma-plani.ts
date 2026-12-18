@@ -11,7 +11,8 @@
 // BOY ZORUNLU (kullanıcı kararı 16.12.2026): plan öncesi her öğrencinin boyu
 // (kısa / orta / uzun) belirlenir; eksik varsa kura çekilmez, plan kaydedilmez.
 // Kısa öğrenciler İLK İKİ sırada, uzunlar SON ÜÇ sırada oturur (kullanıcı
-// kararı 16.12.2026). O sıraların içinde hangi yere düştüğü serbesttir: "herhangi bir kısa ve uzunun o sırada
+// kararı 16.12.2026) ve bu üç sıraya dağıtılır, tek sıraya toplanmaz
+// (19.12.2026). O sıraların içinde hangi yere düştüğü serbesttir: "herhangi bir kısa ve uzunun o sırada
 // oturması sınırlama için yeterli". "Önde oturmalı" ayrıca sağlık (görme,
 // işitme, dikkat) içindir ve kısa öğrenciden de önceliklidir.
 //
@@ -205,6 +206,9 @@ const A = {
   gecmisSiraYakin: 6,
   bosOnde: 2,
   yalnizKalan: 4,
+  // Uzunlar son üç sıraya dağılsın (kullanıcı isteği 19.12.2026): payına
+  // düşenden fazla ya da eksik her uzun için.
+  uzunDagilim: 60,
 } as const;
 
 export interface KuraGirdisi {
@@ -312,6 +316,29 @@ export function yerlesimCezasi(girdi: KuraGirdisi, yerlesim: Yerlesim, h: Hazirl
       if (onceki[0] === y.sira) ceza += A.gecmisSiraTekrari;
       else if (Math.abs(onceki[0] - y.sira) === 1) ceza += A.gecmisSiraYakin;
       if (onceki[1] === y.sira) ceza += A.gecmisSiraTekrari / 2;
+    }
+  }
+
+  // Uzunlar (ve arkada oturan ikili eşleri) son üç sıraya, sıraların açık yer
+  // sayısıyla orantılı dağılsın; hepsi tek sıraya toplanmasın.
+  const arkaSiralar = new Map<number, { yer: number; uzun: number }>();
+  for (const yer of h.yerler) {
+    const r = h.koordinat.get(yer)!.sira;
+    if (!arkadaMi(d, r)) continue;
+    const x = arkaSiralar.get(r) ?? { yer: 0, uzun: 0 };
+    x.yer++;
+    arkaSiralar.set(r, x);
+  }
+  let arkadaki = 0;
+  for (const [id, y] of ogrenciYeri) {
+    const x = h.bolge.get(id) === "arka" ? arkaSiralar.get(y.sira) : undefined;
+    if (x) { x.uzun++; arkadaki++; }
+  }
+  if (arkadaki > 1 && arkaSiralar.size > 1) {
+    const toplamYer = [...arkaSiralar.values()].reduce((t, x) => t + x.yer, 0);
+    for (const x of arkaSiralar.values()) {
+      const pay = (arkadaki * x.yer) / toplamYer;
+      ceza += A.uzunDagilim * (Math.max(0, x.uzun - Math.ceil(pay)) + Math.max(0, Math.floor(pay) - x.uzun));
     }
   }
 

@@ -387,3 +387,28 @@ describe("tekli / ikili eşleme", () => {
     expect(planUyarilari({ ayarlar: a, ogrenciler: ogrenciler(6) }, y).some((u) => u.includes("ikili ama yan yana oturmuyor"))).toBe(true);
   });
 });
+
+describe("uzunların son üç sıraya dağılımı", () => {
+  it("uzunlar tek sıraya toplanmaz, son üç sıraya eşit dağılır", () => {
+    const ek: Record<string, OgrenciKriteri> = {};
+    for (const i of [2, 5, 9, 14, 18, 23]) ek[`o${i}`] = { boy: "uzun" };
+    const a = ayar(28, {}, ek);
+    for (let t = 1; t <= 6; t++) {
+      const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(28) }, tohumluRastgele(t));
+      const say = [3, 4, 5].map((r) => Object.keys(ek).filter((id) => sirasi(s.yerlesim, id) === r).length);
+      expect(say).toEqual([2, 2, 2]);
+    }
+  });
+
+  it("uzun ikilisi de dağılıma katılır, eşler yine yan yana", () => {
+    const ek: Record<string, OgrenciKriteri> = { o1: { boy: "uzun", es: "o2" }, o2: { es: "o1" } };
+    for (const i of [7, 11, 15, 19]) ek[`o${i}`] = { boy: "uzun" };
+    const a = ayar(24, {}, ek);
+    for (let t = 1; t <= 4; t++) {
+      const s = kuraCek({ ayarlar: a, ogrenciler: ogrenciler(24) }, tohumluRastgele(t));
+      const say = [3, 4, 5].map((r) => Object.keys(ek).filter((id) => sirasi(s.yerlesim, id) === r).length);
+      expect(say).toEqual([2, 2, 2]);
+      expect(masa(s.yerlesim, "o1")).toBe(masa(s.yerlesim, "o2"));
+    }
+  });
+});
