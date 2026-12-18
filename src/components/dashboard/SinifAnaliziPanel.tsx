@@ -196,12 +196,14 @@ export function SinifAnaliziPanel({
               aria-label="Deneme seç"
               className="rounded-xl px-3 py-2 text-xs outline-none"
               style={{ border: `2px solid ${BORDER_STRONG}`, background: BG1_ALT, color: TEXT }}>
+              {/* Tüm denemeleri kapsayan seçenek en üstte, altında en yeni
+                  denemeden eskiye (kullanıcı isteği 17.12.2026). */}
+              <option value={ORTALAMA}>Kişisel deneme ortalaması ({turEtiketi(tur)})</option>
               {turSecenekleri.map((d) => (
                 <option key={d.anahtar} value={d.anahtar}>
                   {d.tarih} · {d.yayinevi} ({d.tur}) — {d.katilan} kişi
                 </option>
               ))}
-              <option value={ORTALAMA}>Kişisel deneme ortalaması ({turEtiketi(tur)})</option>
             </select>
           )}
         </div>
