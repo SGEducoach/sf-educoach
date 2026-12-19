@@ -662,7 +662,7 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
   const [bilgiAcik, setBilgiAcik] = useState(false);
   const [geriAlAcik, setGeriAlAcik] = useState(false);
   const [karneAcik, setKarneAcik] = useState(false);
-  const ogrenciKaydi = k.kategori === "ogrenci" || k.kategori === "mezun";
+  const ogrenciKaydi = k.kategori === "ogrenci";
   const [yeniSifre, setYeniSifre] = useState("");
   // Kullanıcı isteği (26.08.2026): Pasifleştir/Sil artık doğrudan görünmüyor
   // — "Diğer ayarlar" tıklanınca açılıyor.
@@ -685,8 +685,9 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
       </div>
       <div style={{ color: TEXT_MUTED }} className="text-xs">{k.detay}</div></>}
       {(!sadeSatirMi || satirAcik) && <>
+      {k.kategori === "mezun" && <p className="py-1 text-xs" style={{color: TEXT_MUTED}}>Giriş kapalı. Akademik geçmiş Mezun Takip bölümünde saklanır.</p>}
       {sadeSatirMi && <div style={{ color: TEXT_MUTED }} className="pb-1 text-xs">{k.kullaniciKodu} · {k.detay}</div>}
-      {!epostaKayitli && (
+      {k.kategori !== "mezun" && !epostaKayitli && (
         <div className="mt-2 flex flex-col gap-2 rounded-lg p-2 sm:flex-row sm:items-end" style={{ background: "rgba(225,29,72,0.08)", border: `1px solid ${BLUSH}` }}>
           <div className="flex min-w-0 flex-1 items-start gap-2">
             <MailWarning size={14} className="mt-0.5 shrink-0" color={BLUSH} />
@@ -710,8 +711,8 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
         {ogrenciKaydi && <button type="button" onClick={() => setBilgiAcik((v) => !v)} aria-expanded={bilgiAcik} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ background: bilgiAcik ? MINT : "transparent", color: bilgiAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><IdCard className="mr-1 inline" size={11}/>Öğrenci bilgileri</button>}
         {k.kategori === "ogrenci" && <button type="button" onClick={() => setKarneAcik((v) => !v)} aria-expanded={karneAcik} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ background: karneAcik ? MINT : "transparent", color: karneAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}>Karne yükle</button>}
         {ogrenciKaydi && <button type="button" onClick={() => setKayitlarAcik((v) => !v)} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}>Çalışma kayıtları</button>}
-        <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => startTransition(async () => { const r = await moderatorSifreSifirla(k.id, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `Geçici şifre (${k.ad}): ${r.sifre}`); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Rastgele şifre</button>
-        <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => setSifreAcik((v) => !v)} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ background: sifreAcik ? MINT : "transparent", color: sifreAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Şifre belirle</button>
+        {k.kategori !== "mezun" && <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => startTransition(async () => { const r = await moderatorSifreSifirla(k.id, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `Geçici şifre (${k.ad}): ${r.sifre}`); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Rastgele şifre</button>}
+        {k.kategori !== "mezun" && <button disabled={pending || !epostaKayitli} title={epostaKayitli ? undefined : "Önce e-posta kaydedin"} onClick={() => setSifreAcik((v) => !v)} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold disabled:opacity-50" style={{ background: sifreAcik ? MINT : "transparent", color: sifreAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><KeyRound className="mr-1 inline" size={11}/>Şifre belirle</button>}
         {(k.kategori === "ogrenci" || k.kategori === "ogretmen") && (
           <button disabled={pending} onClick={() => setDuzenleAcik((v) => !v)} title={k.kategori === "ogrenci" ? "Sınıf taşı" : "Branş değiştir"}
             className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ background: duzenleAcik ? MINT : "transparent", color: duzenleAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}>
@@ -720,13 +721,13 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
         )}
         <button disabled={pending} onClick={() => setDigerAcik((v) => !v)}
           className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold flex items-center gap-1" style={{ background: digerAcik ? MINT : "transparent", color: digerAcik ? MINT_ON : TEXT_MUTED, border: `2px solid ${BORDER_STRONG}` }}>
-          Pasifleştir / Sil <ChevronDown size={11} style={{ transform: digerAcik ? "rotate(180deg)" : undefined, transition: "transform 0.15s" }}/>
+          {k.kategori === "mezun" ? "Mezun işlemleri" : "Pasifleştir / Sil"} <ChevronDown size={11} style={{ transform: digerAcik ? "rotate(180deg)" : undefined, transition: "transform 0.15s" }}/>
         </button>
       </div>
 
       {digerAcik && (
         <div className="mt-2 flex flex-wrap gap-1.5 rounded-lg p-2" style={{ background: BG0, border: `2px solid ${BORDER_STRONG}` }}>
-          <button disabled={pending} onClick={() => startTransition(async () => { const r = await moderatorAktiflikDegistir(k.id, !k.aktif, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : "İşlem tamamlandı."); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ color: k.aktif ? BLUSH : MINT, border: `2px solid ${BORDER_STRONG}` }}>{k.aktif ? <UserX className="mr-1 inline" size={11}/> : <UserCheck className="mr-1 inline" size={11}/>} {k.aktif ? "Pasifleştir" : "Aktifleştir"}</button>
+          {k.kategori !== "mezun" && <button disabled={pending} onClick={() => startTransition(async () => { const r = await moderatorAktiflikDegistir(k.id, !k.aktif, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : "İşlem tamamlandı."); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ color: k.aktif ? BLUSH : MINT, border: `2px solid ${BORDER_STRONG}` }}>{k.aktif ? <UserX className="mr-1 inline" size={11}/> : <UserCheck className="mr-1 inline" size={11}/>} {k.aktif ? "Pasifleştir" : "Aktifleştir"}</button>}
           {k.kategori === "ogrenci" && k.sinif?.startsWith("12-") && <button disabled={pending} onClick={() => { if (!window.confirm(`${k.ad} mezun edilsin mi? Girişi kapanır, geçmişi korunur. Sınıftan çıkar ve Mezunlar listesine geçer.`)) return; startTransition(async () => { const r = await moderatorMezunEt({ studentIds: [k.id] }, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `${k.ad} mezun edildi. Sayfayı yenileyince Mezunlar listesinde görünür.`); }); }} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><GraduationCap className="mr-1 inline" size={11}/>Mezun et</button>}
           {k.kategori === "mezun" && <button disabled={pending} onClick={() => setGeriAlAcik((v) => !v)} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ background: geriAlAcik ? MINT : "transparent", color: geriAlAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><ArrowRightLeft className="mr-1 inline" size={11}/>Öğrenciye geri al</button>}
           <button disabled={pending} onClick={() => { if (!window.confirm(`${k.ad} hesabı kalıcı olarak silinsin mi?`)) return; startTransition(async () => { const r = await moderatorHesapSil(k.id, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : "Hesap silindi."); }); }} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ color: BLUSH, border: `2px solid ${BORDER_STRONG}` }}><Trash2 className="mr-1 inline" size={11}/>Sil</button>

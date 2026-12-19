@@ -81,7 +81,7 @@ function Grafik({ ad, birim, veri, cubuk, hedef }: { ad: string; birim: string; 
 }
 
 function Denemeler({ d, hedef }: { d: Donem; hedef: Gecmis["hedef"] }) {
-  const gruplar = gruplandir(d.denemeler,sinavGrubu).reverse();
+  const gruplar = gruplandir(d.denemeler.slice().reverse(),sinavGrubu).map(([k,v]) => [k,v.reverse()] as const);
   const [tur, sec] = useState(gruplar[0]?.[0] ?? "");
   const [ders, filtre] = useState("");
   const a = gruplar.find(([k]) => k === tur)?.[1] ?? [];
@@ -92,6 +92,13 @@ function Denemeler({ d, hedef }: { d: Donem; hedef: Gecmis["hedef"] }) {
     return n === null ? [] : [{...x,n,dogru:topla(s,y=>y.dogru),yanlis:topla(s,y=>y.yanlis)}];
   });
   const kayitli = ders ? null : tur === "TYT" ? hedef?.hedef_net_tyt : tur === "AYT" ? hedef?.hedef_net_ayt : null;
+  const dersOrtalamalari = dersler.flatMap(k => {
+    const kayitlar = a.flatMap(x => {
+      const n = net(x,k);
+      return n === null ? [] : [n];
+    });
+    return kayitlar.length ? [{ders:k,adet:kayitlar.length,ortalama:topla(kayitlar,n=>n)/kayitlar.length,son:kayitlar[kayitlar.length-1]}] : [];
+  });
   const kazanim = gruplandir(a.flatMap(x => x.deneme_kazanim_sonuclari).filter(y => !ders || y.ders === ders), y => y.ders + " · " + y.kazanim_metni)
     .map(([k,s]) => ({k, soru:topla(s,y=>y.soru), dogru:topla(s,y=>y.dogru), yanlis:topla(s,y=>y.yanlis)})).sort((a,b) => b.yanlis-a.yanlis);
   if (!a.length) return <p>Bu dönemde deneme kaydı yok.</p>;
@@ -103,6 +110,10 @@ function Denemeler({ d, hedef }: { d: Donem; hedef: Gecmis["hedef"] }) {
     {veri.length ? <>
       <Ozet liste={[["Deneme",veri.length],["Ortalama net",sayi(topla(veri,x=>x.n)/veri.length)],["En yüksek net",sayi(Math.max(...veri.map(x=>x.n)))],["İlkten sona fark",veri.length>1 ? sayi(veri[veri.length-1].n-veri[0].n) : "—"]]}/>
       <Grafik ad={tur + " · " + (ders || "Toplam") + " net gelişimi"} birim="Net" veri={veri.map(x=>[gun(x.tarih),x.n])} hedef={kayitli}/>
+      {!ders && dersOrtalamalari.length > 1 && <>
+        <Grafik ad="Derslere göre ortalama net" birim="Net" cubuk veri={dersOrtalamalari.map(s=>[s.ders,s.ortalama])}/>
+        <Tablo key={"ders"+tur} baslik="Ders özeti" kolon={["Ders","Deneme","Ortalama net","Son net"]} satir={dersOrtalamalari.map(s=>[s.ders,s.adet,sayi(s.ortalama),sayi(s.son)])}/>
+      </>}
       <Tablo key={tur+ders} baslik="Deneme sonuçları" kolon={["Tarih","Yayınevi","Doğru","Yanlış","Net","Sınav (dk)"]} satir={veri.slice().reverse().map(x=>[gun(x.tarih),x.yayinevi,x.dogru,x.yanlis,sayi(x.n),x.sure_dakika])}/>
     </> : <p>Bu seçim için net hesaplanabilecek ders sonucu yok.</p>}
     <Tablo key={"k"+tur+ders} baslik="Kazanımlar · en çok yanlış yapılanlar önce" kolon={["Ders ve kazanım","Soru","Doğru","Yanlış","Boş"]} satir={kazanim.map(x=>[x.k,x.soru,x.dogru,x.yanlis,Math.max(0,x.soru-x.dogru-x.yanlis)])}/>
@@ -132,6 +143,7 @@ function Calismalar({d}:{d:Donem}) {
   return <>
     <Sec ad="Ders" deger={ders} liste={[...new Set(tum.map(x=>x.ders))].sort()} tum="Tüm dersler" degis={sec}/>
     <Ozet liste={[["Çalışılan gün",new Set(a.map(x=>x.tarih)).size],["Soru ve konu süresi",saat(topla(a,sure))],["Toplam soru",sayi(o.sayi)],["Yanıtlananlarda doğru",yuzde(o.oran)]]}/>
+    <p style={{color:TEXT_MUTED}}>Süreler yalnızca kayıtlı soru ve konu çalışmalarını kapsar. Deneme süreleri ayrı gösterilir.</p>
     <div className="grid gap-3 md:grid-cols-2">
       <Grafik ad="Aylık çalışma süresi (saat)" birim="Saat" cubuk veri={gruplandir(a,ay).map(([k,v])=>[k,topla(v,sure)/60])}/>
       <Grafik ad="Aylık soru sayısı" birim="Soru" cubuk veri={gruplandir(sorular,ay).map(([k,v])=>[k,soruOzeti(v).sayi])}/>

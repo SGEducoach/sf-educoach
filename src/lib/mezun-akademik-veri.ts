@@ -18,6 +18,7 @@ type Y = { yazili_sinav_id: string; toplam_puan: number; yazili_sinavlar: Omit<Y
 type G = { ogrenci_tarih: string | null; created_at: string; durum: Gorev["durum"]; gorevler: Omit<Gorev,"durum"> };
 type H = Omit<Gecmis["hakimiyet"][number],"tarih"> & { guncellenme_tarihi: string };
 type V = { created_at: string; duzey: Gecmis["verim"][number]["duzey"] };
+const trGun = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Istanbul"});
 const gizli = { error: "Mezun kaydı bulunamadı veya erişim yetkiniz yok." } as const;
 
 export async function akademikArsiv(admin: Admin, erisim: MezunErisimi, id: string): Promise<{ error: string } | { error: null; veri: Gecmis }> {
@@ -59,9 +60,9 @@ export async function akademikArsiv(admin: Admin, erisim: MezunErisimi, id: stri
   ]);
   const yazililar = [...new Map([...listeden,...dogrudan].map(y => [y.yazili_sinav_id,y])).values()]
     .map(({yazili_sinavlar: s, toplam_puan}) => ({ tarih: s.tarih, ders: s.ders, ad: s.ad, puan: Number(toplam_puan) }));
-  const gorevler = atamalar.map(g => ({ ...g.gorevler, durum: g.durum, tarih: g.ogrenci_tarih ?? g.gorevler.tarih ?? g.created_at.slice(0,10) }));
-  const hakimiyet = beyanlar.map(({guncellenme_tarihi,...h}) => ({ ...h,tarih: guncellenme_tarihi.slice(0,10) }));
-  const verim = haftalar.map(v => ({ tarih: v.created_at.slice(0,10), duzey: v.duzey }));
+  const gorevler = atamalar.map(g => ({ ...g.gorevler, durum: g.durum, tarih: g.ogrenci_tarih ?? g.gorevler.tarih ?? trGun.format(new Date(g.created_at)) }));
+  const hakimiyet = beyanlar.map(({guncellenme_tarihi,...h}) => ({ ...h,tarih: trGun.format(new Date(guncellenme_tarihi)) }));
+  const verim = haftalar.map(v => ({ tarih: trGun.format(new Date(v.created_at)), duzey: v.duzey }));
   const { error: logHatasi } = await admin.from("admin_audit_log").insert({
     actor_id: userId, eylem: "mezun_akademik_gecmis", detay: { school_id: schoolId, mezun_id: id },
   });
