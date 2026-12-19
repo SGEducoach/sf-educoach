@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7: SEO anahtar kelime ayarının kaldırılması)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,10 +33,10 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | 19.12.2026 GitHub `main = 2685c5b5` doğrulandı (Oturma Planı: uzunlar son üç sıraya dağılır). SEO temizliği bu temel üzerinde `codex/seo-anahtar-kelimelerini-kaldir` dalında. Son canlı durum için GitHub/Vercel kontrolü gerekir |
+| Depodaki son commit (bu kayıt anı) | 19.12.2026 · `main` üzerindeki son uygulama değişikliği `515448b3` (PR #12). `2685c5b5` sonrasındaki altı commit M7 ve M17 kayıtlarına işlendi. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
-| Canlı yayın doğrulaması | Vercel production Adım 5 birleşimi için kontrol edildi (aşağıdaki oturum günlüğü); ekranda (rehber/müdür hesabıyla) deneme **yapılmadı** |
+| Canlı yayın doğrulaması | 19.12.2026 · Vercel, PR #11 ve #12 için başarılı. Furkan canlı admin ekranını, Codex giriş ve gizlilik sayfalarını doğruladı. Akademik Geçmiş gerçek mezun kaydıyla denenmedi. Önceki analiz ekranlarının rehber/müdür kontrolü açık. |
 | Canlı veritabanı (Supabase `sg-educoach`) | 0149–0170 canlıda var (elle uygulanmış, `list_migrations` 0148'de kalıyor, yanıltıcı). 0171–0175 23.10.2026'da uygulandı. students: 394 satır |
 | Yerel klasörler (iki bilgisayar) | Doğrulanmadı |
 | Aktif ana iş | Analiz bölümü: veri/sorgu altyapısı, rehber risk paneli, kazanım matrisi, AI koçluk |
@@ -124,13 +124,13 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Alan | Kayıt |
 | --- | --- |
 | Amaç | Yönetici iletişim, kullanıcı yönetimi, bekleyen işler, kurum yönetimi, duyurular |
-| Çalışan AI | Önceki oturumlar |
-| Durum | Son commit'lere göre yoğun geliştirilmiş; canlı doğrulama yapılmadı. 19.12.2026: Site Ayarları'ndaki SEO anahtar kelime özelliği kaldırıldı (ayrı dal; henüz canlıda doğrulanmadı). |
-| Son ilgili commit | 19–20 Ekim 2026 — Admin menü düzeni (İletişim tek sayfa, Kullanıcılar/Site grupları, Bekleyen İşler, Kurumları Yönet sekmeleri); kuruma özel deneme süresi ve Kullanıcı Yönetimi; Duyurular (Site İçi/WhatsApp, WhatsApp Genel Duyuru kartı, dosya ekleme); yan menü düzeltmeleri; "Ajandam" → "Okul İşlemleri" |
+| Çalışan AI | ChatGPT (19.12.2026 SEO çalışması, talimat veren Furkan) |
+| Durum | Site Ayarları’ndan SEO anahtar kelimeleri kaldırıldı. Furkan canlı admin ekranını doğruladı. Diğer yönetim ekranlarının doğrulama durumu değişmedi. |
+| Önceki çalışmalar | 19–20 Ekim 2026 — Admin menü düzeni (İletişim tek sayfa, Kullanıcılar/Site grupları, Bekleyen İşler, Kurumları Yönet sekmeleri); kuruma özel deneme süresi ve Kullanıcı Yönetimi; Duyurular (Site İçi/WhatsApp, WhatsApp Genel Duyuru kartı, dosya ekleme); yan menü düzeltmeleri; "Ajandam" → "Okul İşlemleri" |
 | Bu oturumda yapılan (19.12.2026) | `SiteAyarlariYonetimi` kartı, yönetici sayfasından okuma, kaydetme action'ı, yardımcı modül/testi ve kök metadata'daki `keywords` kaldırıldı. Tema, bakım modu, ortaokul ayarı, ana sayfa ve diğer metadata alanları korundu. `0196_seo_anahtar_kelimelerini_kaldir.sql` yalnız `app_ayarlari` içindeki `seo_anahtar_kelimeler` anahtarını siler; geçmiş audit kayıtları korunur. |
-| Son ilgili SEO değişikliği | `codex/seo-anahtar-kelimelerini-kaldir` (güncel temel `2685c5b5`) |
+| Son ilgili SEO değişikliği | `9c34b1c6` → [PR #11](https://github.com/SGEducoach/sf-educoach/pull/11) → `main` `2d61327c`. Vercel başarılı. Canlı Supabase kontrolünde `seo_anahtar_kelimeler` için 0 satır bulundu. |
 | Başvuru belgesi | `docs/YONETIM_VE_ACIL_MUDAHALE.md` |
-| Sonraki adım | SEO temizliği: PR inceleme, tam build/test, merge ve canlı doğrulama; ardından 0196 migration'ının uygulanması. Analiz modülüyle ilişkili "Bekleyen İşler" kartını risk sistemine bağla (M2). |
+| Sonraki adım | SEO için bekleyen temizlik yok. Analiz modülüyle ilişkili “Bekleyen İşler” kartını risk sistemine bağla (M2). |
 
 ### M8 — Analiz Ekranları (lise/dershane/ortaokul) ve TG Fen Lisesi deneme PDF'i
 | Alan | Kayıt |
@@ -225,11 +225,25 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 - **Doğrulanmadı:** Hiçbir sağlayıcıyla gerçek hesapta deneme yapılmadı. Verimor alanları resmi kılavuzdan, **Netgsm ve İleti Merkezi belgeye erişilemediği için hafızadan/kitaplıklardan** yazıldı. Ekranda (müdür/rehber/moderatör hesabıyla) denenmedi.
 - **Sonraki adım:** (1) ~~`SMS_KIMLIK_ANAHTARI` Vercel'e~~ TAMAM (28.10.2026, sensitive, production+preview; değer bu oturumun kaydında görünür, gerçek kurum verisi girilmeden önce istenirse yenilenebilir); ~~PR #1 birleştirilecek~~ TAMAM (`5bce3ac`, production READY); (2) ~~0183 uygulanır~~ TAMAM; (3) bir test kurumunda modül açılıp gerçek bir sağlayıcı hesabıyla başlık çekme + tek numaraya gönderim denenir; (4) Netgsm/İleti Merkezi alanları belgeyle karşılaştırılır; (5) mezun öğrenciler modülü gelince alıcı türü eklenir.
 
+### M17 — Mezun Takip ve Akademik Geçmiş (19.12.2026)
+
+| Alan | Değer |
+| --- | --- |
+| Talimat veren / Çalışan AI | Furkan / ChatGPT (Codex) |
+| Son commit | `027148b5` ve `bc921451` → [PR #12](https://github.com/SGEducoach/sf-educoach/pull/12) → `main` `515448b3` |
+| Mevcut durum | **Canlıda.** Moderatör “Mezun et” işlemini onaylayınca giriş kapanır. Otomatik liste aktarımı tek başına hesabı kapatmaz. `mezun` rolü arşiv için korunur. Öğrenci ve okul listesi kayıtları silinmez. Mezuniyet geri alınabilir. Önceden askıdaki hesap kapalı kalır. |
+| Bu oturumda yapılan | Mezun paneli, kişisel bilgi güncelleme işlemi ve giriş ekranındaki açıklama kaldırıldı. Kayıt ve gizlilik metinleri yenilendi. Rehberlik servisi ve müdür kendi kurumlarında **Mezun Takip → Akademik Geçmiş** üzerinden grafik ve tabloları açabilir. Görüntülemeler `admin_audit_log` tablosuna `mezun_akademik_gecmis` olarak kaydedilir. |
+| Rapor kapsamı | Eğitim yılı, sınav türü ve ders filtreleri. Deneme netleri ve hedefler, ders ortalamaları, kazanımlar, yazılılar, çalışma süreleri, soru dağılımı, görev tamamlama, son konu beyanları ve haftalık verimlilik. 60 deneme sınırı kaldırıldı. |
+| Kayıt bağlantısı | Öğrenci hesabına bağlı arşiv için mezuniyet onayı gerekir. Hesapsız okul listesi kaydına bağlı yazılılar da gösterilebilir. Yalnız isim veya okul numarası üzerinden eşleştirme yapılmaz. |
+| Kontrol / Sonraki adım | Örnek verilerle 15 kontrol geçti. Canlı giriş ve gizlilik sayfaları doğrulandı. Gerçek mezun kaydıyla rehber/müdür ekranı ve mezuniyetin geri alınması henüz doğrulanmadı. |
+
 ## 3. OTURUM GÜNLÜĞÜ
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
-| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT | Site Ayarları: SEO anahtar kelimelerini kaldırma | Admin kartı, okuma/yazma ve `meta keywords` kaldırıldı; kök metadata statik oldu, diğer alanlar değişmedi. Eski ayar kaydı için 0196 migration hazırlandı. | 879 kaynak/SQL dosyası referans taraması; değişen TS dosyalarının sözdizimi kontrolü; metadata karşılaştırması ve örnek SQL tablosunda tek anahtar/idempotent silme kontrolü başarılı. Tam build/vitest ve canlı doğrulama yapılamadı. | `codex/seo-anahtar-kelimelerini-kaldir` |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Mezun Takip ve Akademik Geçmiş | Furkan’ın son kararıyla mezun girişi ve kişisel panel kaldırıldı. Moderatör onayıyla giriş kapanır. Rehberlik servisi ve müdür akademik geçmişi grafik ve tablolarla inceler. Kayıt ve gizlilik metinleri güncellendi. | 4 hesaplama, 7 erişim ve sayfalama, 4 mezuniyet kontrolü geçti. Vercel başarılı. Canlı giriş ve gizlilik doğrulandı. Gerçek mezunla ekran testi açık. | `027148b5` → `bc921451` → `515448b3` (#12) |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Giriş açıklaması | Mezunların okul numarası ve şifreyle giriş yapabileceğini belirten metin güncellendi. Aynı gün Furkan’ın sonraki kararıyla bu açıklama #12 kapsamında kaldırıldı. | İlk metin canlıda görüldü. Son sürümde kaldırıldığı doğrulandı. | `67538b9e` |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT · Talimat veren Furkan | Site Ayarları: SEO anahtar kelimelerini kaldırma | Admin kartı, okuma/yazma ve `meta keywords` kaldırıldı; kök metadata statik oldu, diğer alanlar değişmedi. Eski ayar kaydı için 0196 migration hazırlandı. | 879 kaynak/SQL dosyası referans taraması; değişen TS dosyalarının sözdizimi kontrolü; metadata karşılaştırması ve örnek SQL tablosunda tek anahtar/idempotent silme kontrolü başarılı. Vercel başarılı. Furkan canlı admin ekranını doğruladı. Eski ayar için canlı veritabanında 0 kayıt bulundu. Tam Vitest çalıştırılmadı. | `9c34b1c6` → `2d61327c` (#11) |
 | 19 Aralık 2026 (Europe/Istanbul) | Claude Code (SeFu Koç Müstakil PC) | Oturma Planı: uzunlar son üç sıraya dağılır + canlıya alma | Kullanıcı isteği: uzunlar son üç sıra içine dağıtılsın, önceki iş (son üç sıra, kısa-uzun ikilisi uzuna göre, tek sayfa çıktı) ile birlikte canlıya alınsın. Yapılan: kura cezasına `uzunDagilim` (60): arka bölgede oturması gerekenler (uzunlar ve arkada oturan ikili eşleri) son üç sıraya açık yer sayısıyla orantılı dağılır, payından fazla/eksik her öğrenci cezalı; dal güncel main ile birleştirildi (günlük çakışması iki taraf korunarak çözüldü). | tsc temiz, eslint temiz, vitest 120 dosya / 1283 test geçti (2 yeni dağılım testi: 6 uzun → 2-2-2, uzun ikilisi dahil); 36 öğrencili en ağır kura ≈ 0,5 sn. Doğrulanmadı: gerçek hesapla kura ve yazıcı çıktısı | `claude/oturma-bolge-cikti` → main |
 | 18 Aralık 2026 (Europe/Istanbul) | Claude Code (bulut oturumu) | Öğrenci kaydı (signup) hata mesajları | Kullanıcı: rehberlik servisinin bazı 9. sınıf kayıtları başarısız olmuş. Teşhis (Supabase auth günlükleri): 18.12 14.16–14.47 arası okul ağından öğrenci kendi kaydında 44 başarısız deneme — 26'sı "resmî öğrenci listesinde eşleşme yok" (ad listedekiyle uyuşmuyor), 18'i (81 saniyede) `students_school_id_okul_no_key` çakışması (o resmî numarayla zaten hesap var; sabah 09.35–09.53 rehber/moderatör 9-D'ye 13 hesap açmıştı, hiçbiri henüz giriş yapmadı). Sunucu (Vercel) hatası yok. Supabase tetikleyici hatasını gizleyip "Database error saving new user" döndürdüğü için öğrenci İngilizce, nedensiz hata görüp tekrar denedi. Bugün 36 hesap açıldı (13 moderatör + 23 öğrenci, 9. sınıflardan 11). Düzeltme: `ogrenci-kayit-actions.ts` kayıttan önce aynı kuralla (izinli_ogrenci_resmi_kaydi RPC + resmî numarayla hesap var mı) kontrol edip Türkçe neden söyler; `kayit-hatalari.ts` kalan Supabase hatalarını Türkçeye çevirir. Yanıtta başka öğrencinin bilgisi dönmez; asıl karar tetikleyicide. | tsc (yalnız eski layout hatası), eslint temiz, vitest 120 dosya / 1280 test (6 yeni); canlı veride SQL ile: rastgele 60 resmî kayıt adıyla kendi satırına eşleşti, uydurma ad boş döndü. Doğrulanmadı: ekranda gerçek kayıt denemesi | `claude/kayit-hata-mesaji` |
 | 17 Aralık 2026 (Europe/Istanbul) | Claude Code (bulut oturumu) | Sınıf analizi deneme listesi | PR #8 (Deneme Karşılaştırması grafiği) canlıda (`6ca0bd00`, production başarılı). Yeni istek: deneme listelerinde tüm denemeleri kapsayan seçenek en altta, en üste alınsın, en yeni deneme onun altından başlasın. `SinifAnaliziPanel.tsx`: "Kişisel deneme ortalaması" seçeneği listenin başına alındı; denemeler zaten en yeniden eskiye sıralı (`sinif-analizi-verisi.ts`). Varsayılan seçim değişmedi (o türün en yeni ortak denemesi). `DenemeKonuAnalizi.tsx`'teki "Tüm denemeler" zaten en üstte ve yeniden eskiye. | tsc (yalnız eski layout hatası), eslint (yalnız önceden var olan kullanılmayan değişken uyarısı), vitest 1274 test geçti. Doğrulanmadı: ekranda gerçek hesapla | `claude/deneme-ortalama-ustte` |
@@ -333,10 +347,16 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 ## 4. DEVİR NOTU
 
-### SEO anahtar kelime ayarının kaldırılması — ChatGPT, 19 Aralık 2026
+### Mezun Takip ve Akademik Geçmiş (M17) — Furkan / ChatGPT (Codex), 19 Aralık 2026
+
+- **Güncel karar:** Furkan’ın talimatıyla 13 Kasım tarihli mezun girişi kararı değişti. Mezun bilgilerini rehberlik servisi ve müdür yönetir. Mezun öğrenci sisteme giriş yapmaz.
+- `codex/mezun-akademik-gecmis` dalı #12 ile `main`e birleşti (`515448b3`). Canlıya alındı. Bu değişiklik için yeni migration gerekmedi.
+- **Açık kontrol:** Uygun test kaydıyla moderatörün mezuniyet onayını, girişin reddedilmesini, rehber/müdür ekranında grafik ve filtreleri, görüntüleme kaydını ve öğrenciye geri alma akışını uçtan uca doğrula.
+
+### SEO anahtar kelime ayarının kaldırılması (M7) — Furkan / ChatGPT, 19 Aralık 2026
 
 - Dal `codex/seo-anahtar-kelimelerini-kaldir`, temel `2685c5b5`. Diğer SEO metadata, görünür içerikler ve site ayarları korundu.
-- GitHub üzerinden güncel kaynak tarandı; tam yerel çalışma kopyası ve bağımlılıklar bulunamadığı için build/vitest ve canlı admin ekranı doğrulanmadı. PR birleştirilip kod canlıya alındıktan sonra 0196 migration'ı uygulanabilir; migration uygulanmasa da eski ayar kod tarafından artık okunmaz.
+- #11 ile `main`e birleşti (`2d61327c`). Furkan canlı admin ekranını doğruladı. `0196` ile hedeflenen eski ayarın canlı veritabanında bulunmadığı doğrulandı. Geçmiş işlem kayıtları korundu.
 
 ### Yerel SEO "elbistan koçluk" — Claude Code (bulut oturumu), 17 Aralık 2026
 
@@ -362,6 +382,8 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 - Dal `claude/moderator-mobil-geri-donus` (temel `3ab64707`). Yalnız `Header.tsx` (mobil menüye geri dönüş bağlantısı) ve `moderator/page.tsx` (yalnız mobil etiket; masaüstü değişmedi). Canlıya alındıktan sonra moderatör bir öğretmen hesabıyla telefonda hamburger menüde "Öğretmen paneline dön" görünmeli.
 
 ### Mezun Hesabı ve Veli Davet Bağlantısı — Claude Code (SeFu Koç Müstakil PC), 13 Kasım 2026
+
+> 19.12.2026 güncellemesi — Aşağıdaki mezun girişi akışı tarihsel kayıttır. Güncel karar ve kontrol adımları için M17’ye bakın. Veli daveti ayrı bir akıştır.
 
 - İki ayrı dal: `claude/veli-davet-baglantisi` (0187) ve `claude/mezun-hesabi` (0188). Canlıya almadan ÖNCE ilgili SQL uygulanmalı; mezun kodu SQL’siz çalışırsa rol adımında güvenle durur.
 - Açık: ekranda uçtan uca deneme (öğrenci davet → veli hesabı; moderatör mezun et → mezun girişi → geri al). KVKK aydınlatma metnine mezun hesabı ve moderatörün iletişim erişimi eklenmeli (kurum kararı). İleride: okul numarası yıllar sonra yeni öğrenciye verilirse mezunun numarasıyla çakışır (okul_no okul içinde tekil).
