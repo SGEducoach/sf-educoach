@@ -212,7 +212,8 @@ export async function konuDurumuGetir(
   try {
     type OgrRow = { id: string; class_id: string | null; profiles: { ad: string } | null; classes: { seviye: string; sube: string } | null };
     const ogrSatirlari = await hepsiniCek<OgrRow>((bas, son) => admin.from("students")
-      .select("id, class_id, profiles!students_id_fkey(ad), classes(seviye, sube)")
+      .select("id, class_id, profiles!students_id_fkey!inner(ad), classes(seviye, sube)")
+      .not("class_id", "is", null).eq("profiles.role", "ogrenci")
       .eq("school_id", schoolId).order("id").range(bas, son));
     const ogrenciler: KdOgrenci[] = ogrSatirlari
       .filter((o) => o.profiles)

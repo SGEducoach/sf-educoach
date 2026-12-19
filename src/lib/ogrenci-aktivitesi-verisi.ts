@@ -76,7 +76,8 @@ export async function ogrenciAktivitesiGetir(
     admin.from("schools").select("id, ad").order("ad"),
     sayfaSayfa<OgrenciRow>((bas, son) => {
       let q = admin.from("students")
-        .select("id, created_at, school_id, profiles!students_id_fkey(ad, son_gorulme), classes(seviye, sube), schools(ad)")
+        .select("id, created_at, school_id, profiles!students_id_fkey!inner(ad, son_gorulme), classes(seviye, sube), schools(ad)")
+      .not("class_id", "is", null).eq("profiles.role", "ogrenci")
         .order("id").range(bas, son);
       if (kurumId) q = q.eq("school_id", kurumId);
       return q;
@@ -98,7 +99,8 @@ export async function ogrenciAktivitesiGetir(
   // Öğrenci tablosuna bağlı kayıt sorgusu; kurum seçiliyse ilişkili öğrenci
   // kaydı üzerinden (students!inner) o kuruma daraltılır.
   const kayitSorgusu = (tablo: "konu_calismalar" | "soru_cozumleri" | "denemeler", secim: string) => {
-    const q = admin.from(tablo).select(kurumId ? `${secim}, students!inner(school_id)` : secim);
+    const q = admin.from(tablo).select(`${secim}, students!inner(school_id, class_id, profiles!students_id_fkey!inner(role))`)
+      .not("students.class_id", "is", null).eq("students.profiles.role", "ogrenci");
     return kurumId ? q.eq("students.school_id", kurumId) : q;
   };
 

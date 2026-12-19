@@ -30,7 +30,8 @@ export async function dershaneAnaSayfaVerisiGetir(
 
   const { data: ogrencilerHam } = await admin
     .from("students")
-    .select("id, classes(id,seviye,sube)")
+    .select("id, classes(id,seviye,sube), profiles!students_id_fkey!inner(role)")
+      .not("class_id", "is", null).eq("profiles.role", "ogrenci")
     .eq("school_id", schoolId);
   type OgrenciRow = { id: string; classes: { id: string; seviye: string; sube: string } | null };
   const ogrenciler: OgrenciGirdisi[] = ((ogrencilerHam ?? []) as unknown as OgrenciRow[])

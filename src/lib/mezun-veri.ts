@@ -43,15 +43,15 @@ export async function mezunErisimi(admin: Istemci, userId: string): Promise<Mezu
 type MezunSatiri = {
   id: string; ad: string; soyad: string; il: string | null; ilce: string | null; eposta: string | null; telefon: string | null;
   universite: string | null; meslek: string | null; mezuniyet_yili: number; okul_no: string | null; kaynak: MezunKaynagi;
-  student_id: string | null; updated_at: string;
+  student_id: string | null; updated_at: string; seri: string | null;
 };
-const MEZUN_ALANLARI = "id, ad, soyad, il, ilce, eposta, telefon, universite, meslek, mezuniyet_yili, okul_no, kaynak, student_id, updated_at";
+const MEZUN_ALANLARI = "id, ad, soyad, il, ilce, eposta, telefon, universite, meslek, mezuniyet_yili, okul_no, kaynak, student_id, updated_at, seri:ornek_akademik_gecmis->>seri";
 
 export function mezunSatiriniOku(m: MezunSatiri): MezunKaydi {
   return {
     id: m.id, ad: m.ad, soyad: m.soyad, il: m.il, ilce: m.ilce, eposta: m.eposta, telefon: m.telefon,
     universite: m.universite, meslek: m.meslek, mezuniyetYili: m.mezuniyet_yili, okulNo: m.okul_no,
-    kaynak: m.kaynak, hesabiVar: m.student_id !== null, guncelleme: m.updated_at,
+    kaynak: m.kaynak, ornek: !!m.seri, hesabiVar: m.student_id !== null, guncelleme: m.updated_at,
   };
 }
 

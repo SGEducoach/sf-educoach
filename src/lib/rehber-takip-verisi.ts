@@ -111,8 +111,8 @@ type OgrenciRow = { id: string; profiles: { ad: string } | { ad: string }[] | nu
 async function kapsamOgrencileri(admin: Istemci, k: TakipKapsami) {
   if (k.seviyeler && k.seviyeler.length === 0) return [];
   let sorgu = admin.from("students")
-    .select(`id, profiles!students_id_fkey(ad), classes${k.seviyeler ? "!inner" : ""}(id, seviye, sube)`)
-    .eq("school_id", k.schoolId);
+    .select(`id, profiles!students_id_fkey!inner(ad), classes${k.seviyeler ? "!inner" : ""}(id, seviye, sube)`)
+    .eq("school_id", k.schoolId).not("class_id", "is", null).eq("profiles.role", "ogrenci");
   if (k.seviyeler) sorgu = sorgu.in("classes.seviye", k.seviyeler);
   if (k.sinifId) sorgu = sorgu.eq("class_id", k.sinifId);
   const { data } = await sorgu;
@@ -205,8 +205,8 @@ export async function yeniTakipSayisi(admin: Istemci, k: TakipKapsami): Promise<
     const { bildirimler, hazir } = await takipBildirimleriniGetir(admin, k);
     return hazir ? bildirimler.filter((b) => b.durum === "yeni").length : 0;
   }
-  let sorgu = admin.from("rehber_takip_bildirimleri").select("id", { count: "exact", head: true })
-    .eq("school_id", k.schoolId).eq("durum", "yeni");
+  let sorgu = admin.from("rehber_takip_bildirimleri").select("id, students!inner(class_id, profiles!students_id_fkey!inner(role))", { count: "exact", head: true })
+    .eq("school_id", k.schoolId).not("students.class_id", "is", null).eq("students.profiles.role","ogrenci").eq("durum", "yeni");
   if (k.seviyeler) sorgu = sorgu.in("sinif_seviyesi", k.seviyeler);
   const { count } = await sorgu;
   return count ?? 0;
@@ -215,7 +215,8 @@ export async function yeniTakipSayisi(admin: Istemci, k: TakipKapsami): Promise<
 export async function takipBildirimleriniGetir(admin: Istemci, k: TakipKapsami): Promise<{ bildirimler: TakipBildirimi[]; hazir: boolean }> {
   if (k.seviyeler && k.seviyeler.length === 0) return { bildirimler: [], hazir: true };
   let sorgu = admin.from("rehber_takip_bildirimleri")
-    .select("id, student_id, tur, baslik, ayrinti, olay_tarihi, durum, not_metni, kapatilma_at, kapatan:profiles!rehber_takip_bildirimleri_kapatan_id_fkey(ad), students!inner(classes(id, seviye, sube), profiles!students_id_fkey(ad))")
+    .select("id, student_id, tur, baslik, ayrinti, olay_tarihi, durum, not_metni, kapatilma_at, kapatan:profiles!rehber_takip_bildirimleri_kapatan_id_fkey(ad), students!inner(classes(id, seviye, sube), profiles!students_id_fkey!inner(ad))")
+    .not("students.class_id", "is", null).eq("students.profiles.role", "ogrenci")
     .eq("school_id", k.schoolId);
   if (k.seviyeler) sorgu = sorgu.in("sinif_seviyesi", k.seviyeler);
   if (k.sinifId) sorgu = sorgu.eq("students.class_id", k.sinifId).in("tur", [...SINIF_TAKIP_TURLERI]);
