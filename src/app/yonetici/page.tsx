@@ -32,7 +32,7 @@ import { siteAyarlariGetir, ortaokulAyariGetir, anaSayfaAyarlariGetir } from "@/
 import { AnaSayfaAyarlariYonetimi } from "@/components/yonetici/AnaSayfaAyarlariYonetimi";
 import { AnaSayfaDuyuruYonetimi } from "@/components/yonetici/AnaSayfaDuyuruYonetimi";
 import { anaSayfaDuyurulariniGetir } from "@/lib/ana-sayfa-duyurulari";
-import { seoAnahtarKelimeleriGetir, siteTemaGetir } from "@/lib/app-ayarlari";
+import { siteTemaGetir } from "@/lib/app-ayarlari";
 import { VARSAYILAN_TEMA } from "@/lib/site-tema";
 import { AdminProfilim } from "@/components/yonetici/AdminProfilim";
 import { YoneticiGirisForm } from "@/components/yonetici/YoneticiGirisForm";
@@ -137,7 +137,6 @@ export default async function YoneticiPage({
   const { kapali: siteKapali } = aktifBolum === "site-ayarlari" ? await siteAyarlariGetir() : { kapali: false };
   const { aktif: ortaokulAktif } = aktifBolum === "site-ayarlari" ? await ortaokulAyariGetir() : { aktif: false };
   const siteTemaId = aktifBolum === "site-ayarlari" ? (await siteTemaGetir()).id : VARSAYILAN_TEMA.id;
-  const seoAnahtarKelimeleri = aktifBolum === "site-ayarlari" ? await seoAnahtarKelimeleriGetir() : [];
   const { ayarlar: anaSayfaAyarlari, gorseller: anaSayfaGorselleri } = aktifBolum === "site-ayarlari"
     ? await anaSayfaAyarlariGetir()
     : { ayarlar: { baslik: "", govde: "", sliderGecisSaniye: 6 }, gorseller: [] };
@@ -275,7 +274,6 @@ export default async function YoneticiPage({
                 kapaliBaslangic={siteKapali}
                 ortaokulBaslangic={ortaokulAktif}
                 temaIdBaslangic={siteTemaId}
-                seoAnahtarKelimeleriBaslangic={seoAnahtarKelimeleri}
               />
               <AnaSayfaAyarlariYonetimi ayarlarBaslangic={anaSayfaAyarlari} gorsellerBaslangic={anaSayfaGorselleri} />
               <AnaSayfaDuyuruYonetimi baslangic={anaSayfaDuyurulari} />
