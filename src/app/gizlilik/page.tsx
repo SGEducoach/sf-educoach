@@ -58,7 +58,7 @@ const BOLUMLER: { baslik: string; paragraflar: string[] }[] = [
   {
     baslik: "Mezunlar",
     paragraflar: [
-      "12. sınıfı bitiren öğrencinin hesabı okul tarafından mezun hesabına çevrilebilir; hesap silinmez. Mezun, kendi iletişim, il/ilçe, üniversite ve meslek bilgisini güncelleyebilir ve eski deneme sonuçlarını görebilir. Mezun bilgilerini yalnız okulun rehberlik servisi ve müdürü görür. Hesabı olan mezuna SMS ile mezun duyurusu yalnız Mezun Profilim'den onay verdiyse gönderilir; onay istenildiği zaman geri alınabilir.",
+      "Okul mezuniyeti onayladığında öğrencinin girişi kapanır. Okulun rehberlik servisi ve müdürü mezun bilgilerini yönetebilir ve kayıtla bağlantılı akademik geçmişi inceleyebilir. Öğrenci hesabına bağlı mezunlara SMS duyurusu için iletişim onayı aranır.",
     ],
   },
   {
@@ -73,7 +73,7 @@ const BOLUMLER: { baslik: string; paragraflar: string[] }[] = [
   {
     baslik: "Saklama süresi",
     paragraflar: [
-      "Veriler hesabınız aktif olduğu sürece saklanır; hesabın kapatılmasını talep ettiğinizde makul süre içinde silinir. Mezun hesapları ve mezun kayıtları mezuniyetten itibaren 5 yıl ya da kişi silinmesini isteyene kadar saklanır. Okul öğrenci listesine önceden kaydedilmiş ama hesabı olmayan öğrencilerin bekleyen kayıtları, belirli bir süre sonunda otomatik olarak temizlenir.",
+      "Veriler hesabınız aktif olduğu sürece saklanır; hesabın kapatılmasını talep ettiğinizde makul süre içinde silinir. Mezunların akademik geçmişi ve mezun kayıtları mezuniyetten itibaren 5 yıl ya da kişi silinmesini isteyene kadar saklanır. Okul öğrenci listesine önceden kaydedilmiş ama hesabı olmayan öğrencilerin bekleyen kayıtları, belirli bir süre sonunda otomatik olarak temizlenir.",
     ],
   },
   {

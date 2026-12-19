@@ -1,4 +1,5 @@
 import "server-only";
+import { kurumBolumuAcikMi, kurumErisimiKapaliMi } from "@/lib/kurum-yetkileri";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adSoyadAyir, otomatikAktarimYili, type MezunKaydi, type MezunKaynagi } from "@/lib/mezun";
 import { telefonuNormallestir } from "@/lib/sms-telefon";
@@ -18,7 +19,7 @@ export interface MezunErisimi {
 // Kullanıcı kararı (30.10.2026): kurumun rehberlik servisi üyeleri ve müdürü.
 // Yalnız lise öğrencisi olan okul kurumlarında (ortaokulda mezun yok).
 export async function mezunErisimi(admin: Istemci, userId: string): Promise<MezunErisimi | null> {
-  const { data: profil } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const { data: profil } = await admin.from("profiles").select("role").eq("aktif", true).eq("id", userId).maybeSingle();
   const rol = profil?.role as string | undefined;
   let schoolId: string | null = null;
   let mezunRolu: MezunErisimi["rol"] | null = null;
@@ -32,8 +33,10 @@ export async function mezunErisimi(admin: Istemci, userId: string): Promise<Mezu
     mezunRolu = "rehber";
   }
   if (!schoolId || !mezunRolu) return null;
-  const { data: okul } = await admin.from("schools").select("tur, kademe, aktif, manuel_aktif").eq("id", schoolId).maybeSingle();
+  const { data: okul } = await admin.from("schools").select("tur, kademe, aktif, manuel_aktif, modul_yetkileri, kullanim_bitis_tarihi").eq("id", schoolId).maybeSingle();
   if (!okul || okul.tur !== "okul" || okul.kademe === "ortaokul" || okul.aktif === false || okul.manuel_aktif === false) return null;
+  if (!kurumBolumuAcikMi(okul.modul_yetkileri, "mezun-takip") ||
+      kurumErisimiKapaliMi({ kullanimBitisTarihi: okul.kullanim_bitis_tarihi })) return null;
   return { userId, schoolId, rol: mezunRolu };
 }
 

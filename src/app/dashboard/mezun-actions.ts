@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { pdfOgeleriniCikar } from "@/lib/pdf-oge";
 import { mezunPdfiniCoz } from "@/lib/mezun-pdf";
 import { mezunBilgisiDogrula, mezunGuncellemesi, mezunPdfEslestir, type MezunHamBilgisi, type MezunKaydi, type MezunPdfOnizlemesi } from "@/lib/mezun";
+import { akademikArsiv } from "@/lib/mezun-akademik-veri";
 import { mezunErisimi, mezunlariGetir } from "@/lib/mezun-veri";
 import { smsMezunlaraGonder } from "@/lib/sms-gonderim";
 import type { SmsGonderimSonucu } from "@/lib/sms-gonderim";
@@ -178,4 +179,14 @@ export async function mezunSmsGonder(girdi: { mezunIdleri: string[]; icerik: str
   });
   revalidatePath("/dashboard/sms");
   return sonuc.error !== null ? { error: sonuc.error } : { error: null, sonuc: sonuc.sonuc, onaysizAtlanan };
+}
+
+export async function mezunAkademikGecmis(id: string) {
+  const b = await baglam();
+  if (b.error !== null) return { error: b.error };
+  try {
+    return await akademikArsiv(b.admin, b.erisim, id);
+  } catch {
+    return { error: "Akademik kayıtlar okunamadı. Lütfen yeniden deneyin." };
+  }
 }

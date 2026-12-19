@@ -169,7 +169,7 @@ function KullaniciBolumu({ baslik, kullanicilar, sekmeler, ekleEtiketi, ekleForm
 }
 
 // Mezunlar sekmesinin üstü (migration 0188): 12. sınıfları toplu mezun etme.
-// Mezun olan öğrencinin hesabı silinmez; girişi ve geçmişi korunur, sınıftan
+// Mezun olan öğrencinin hesabı silinmez; girişi kapanır, geçmişi korunur, sınıftan
 // çıkar ve Mezun Takip'e eklenir. Yanlışlık kartındaki "Öğrenciye geri al" ile düzeltilir.
 function MezunEtKarti({ schoolId, onMesaj }: { schoolId?: string; onMesaj: (m: string) => void }) {
   const [siniflar, setSiniflar] = useState<ModeratorMezunSinifi[] | null>(null);
@@ -178,7 +178,7 @@ function MezunEtKarti({ schoolId, onMesaj }: { schoolId?: string; onMesaj: (m: s
   useEffect(() => { moderatorMezunSiniflari(schoolId).then((r) => setSiniflar(r.siniflar)); }, [schoolId]);
   const secilenOgrenci = (siniflar ?? []).filter((c) => secili.has(c.id)).reduce((t, c) => t + c.ogrenciSayisi, 0);
   function mezunEt() {
-    if (!window.confirm(`${secilenOgrenci} öğrenci mezun edilsin mi? Hesapları silinmez; sınıftan çıkar, Mezunlar listesine geçer ve Mezun Takip'e eklenir.`)) return;
+    if (!window.confirm(`${secilenOgrenci} öğrenci mezun edilsin mi? Girişleri kapanır, akademik geçmişleri korunur. Sınıftan çıkar, Mezunlar listesine geçer ve Mezun Takip'e eklenir.`)) return;
     start(async () => {
       const r = await moderatorMezunEt({ classIds: [...secili] }, schoolId);
       onMesaj(r.error ? `Hata: ${r.error}` : `${r.mezunEdilen} öğrenci mezun edildi. Sayfayı yenileyince Mezunlar listesinde görünür.`);
@@ -189,7 +189,7 @@ function MezunEtKarti({ schoolId, onMesaj }: { schoolId?: string; onMesaj: (m: s
   return <div className="mt-3 rounded-xl p-3" style={{ background: BG0, border: `2px solid ${BORDER_STRONG}` }}>
     <p className="text-xs font-bold" style={{ color: TEXT }}>12. Sınıfları Mezun Et</p>
     <p className="mt-1 text-[11px] leading-relaxed" style={{ color: TEXT_MUTED }}>
-      Ders yılı bitince 12. sınıfları seçip mezun edin. Hesaplar silinmez: öğrenci aynı okul numarası ve şifresiyle girip yalnız kendi iletişim, üniversite ve meslek bilgisini günceller, eski denemelerini görür. Sınıfı tekrar eden öğrenciyi önce başka sınıfa taşıyın ya da mezun ettikten sonra kartından geri alın.
+      Ders yılı bitince 12. sınıfları seçip mezun edin. Öğrencilerin girişi kapanır. Rehberlik servisi ve müdür, Mezun Takip üzerinden akademik geçmişi inceleyebilir. Sınıfı tekrar eden öğrenciyi önce başka sınıfa taşıyın ya da mezun ettikten sonra kartından geri alın.
     </p>
     {siniflar.length === 0 ? <p className="mt-2 text-[11px]" style={{ color: TEXT_MUTED }}>Kurumda 12. sınıf yok.</p> : <>
       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -727,7 +727,7 @@ function KullaniciKarti({ kullanici: k, schoolId, onMesaj, kurumTuru, kademe, yu
       {digerAcik && (
         <div className="mt-2 flex flex-wrap gap-1.5 rounded-lg p-2" style={{ background: BG0, border: `2px solid ${BORDER_STRONG}` }}>
           <button disabled={pending} onClick={() => startTransition(async () => { const r = await moderatorAktiflikDegistir(k.id, !k.aktif, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : "İşlem tamamlandı."); })} className="sfec-btn flex-1 rounded-lg px-2 py-1.5 text-[10px] font-bold" style={{ color: k.aktif ? BLUSH : MINT, border: `2px solid ${BORDER_STRONG}` }}>{k.aktif ? <UserX className="mr-1 inline" size={11}/> : <UserCheck className="mr-1 inline" size={11}/>} {k.aktif ? "Pasifleştir" : "Aktifleştir"}</button>
-          {k.kategori === "ogrenci" && k.sinif?.startsWith("12-") && <button disabled={pending} onClick={() => { if (!window.confirm(`${k.ad} mezun edilsin mi? Hesabı silinmez; sınıftan çıkar ve Mezunlar listesine geçer.`)) return; startTransition(async () => { const r = await moderatorMezunEt({ studentIds: [k.id] }, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `${k.ad} mezun edildi. Sayfayı yenileyince Mezunlar listesinde görünür.`); }); }} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><GraduationCap className="mr-1 inline" size={11}/>Mezun et</button>}
+          {k.kategori === "ogrenci" && k.sinif?.startsWith("12-") && <button disabled={pending} onClick={() => { if (!window.confirm(`${k.ad} mezun edilsin mi? Girişi kapanır, geçmişi korunur. Sınıftan çıkar ve Mezunlar listesine geçer.`)) return; startTransition(async () => { const r = await moderatorMezunEt({ studentIds: [k.id] }, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : `${k.ad} mezun edildi. Sayfayı yenileyince Mezunlar listesinde görünür.`); }); }} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ color: TEXT, border: `2px solid ${BORDER_STRONG}` }}><GraduationCap className="mr-1 inline" size={11}/>Mezun et</button>}
           {k.kategori === "mezun" && <button disabled={pending} onClick={() => setGeriAlAcik((v) => !v)} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ background: geriAlAcik ? MINT : "transparent", color: geriAlAcik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}><ArrowRightLeft className="mr-1 inline" size={11}/>Öğrenciye geri al</button>}
           <button disabled={pending} onClick={() => { if (!window.confirm(`${k.ad} hesabı kalıcı olarak silinsin mi?`)) return; startTransition(async () => { const r = await moderatorHesapSil(k.id, schoolId); onMesaj(r.error ? `Hata: ${r.error}` : "Hesap silindi."); }); }} className="sfec-btn rounded-lg px-2.5 py-1.5 text-[10px] font-bold" style={{ color: BLUSH, border: `2px solid ${BORDER_STRONG}` }}><Trash2 className="mr-1 inline" size={11}/>Sil</button>
         </div>

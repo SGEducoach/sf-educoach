@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
     const { data: belletmen } = user && profile?.role === "ogretmen"
       ? await admin.from("kurum_disi_belletmenler").select("durum").eq("profile_id", user.id).maybeSingle()
       : { data: null };
-    if (body.role === "admin" && profile?.role !== "admin") {
+    if (!profile || profile.role === "mezun" || (body.role === "admin" && profile.role !== "admin")) {
       await supabase.auth.signOut();
       error = new Error("Invalid login credentials");
     } else if (belletmen && belletmen.durum !== "onaylandi") {

@@ -289,6 +289,8 @@ export async function hesapSil(userId: string): Promise<{ error: string | null }
 export async function hesapAktiflikDegistir(userId: string, aktif: boolean): Promise<{ error: string | null }> {
   const { supabase, user, admin } = await requireAdmin();
 
+  const { data: hedefRol } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (!hedefRol || hedefRol.role === "mezun") return { error: "Önce mezuniyet işlemini geri alın." };
   const { error: banError } = await admin.auth.admin.updateUserById(userId, {
     ban_duration: aktif ? "none" : "87600h",
   });

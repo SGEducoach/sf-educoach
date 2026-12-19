@@ -183,7 +183,7 @@ export default function SignupForm({ kurallarMetni, kurallarVersiyon }: { kurall
 // migration 0080 — handle_new_user() artık bu metadata'yı da okuyor).
 // v2 (13.11.2026): veri sorumlusu okul, SeFu Koç veri işleyen; moderatör
 // erişimi, veli daveti ve mezun hesabı eklendi (docs/KVKK_TASLAK_MEZUN_VELI_DAVET.md).
-const OGRENCI_KVKK_VERSIYON = "v2-2026-11-13";
+const OGRENCI_KVKK_VERSIYON = "v3-2026-12-19";
 const OGRENCI_KVKK_METNI = `Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca kişisel verilerinizin işlenmesi hakkında sizi bilgilendirmek için hazırlanmıştır.
 
 Veri sorumlusu: kayıtlı olduğunuz okul/dershane veri sorumlusudur. SeFu Koç (www.sefukoc.com), okulunuz adına ve onun talimatıyla veriyi işleyen hizmet sağlayıcıdır (veri işleyen).
@@ -200,9 +200,9 @@ Kurum yetkililerinin erişimi: okulunuzun yetkilendirdiği kurum moderatörü, h
 
 Velinizi davet etmeniz: panelinizdeki "Velimi Davet Et" bölümünden velinize tek kullanımlık, 7 gün geçerli bir bağlantı gönderebilirsiniz. Veliniz bu bağlantıyla hesap açtığında hesabınıza bağlanır ve akademik verilerinizi (deneme sonuçları, çalışma kayıtları, ödevler, raporlar) görebilir. Bağlantıyı yalnız kendi velinizle paylaşın; başkasının eline geçtiğini düşünüyorsanız aynı bölümden iptal edin.
 
-Mezun olduğunuzda: 12. sınıfı bitirdiğinizde okulunuz hesabınızı mezun hesabına çevirebilir. Hesabınız silinmez: aynı okul numarası ve şifreyle giriş yapmaya, eski deneme sonuçlarınızı görmeye devam edersiniz. Adınız, okul numaranız, mezuniyet yılınız ve (varsa) e-posta ve telefonunuz okulunuzun mezun kayıtlarına aktarılır.
+Okulunuz mezuniyetinizi onayladığında sisteme girişiniz kapanır. Okulunuzun rehberlik servisi ve müdürü akademik geçmişinizi Mezun Takip bölümünde inceleyebilir. Adınız, okul numaranız, mezuniyet yılınız ve (varsa) e-posta ve telefonunuz okulunuzun mezun kayıtlarına aktarılır.
 
-Saklama süresi: hesabınız aktif olduğu sürece saklanır; hesap kapatma talebinizde makul süre içinde silinir. Mezun hesabı ve mezun kaydı mezuniyetten itibaren 5 yıl saklanır; silinmesini istediğinizde makul süre içinde silinir.
+Saklama süresi: hesabınız aktif olduğu sürece saklanır; hesap kapatma talebinizde makul süre içinde silinir. Akademik geçmiş ve mezun kaydı mezuniyetten itibaren 5 yıl saklanır; silinmesini istediğinizde makul süre içinde silinir.
 
 Haklarınız: KVKK madde 11 kapsamında verilerinizin düzeltilmesini, silinmesini, işlenme amacını öğrenmeyi talep etme gibi haklara sahipsiniz. Talepleriniz için okulunuza ya da sefukoc@gmail.com adresine başvurabilirsiniz.
 
