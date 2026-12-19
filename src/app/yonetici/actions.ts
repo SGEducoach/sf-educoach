@@ -1055,11 +1055,11 @@ export async function platformIstatistikleriGetir(): Promise<{ error: string | n
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "ogretmen"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "veli"),
     admin.from("veli_link_requests").select("id", { count: "exact", head: true }).eq("durum", "bekliyor"),
-    supabase.from("konu_calismalar").select("student_id").gte("created_at", yediGunOnce),
-    supabase.from("soru_cozumleri").select("student_id").gte("created_at", yediGunOnce),
-    supabase.from("denemeler").select("student_id").gte("created_at", yediGunOnce),
-    supabase.from("haftalik_verimlilikler").select("student_id").gte("created_at", yediGunOnce),
-    admin.from("profiles").select("id", { count: "exact", head: true }).gte("son_gorulme", besDakikaOnce),
+    supabase.from("konu_calismalar").select("student_id, students!inner(class_id, profiles!students_id_fkey!inner(role))").not("students.class_id","is",null).eq("students.profiles.role","ogrenci").gte("created_at", yediGunOnce),
+    supabase.from("soru_cozumleri").select("student_id, students!inner(class_id, profiles!students_id_fkey!inner(role))").not("students.class_id","is",null).eq("students.profiles.role","ogrenci").gte("created_at", yediGunOnce),
+    supabase.from("denemeler").select("student_id, students!inner(class_id, profiles!students_id_fkey!inner(role))").not("students.class_id","is",null).eq("students.profiles.role","ogrenci").gte("created_at", yediGunOnce),
+    supabase.from("haftalik_verimlilikler").select("student_id, students!inner(class_id, profiles!students_id_fkey!inner(role))").not("students.class_id","is",null).eq("students.profiles.role","ogrenci").gte("created_at", yediGunOnce),
+    admin.from("profiles").select("id", { count: "exact", head: true }).neq("role", "mezun").gte("son_gorulme", besDakikaOnce),
   ]);
 
   const aktifSet = new Set<string>();
@@ -1520,7 +1520,7 @@ export async function adminDuyuruGonder(
 
   const izin = await duyuruGonderimIzniKontrol(admin, user.id);
   if (izin.error) return { error: izin.error, ...bosSonuc };
-  let ogrenciQuery = admin.from("students").select("id");
+  let ogrenciQuery = admin.from("students").select("id").not("class_id", "is", null);
   if (kurumId) ogrenciQuery = ogrenciQuery.eq("school_id", kurumId);
   const { data: ogrenciler } = await ogrenciQuery;
   const ogrenciIdleri = (ogrenciler ?? []).map((o) => o.id);

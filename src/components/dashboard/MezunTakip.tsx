@@ -139,12 +139,13 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
   const kutu = { background: BG1, border: `2px solid ${BORDER}` };
   const girdi = { background: BG0, color: TEXT, border: `1px solid ${BORDER_STRONG}` };
   const dugme = (ana = false) => (ana ? { background: MINT, color: MINT_ON } : { background: BG1_ALT, color: TEXT, border: `2px solid ${BORDER_STRONG}` });
-  const hepsiSecili = gorunen.length > 0 && gorunen.every((m) => secili.has(m.id));
+  const secilebilir = gorunen.filter(m => !m.ornek);
+  const hepsiSecili = secilebilir.length > 0 && secilebilir.every((m) => secili.has(m.id));
   const onizlemeSayisi = (d: MezunPdfOnizlemesi["durum"]) => onizleme?.satirlar.filter((s) => s.durum === d).length ?? 0;
 
   return (
     <div className="flex flex-col gap-4">
-      {arsiv && <AkademikGecmis key={arsiv.id} id={arsiv.id} ad={arsiv.ad + " " + arsiv.soyad} kapat={() => arsivSec(null)}/> }
+      {arsiv && <AkademikGecmis key={arsiv.id} id={arsiv.id} ad={arsiv.ad + " " + arsiv.soyad + (arsiv.ornek ? " · Yapay veri" : "")} kapat={() => arsivSec(null)}/> }
       <div className="rounded-3xl p-5 flex flex-col gap-3" style={kutu}>
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-2xl" style={{ background: MINT_BG }}>
@@ -153,7 +154,7 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
           <div>
             <h1 className="text-base font-bold" style={{ color: TEXT, fontFamily: "var(--font-baloo)" }}>Mezun Takip</h1>
             <p className="text-xs" style={{ color: TEXT_MUTED }}>
-              {mezunlar.length} mezun · {mezunlar.filter((m) => m.telefon).length} kişinin telefonu kayıtlı. 12. sınıftakiler ders yılı bitince (1 Temmuz) kendiliğinden eklenir; eski mezunları PDF ile toplu ekleyebilirsiniz.
+              {mezunlar.filter(m => !m.ornek).length} mezun {mezunlar.some(m => m.ornek) && <>· {mezunlar.filter(m => m.ornek).length} test kaydı </>}· {mezunlar.filter((m) => m.telefon).length} kişinin telefonu kayıtlı. 12. sınıftakiler ders yılı bitince (1 Temmuz) kendiliğinden eklenir; eski mezunları PDF ile toplu ekleyebilirsiniz.
             </p>
           </div>
         </div>
@@ -208,8 +209,8 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
               <thead>
                 <tr style={{ background: BG1_ALT, color: TEXT }}>
                   <th className="px-3 py-2 text-left">
-                    <input type="checkbox" checked={hepsiSecili} aria-label="Görünenlerin hepsini seç"
-                      onChange={() => setSecili((s) => { const y = new Set(s); for (const m of gorunen) { if (hepsiSecili) y.delete(m.id); else y.add(m.id); } return y; })} />
+                    <input type="checkbox" disabled={!secilebilir.length} checked={hepsiSecili} aria-label="Görünenlerin hepsini seç"
+                      onChange={() => setSecili((s) => { const y = new Set(s); for (const m of secilebilir) { if (hepsiSecili) y.delete(m.id); else y.add(m.id); } return y; })} />
                   </th>
                   {["Ad Soyad", "Mezuniyet", "İl / İlçe", "Telefon", "E-posta", "Üniversite", "Meslek", ""].map((b, i) => (
                     <th key={i} className="px-2 py-2 text-left font-bold">{b}</th>
@@ -220,13 +221,13 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
                 {gorunen.map((m) => (
                   <tr key={m.id} style={{ borderTop: `1px solid ${BORDER}`, color: TEXT }}>
                     <td className="px-3 py-1.5">
-                      <input type="checkbox" checked={secili.has(m.id)} aria-label={`${m.ad} ${m.soyad} seç`}
+                      <input type="checkbox" disabled={m.ornek} checked={secili.has(m.id)} aria-label={`${m.ad} ${m.soyad} seç`}
                         onChange={() => setSecili((s) => { const y = new Set(s); if (y.has(m.id)) y.delete(m.id); else y.add(m.id); return y; })} />
                     </td>
                     <td className="px-2 py-1.5 font-semibold whitespace-nowrap">
                       {m.ad} {m.soyad}
                       <span className="ml-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold" style={{ background: m.kaynak === "otomatik" ? SKY_BG : BG1_ALT, color: TEXT_MUTED }}>
-                        {MEZUN_KAYNAK_ETIKETI[m.kaynak]}{m.okulNo ? ` · ${m.okulNo}` : ""}
+                        {m.ornek ? "Test verisi" : MEZUN_KAYNAK_ETIKETI[m.kaynak]}{m.okulNo ? ` · ${m.okulNo}` : ""}
                       </span>
                       <button type="button" className="block mt-1 rounded-lg px-2 py-1.5 text-xs font-bold" style={{ background: MINT_BG, color: TEXT }}
                         aria-label={m.ad + " " + m.soyad + " Akademik Geçmiş"} onClick={() => arsivSec(m)}>Akademik Geçmiş</button>
@@ -238,8 +239,10 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
                     <td className="px-2 py-1.5">{m.universite}</td>
                     <td className="px-2 py-1.5">{m.meslek}</td>
                     <td className="px-2 py-1.5 whitespace-nowrap">
+                      {!m.ornek && <>
                       <button type="button" onClick={() => formuAc(m)} aria-label={`${m.ad} ${m.soyad} düzenle`} className="mr-2" style={{ color: TEXT_MUTED }}><Pencil size={13} /></button>
                       <button type="button" onClick={() => sil(m)} disabled={pending} aria-label={`${m.ad} ${m.soyad} sil`} style={{ color: BLUSH }}><Trash2 size={13} /></button>
+                      </>}
                     </td>
                   </tr>
                 ))}

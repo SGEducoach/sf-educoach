@@ -1229,8 +1229,8 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
           .select("id, profiles!students_id_fkey(ad), classes!inner(id, seviye, sube)")
           .eq("school_id", teacher.school_id).in("classes.seviye", rehberSeviyeleri)
       : await supabase.from("students")
-          .select("id, profiles!students_id_fkey(ad), classes(id, seviye, sube)")
-          .eq("school_id", teacher.school_id);
+          .select("id, profiles!students_id_fkey!inner(ad), classes(id, seviye, sube)")
+          .eq("school_id", teacher.school_id).not("class_id", "is", null).eq("profiles.role", "ogrenci");
     type RehberOgrenciRow = { id: string; profiles: { ad: string } | null; classes: { id: string; seviye: string; sube: string } | null };
     const ogrenciListesi = ((ogrenciler as unknown as RehberOgrenciRow[]) ?? [])
       .map((o) => ({
@@ -1306,8 +1306,8 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
           .select("id, profiles!students_id_fkey(ad), classes!inner(seviye, sube)")
           .eq("school_id", teacher.school_id).in("classes.seviye", rehberSeviyeleri)
       : await admin.from("students")
-          .select("id, profiles!students_id_fkey(ad), classes(seviye, sube)")
-          .eq("school_id", teacher.school_id);
+          .select("id, profiles!students_id_fkey!inner(ad), classes(seviye, sube)")
+          .eq("school_id", teacher.school_id).not("class_id", "is", null).eq("profiles.role", "ogrenci");
     type DuyuruOgrenciRow = { id: string; profiles: { ad: string } | null; classes: { seviye: string; sube: string } | null };
     const ogrenciListesi = ((ogrenciler as unknown as DuyuruOgrenciRow[]) ?? [])
       .map((o) => ({

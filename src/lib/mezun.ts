@@ -37,6 +37,7 @@ export interface MezunKaydi extends MezunBilgisi {
   okulNo: string | null;
   kaynak: MezunKaynagi;
   hesabiVar: boolean;
+  ornek?: boolean;
   guncelleme: string;
 }
 

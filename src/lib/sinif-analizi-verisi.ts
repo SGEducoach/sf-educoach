@@ -75,7 +75,8 @@ export async function sinifAnaliziGetir(
 
   let ogrenciSorgusu = admin
     .from("students")
-    .select("id, okul_no, class_id, profiles!students_id_fkey(ad), classes(id, seviye, sube)")
+    .select("id, okul_no, class_id, profiles!students_id_fkey!inner(ad), classes(id, seviye, sube)")
+      .not("class_id", "is", null).eq("profiles.role", "ogrenci")
     .eq("school_id", params.schoolId);
   if (params.sinifIdleri !== null) ogrenciSorgusu = ogrenciSorgusu.in("class_id", params.sinifIdleri);
   const { data: ogrencilerHam } = await ogrenciSorgusu;

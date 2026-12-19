@@ -94,7 +94,8 @@ export async function rehberOgrenciTakibiVerisiGetir(
   const admin = createAdminClient();
   const { data } = await admin
     .from("students")
-    .select("id, okul_no, ayt_alan, classes(seviye, sube), profiles!students_id_fkey(ad)")
+    .select("id, okul_no, ayt_alan, classes(seviye, sube), profiles!students_id_fkey!inner(ad)")
+      .not("class_id", "is", null).eq("profiles.role", "ogrenci")
     .eq("school_id", schoolId);
 
   type Satir = {

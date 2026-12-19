@@ -23,10 +23,14 @@ const gizli = { error: "Mezun kaydı bulunamadı veya erişim yetkiniz yok." } a
 
 export async function akademikArsiv(admin: Admin, erisim: MezunErisimi, id: string): Promise<{ error: string } | { error: null; veri: Gecmis }> {
   if (typeof id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return gizli;
-  const { schoolId, userId } = erisim;
-  const { data: m, error } = await admin.from("mezunlar").select("student_id, liste_ogrenci_id")
+  const { schoolId } = erisim;
+  const { data: m, error } = await admin.from("mezunlar").select("student_id, liste_ogrenci_id, ornek_akademik_gecmis")
     .eq("school_id", schoolId).eq("id", id).maybeSingle();
   if (error || !m) return gizli;
+  if (m.ornek_akademik_gecmis && !m.student_id && !m.liste_ogrenci_id) {
+    await goruntulemeKaydet(admin, erisim, id);
+    return { error: null, veri: m.ornek_akademik_gecmis as Gecmis };
+  }
   const sid: string | null = m.student_id;
   if (!sid && !m.liste_ogrenci_id) return { error: "Bu mezun bir öğrenci kaydına bağlı değil. Yalnızca ad veya okul numarasıyla geçmiş eşleştirilemez." };
   let hedef: Gecmis["hedef"] = null;
@@ -63,9 +67,14 @@ export async function akademikArsiv(admin: Admin, erisim: MezunErisimi, id: stri
   const gorevler = atamalar.map(g => ({ ...g.gorevler, durum: g.durum, tarih: g.ogrenci_tarih ?? g.gorevler.tarih ?? trGun.format(new Date(g.created_at)) }));
   const hakimiyet = beyanlar.map(({guncellenme_tarihi,...h}) => ({ ...h,tarih: trGun.format(new Date(guncellenme_tarihi)) }));
   const verim = haftalar.map(v => ({ tarih: trGun.format(new Date(v.created_at)), duzey: v.duzey }));
+  await goruntulemeKaydet(admin, erisim, id);
+  return { error: null, veri: { hedef, denemeler, yazililar, sorular, konular, gorevler, hakimiyet, verim } };
+}
+
+async function goruntulemeKaydet(admin: Admin, erisim: MezunErisimi, id: string) {
+  const { userId, schoolId } = erisim;
   const { error: logHatasi } = await admin.from("admin_audit_log").insert({
     actor_id: userId, eylem: "mezun_akademik_gecmis", detay: { school_id: schoolId, mezun_id: id },
   });
   if (logHatasi) throw new Error("Görüntüleme kaydedilemedi.");
-  return { error: null, veri: { hedef, denemeler, yazililar, sorular, konular, gorevler, hakimiyet, verim } };
 }

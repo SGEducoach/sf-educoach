@@ -54,7 +54,7 @@ export async function mezunKaydet(girdi: { id: string | null; bilgi: MezunHamBil
   const satir = { ...bilgiSatiri(bilgi), guncelleyen_id: b.erisim.userId, updated_at: new Date().toISOString() };
   if (girdi.id !== null) {
     if (typeof girdi.id !== "string" || !UUID.test(girdi.id)) return { error: "Geçersiz kayıt.", uyarilar };
-    const { data, error } = await b.admin.from("mezunlar").update(satir).eq("id", girdi.id).eq("school_id", b.erisim.schoolId).select("id");
+    const { data, error } = await b.admin.from("mezunlar").update(satir).is("ornek_akademik_gecmis", null).eq("id", girdi.id).eq("school_id", b.erisim.schoolId).select("id");
     if (error) return { error: error.message, uyarilar };
     if (!data || data.length === 0) return { error: "Kayıt bulunamadı.", uyarilar };
   } else {
@@ -68,7 +68,7 @@ export async function mezunSil(id: string): Promise<{ error: string | null; mezu
   const b = await baglam();
   if (b.error !== null) return { error: b.error };
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Geçersiz kayıt." };
-  const { error } = await b.admin.from("mezunlar").delete().eq("id", id).eq("school_id", b.erisim.schoolId);
+  const { error } = await b.admin.from("mezunlar").delete().is("ornek_akademik_gecmis", null).eq("id", id).eq("school_id", b.erisim.schoolId);
   if (error) return { error: error.message };
   return { error: null, mezunlar: await yenile(b) };
 }
@@ -138,7 +138,7 @@ export async function mezunPdfAktar(ham: MezunHamBilgisi[]): Promise<{ error: st
       universite: g.universite, meslek: g.meslek, mezuniyet_yili: g.mezuniyetYili,
     }).filter(([, v]) => v !== undefined));
     const { error } = await b.admin.from("mezunlar").update({ ...alanlar, guncelleyen_id: b.erisim.userId, updated_at: simdi })
-      .eq("id", s.mezunId!).eq("school_id", b.erisim.schoolId);
+      .is("ornek_akademik_gecmis", null).eq("id", s.mezunId!).eq("school_id", b.erisim.schoolId);
     if (!error) guncellenen++;
   }
   await b.admin.from("admin_audit_log").insert({
@@ -166,7 +166,7 @@ export async function mezunSmsGonder(girdi: { mezunIdleri: string[]; icerik: str
   // aktarım) mezunun bilgilendirilmesi okulun sorumluluğunda.
   let onaysizAtlanan = 0;
   for (let i = 0; i < idler.length; i += 500) {
-    const { data } = await b.admin.from("mezunlar").select("ad, soyad, mezuniyet_yili, telefon, student_id, iletisim_onayi").eq("school_id", b.erisim.schoolId).in("id", idler.slice(i, i + 500));
+    const { data } = await b.admin.from("mezunlar").select("ad, soyad, mezuniyet_yili, telefon, student_id, iletisim_onayi").is("ornek_akademik_gecmis", null).eq("school_id", b.erisim.schoolId).in("id", idler.slice(i, i + 500));
     const satirlar = (data ?? []) as { ad: string; soyad: string; mezuniyet_yili: number; telefon: string | null; student_id: string | null; iletisim_onayi: boolean | null }[];
     const izinli = satirlar.filter((m) => m.student_id === null || m.iletisim_onayi === true);
     onaysizAtlanan += satirlar.length - izinli.length;
