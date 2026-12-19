@@ -110,7 +110,11 @@ export default async function YoneticiPage({
 
   // ozel 0166 ile geldi; sütun yoksa onsuz okunur.
   const okulSorgusu = (sutunlar: string) => supabase.from("schools").select(sutunlar).is("grup_kapasitesi", null).order("ad");
-  const okulIlk = await okulSorgusu("id, ad, okul_kodu, tur, aktif, manuel_aktif, kullanim_bitis_tarihi, deneme_bitis_tarihi, modul_yetkileri, paket_adi, logo_url, kademe, yurtlu, ozel");
+  const [oturum, okulIlk] = await Promise.all([
+    aktifBolum === "kullanici-yonetimi" ? supabase.auth.getClaims() : null,
+    okulSorgusu("id, ad, okul_kodu, tur, aktif, manuel_aktif, kullanim_bitis_tarihi, deneme_bitis_tarihi, modul_yetkileri, paket_adi, logo_url, kademe, yurtlu, ozel"),
+  ]);
+  const oturumId = user.id + ":" + (oturum?.data?.claims.session_id ?? crypto.randomUUID());
   const okullar = okulIlk.error ? (await okulSorgusu("id, ad, okul_kodu, tur, aktif, kademe, yurtlu")).data : okulIlk.data;
   const okulListesi = (okullar ?? []) as unknown as { id: string; ad: string; okul_kodu: string; tur: "okul" | "dershane"; aktif: boolean; manuel_aktif?: boolean; kullanim_bitis_tarihi?: string | null; deneme_bitis_tarihi?: string | null; modul_yetkileri?: KurumModulYetkileri; paket_adi?: string | null; logo_url?: string | null; kademe?: KurumKademesi; yurtlu?: boolean; ozel?: boolean }[];
   const { data: kurumPaketleri } = aktifBolum === "okullar"
@@ -190,7 +194,7 @@ export default async function YoneticiPage({
               <h1 className="text-xl font-bold" style={{ color: TEXT, fontFamily: "var(--font-baloo)" }}>Kullanıcı Yönetimi</h1>
               <p className="text-sm" style={{ color: TEXT_MUTED }}>Kullanıcıları ara, ekle, çıkar ve hesaplarını yönet.</p>
             </div>
-            <KullaniciArama />
+            <KullaniciArama key={oturumId} oturum={oturumId} />
             <AdminPanel
               mod="kullanici"
               okullar={okulListesi}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo, useTransition } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useTransition } from "react";
+import { bellekBagla, bellekOku, guncelMi, listeDegisti, listeTemizle, SURE, type Liste } from "@/lib/yonetici-liste-bellegi";
 import { dizinle, sayfala, type Filtre, type Ozet } from "@/lib/yonetici-arama";
 import Link from "next/link";
 import { Search, Users, KeyRound, EyeOff, Eye, Copy, Check, ArrowRightLeft, Trash2, Settings, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MailWarning } from "lucide-react";
@@ -25,41 +26,18 @@ const ROL_ETIKET: Record<UserRole, string> = {
   ogrenci: "Öğrenci", ogretmen: "Öğretmen", veli: "Veli", mudur: "Müdür", admin: "Admin", mezun: "Mezun",
 };
 
-// Kullanıcı bulgusu (26.08.2026, İKİNCİ kez bildirildi — "hâlâ çalışmıyor"):
-// "Kullanıcılara dön" sonrası kurum seçim ekranına düşülüyordu.
-// router.back() (bkz. GeriDonButonu) tek başına yeterli olmadı — Next.js'in
-// router cache'i bu client bileşenin state'ini garanti korumuyor. Kalıcı,
-// navigasyon yolundan BAĞIMSIZ çözüm: filtreleri sessionStorage'a yazıp
-// mount'ta geri okumak — böylece "Kullanıcılara dön" linki, tarayıcı geri
-// tuşu veya sekme yenilemesi FARK ETMEKSİZİN son bakılan liste geri gelir.
-const OTURUM_ANAHTARI = "sfec_yonetici_kullanici_arama";
-
 const SAYFA_BOYUTLARI = [20, 50, 100] as const;
 const VARSAYILAN_SAYFA_BOYUTU = 20;
-
-interface KayitliDurum { schoolId: string | null; rol: UserRole | "hepsi" | null; sinifId: string; sorgu: string; sayfaBoyutu?: number }
-
-function durumOku(): KayitliDurum | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const ham = sessionStorage.getItem(OTURUM_ANAHTARI);
-    return ham ? (JSON.parse(ham) as KayitliDurum) : null;
-  } catch {
-    return null;
-  }
-}
-
-function durumYaz(durum: KayitliDurum) {
-  try { sessionStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(durum)); } catch { /* yoksay */ }
-}
 
 // 2026-08-26 kullanıcı isteği: "admin sayfasında filtreleri kurumdan
 // başlat" — artık ilk ve zorunlu adım kurum (okul/dershane) seçimi.
 // Ondan sonra rol (mevcut büyük kart davranışı), öğrenci seçilirse de
 // sınıf filtresi geliyor.
-export function KullaniciArama() {
-  const [kayitli] = useState(durumOku);
-  const [okullar, setOkullar] = useState<YonetimOkulu[]>([]);
+export function KullaniciArama({ oturum }: { oturum: string }) {
+  const [bellek] = useState(() => bellekOku(oturum));
+  const [kayitli] = useState(() => bellek.gorunum);
+  const [donus] = useState(() => bellek.donus);
+  const [okullar, setOkullar] = useState<YonetimOkulu[]>(() => bellek.okullar);
   const [schoolId, setSchoolId] = useState<string | null>(kayitli?.schoolId ?? null);
   const [sinifId, setSinifId] = useState(kayitli?.sinifId ?? "");
   const [sorgu, setSorgu] = useState(kayitli?.sorgu ?? "");
@@ -69,27 +47,73 @@ export function KullaniciArama() {
   // GELMEMESİNİ istedi: ilk girişte kategoriler büyük kartlar halinde
   // listelensin, seçim yapılınca mevcut küçük sekme haline dönsün.
   const [rol, setRol] = useState<UserRole | "hepsi" | null>(kayitli?.rol ?? null);
-  const [veri, setVeri] = useState<Awaited<ReturnType<typeof kurumDizini>> | null>(null);
+  const [veri, setVeri] = useState<Liste | null>(() =>
+    bellek.liste?.kurum === kayitli?.schoolId ? bellek.liste?.veri ?? null : null);
   const [surum, setSurum] = useState(0);
-  const [sonIstek, setSonIstek] = useState("");
-  const yenile = () => setSurum(s => s + 1);
+  const [sonIstek, setSonIstek] = useState(() => bellek.liste
+    ? JSON.stringify([bellek.liste.kurum, bellek.liste.parametre]) : "");
+  const yenile = listeDegisti;
   const [hata, setHata] = useState<string | null>(null);
   const [sayfaBoyutu, setSayfaBoyutu] = useState<number>(kayitli?.sayfaBoyutu ?? VARSAYILAN_SAYFA_BOYUTU);
-  const [sayfa, setSayfa] = useState(1);
-  // Öğretmen branşı süzgeci (kullanıcı isteği 04.11.2026); sonuçların içinde süzülür.
-  const [brans, setBrans] = useState("");
+  const [sayfa, setSayfa] = useState(kayitli?.sayfa ?? 1);
+  const [brans, setBrans] = useState(kayitli?.brans ?? "");
+  const [kapali, setKapali] = useState(false);
+
+  useLayoutEffect(() => bellekBagla(bellek, () => {
+    if (bellekOku(oturum) !== bellek) {
+      setKapali(true);
+      setVeri(null);
+      setOkullar([]);
+    } else setSurum(s => s + 1);
+  }), [bellek, oturum]);
+
+  useLayoutEffect(() => {
+    if (kapali) return;
+    bellek.gorunum = { schoolId, rol, sinifId, sorgu, sayfaBoyutu, sayfa, brans };
+  }, [bellek, kapali, schoolId, rol, sinifId, sorgu, sayfaBoyutu, sayfa, brans]);
+
+  useLayoutEffect(() => {
+    const konum = bellek.donus;
+    if (!konum) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: konum.y, behavior: "instant" });
+      bellek.donus = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [bellek]);
 
   useEffect(() => {
-      yonetimOkullariGetir().then((r) => {
-        if (r.error) return setHata(`Kurumlar yüklenemedi: ${r.error}`);
+    if (kapali) return;
+    let gecerli = true;
+    let zaman: number;
+    async function yukle() {
+      const kalan = bellek.okulZamani + SURE - Date.now();
+      if (kalan > 0) {
+        zaman = window.setTimeout(yukle, kalan);
+        return;
+      }
+      try {
+        const r = await yonetimOkullariGetir();
+        if (!gecerli || bellekOku(oturum) !== bellek) return;
+        if (r.error) throw new Error();
+        bellek.okullar = r.okullar;
+        bellek.okulZamani = Date.now();
         setOkullar(r.okullar);
-      }).catch(() => setHata("Kurumlar yüklenemedi. Lütfen tekrar deneyin."));
-  }, []);
-
-
-  useEffect(() => {
-    durumYaz({ schoolId, rol, sinifId, sorgu, sayfaBoyutu });
-  }, [schoolId, rol, sinifId, sorgu, sayfaBoyutu]);
+        if (schoolId && !r.okullar.some(o => o.id === schoolId)) {
+          listeTemizle(bellek);
+          setVeri(null);
+          setSchoolId(null);
+          setRol(null);
+          setSinifId(""); setSorgu(""); setBrans(""); setSayfa(1);
+        }
+      } catch {
+        if (gecerli) setHata("Kurumlar yüklenemedi. Lütfen tekrar deneyin.");
+      }
+      if (gecerli) zaman = window.setTimeout(yukle, SURE);
+    }
+    void yukle();
+    return () => { gecerli = false; window.clearTimeout(zaman); };
+  }, [bellek, oturum, kapali, schoolId, surum]);
 
   const seciliOkul = okullar.find((o) => o.id === schoolId) ?? null;
 
@@ -105,24 +129,40 @@ export function KullaniciArama() {
   const uzak = veri?.tur === "buyuk" || veri?.tur === "sayfa";
   const parametre = uzak ? JSON.stringify(filtre) : "";
   const kurum = rol && seciliOkul ? seciliOkul.id : null;
-  const istek = JSON.stringify([kurum, surum, parametre]);
+  const istek = JSON.stringify([kurum, parametre]);
   useEffect(() => {
-    if (!kurum) return;
+    if (!kurum || kapali) return;
+    const okul = kurum;
+    const baslangic = bellek.surum;
     let gecerli = true;
-    const zaman = window.setTimeout(async () => {
+    let zaman: number;
+    const aktif = () => gecerli && baslangic === bellek.surum && bellekOku(oturum) === bellek;
+    async function yukle() {
+      if (!aktif()) return;
+      if (guncelMi(bellek, okul, parametre, Date.now())) {
+        zaman = window.setTimeout(yukle, Math.max(1, bellek.liste!.zaman + SURE - Date.now()));
+        return;
+      }
       try {
-        const yanit = await kurumDizini(kurum, parametre ? JSON.parse(parametre) : undefined);
-        if (!gecerli) return;
+        const yanit = await kurumDizini(okul, parametre ? JSON.parse(parametre) : undefined);
+        if (!aktif()) return;
+        if (yanit.tur !== "buyuk") {
+          bellek.liste = { kurum: okul, parametre, veri: yanit, zaman: Date.now() };
+        }
         setVeri(yanit);
         setHata(null);
       } catch {
-        if (gecerli) setHata("Kullanıcı listesi yüklenemedi.");
+        if (aktif()) setHata("Kullanıcı listesi yüklenemedi.");
       } finally {
-        if (gecerli) setSonIstek(istek);
+        if (aktif()) {
+          setSonIstek(istek);
+          zaman = window.setTimeout(yukle, SURE);
+        }
       }
-    }, parametre ? 300 : 0);
+    }
+    zaman = window.setTimeout(yukle, parametre ? 300 : 0);
     return () => { gecerli = false; window.clearTimeout(zaman); };
-  }, [kurum, parametre, istek]);
+  }, [bellek, oturum, kapali, kurum, parametre, istek, surum]);
 
   const dizin = useMemo(() => dizinle(veri?.tur === "yerel" ? veri.liste : []), [veri]);
   const bransSecenekleri = veri && veri.tur !== "buyuk" ? veri.branslar : [];
@@ -131,6 +171,7 @@ export function KullaniciArama() {
   const bekliyor = sonIstek !== istek || veri?.tur === "buyuk";
 
   function kurumDegistir() {
+    listeTemizle(bellek);
     setSchoolId(null);
     setRol(null);
     setSinifId("");
@@ -142,6 +183,7 @@ export function KullaniciArama() {
     setSayfa(1);
   }
 
+  if (kapali) return null;
   return (
     <div className="sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
       <div className="flex items-center gap-2 mb-4">
@@ -272,7 +314,9 @@ export function KullaniciArama() {
                   </div>
 
                   <div className="sfec-liste">
-                    {sayfadakiler.map(k => <KullaniciSatiri key={k.id + k.role} ozet={k} okul={seciliOkul} yenile={yenile} />)}
+                    {sayfadakiler.map(k => <KullaniciSatiri key={JSON.stringify([k.id, k.role, k.aktif, k.email])}
+                      ozet={k} okul={seciliOkul} yenile={yenile} baslangictaAcik={donus?.id === k.id}
+                      profileGit={() => { bellek.donus = { id: k.id, y: window.scrollY }; }} />)}
                   </div>
 
                   {sayfaSayisi > 1 && (
@@ -312,7 +356,9 @@ function YonetimDetayPaneli({ id, schoolId, yenile }: { id: string; schoolId: st
   return <KullaniciDetayYonetimi kullanici={detay} onSaved={yenile} />;
 }
 
-function KullaniciSatiri({ ozet, okul, yenile }: { ozet: Ozet; okul: YonetimOkulu; yenile: () => void }) {
+function KullaniciSatiri({ ozet, okul, yenile, baslangictaAcik, profileGit }: {
+  ozet: Ozet; okul: YonetimOkulu; yenile: () => void; baslangictaAcik: boolean; profileGit: () => void;
+}) {
   const sinifId = ozet.role === "ogrenci" || ozet.role === "mezun" ? ozet.siniflar[0] ?? null : null;
   const kullanici = { ...ozet, sinifId, sinifAdi: okul.siniflar.find(s => s.id === sinifId)?.ad,
     okulId: okul.id, okulAdi: okul.ad, kurumTuru: okul.kurumTuru };
@@ -332,7 +378,7 @@ function KullaniciSatiri({ ozet, okul, yenile }: { ozet: Ozet; okul: YonetimOkul
   const [epostaKayitli, setEpostaKayitli] = useState(teslimEdilebilirEpostaMi(kullanici.email));
   const [eposta, setEposta] = useState(teslimEdilebilirEpostaMi(kullanici.email) ? kullanici.email ?? "" : "");
   const [epostaPending, startEpostaTransition] = useTransition();
-  const [satirAcik, setSatirAcik] = useState(false);
+  const [satirAcik, setSatirAcik] = useState(baslangictaAcik);
   const sadeSatirMi = true;
 
   function epostaKaydet() {
@@ -412,7 +458,7 @@ function KullaniciSatiri({ ozet, okul, yenile }: { ozet: Ozet; okul: YonetimOkul
               {kullanici.okulNo && `#${kullanici.okulNo}`}{satirAcik ? <ChevronUp size={15} color={MINT} /> : <ChevronDown size={15} />}
             </span>
           </button>
-        ) : <Link href={`/yonetici/kullanici/${kullanici.id}`} className="min-w-0 flex-1 cursor-pointer group" title={`${kullanici.ad} kullanıcısının sayfasını görüntüle`}>
+        ) : <Link onNavigate={profileGit} href={`/yonetici/kullanici/${kullanici.id}`} className="min-w-0 flex-1 cursor-pointer group" title={`${kullanici.ad} kullanıcısının sayfasını görüntüle`}>
           <div style={{ color: TEXT }} className="text-sm font-semibold underline-offset-2 group-hover:underline transition-colors">
             {kullanici.ad} <span style={{ color: LILAC_TEXT }} className="text-[10px] font-bold ml-1">{ROL_ETIKET[kullanici.role]}</span>
             {!aktif && <span style={{ color: BLUSH }} className="text-[10px] font-bold ml-1">Pasif</span>}
@@ -422,7 +468,7 @@ function KullaniciSatiri({ ozet, okul, yenile }: { ozet: Ozet; okul: YonetimOkul
           </div>
         </Link>}
         {(!sadeSatirMi || satirAcik) && <div className="flex items-center gap-1.5 flex-wrap">
-          {sadeSatirMi && <Link href={`/yonetici/kullanici/${kullanici.id}`} className="sfec-btn rounded-full px-2.5 py-1.5 text-[11px] font-bold"
+          {sadeSatirMi && <Link onNavigate={profileGit} href={`/yonetici/kullanici/${kullanici.id}`} className="sfec-btn rounded-full px-2.5 py-1.5 text-[11px] font-bold"
             style={{ background: MINT_BG, color: TEXT }}>Kullanıcı bilgileri</Link>}
           <button type="button" onClick={sifreSifirlaTikla} disabled={sifrePending || !epostaKayitli} title={epostaKayitli ? "Rastgele yeni şifre oluştur" : "Önce e-posta kaydedin"}
             className="sfec-btn flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-full disabled:opacity-60"

@@ -1,4 +1,5 @@
 "use client";
+import { listeDegisti } from "@/lib/yonetici-liste-bellegi";
 
 import { useState } from "react";
 import { UserRoundCog } from "lucide-react";
@@ -18,7 +19,7 @@ export function ProfiliYonetToggle({ kullanici }: { kullanici: KullaniciSonuc })
         style={{ background: acik ? MINT : "rgba(255,255,255,0.06)", color: acik ? MINT_ON : TEXT, border: `2px solid ${BORDER_STRONG}` }}>
         <UserRoundCog size={14} /> Profili Yönet
       </button>
-      {acik && <div className="w-full"><KullaniciDetayYonetimi kullanici={kullanici} /></div>}
+      {acik && <div className="w-full"><KullaniciDetayYonetimi kullanici={kullanici} onSaved={listeDegisti} /></div>}
     </div>
   );
 }

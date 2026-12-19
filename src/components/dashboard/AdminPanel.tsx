@@ -1,4 +1,5 @@
 "use client";
+import { listeDegisti } from "@/lib/yonetici-liste-bellegi";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -567,6 +568,7 @@ function OgretmenSatir({ ogretmen, siniflar }: { ogretmen: OgretmenSatiri; sinif
     startTransition(async () => {
       const res = await sinifOgretmeniAta(ogretmen.id, classId || null);
       if (res.error) setHata(res.error);
+      else listeDegisti();
     });
   }
 
@@ -653,6 +655,7 @@ function OgretmenEkleFormu({ schoolId, okullar }: { schoolId: string; okullar: O
     startTransition(async () => {
       const res = await ogretmenEkleManuel({ ad, email, telefon, schoolId: mudur ? hedefOkulId : schoolId, brans, mudur });
       if (res.error) return setHata(res.error);
+      listeDegisti();
       setSonuc({ email: email.trim().toLowerCase(), sifre: res.sifre! });
       setAd(""); setEmail(""); setTelefon("");
     });
@@ -732,6 +735,7 @@ function OgrenciEkleFormu({ schoolId, siniflar }: { schoolId: string; siniflar: 
       try {
         const res = await ogrenciEkleManuel({ ad, email, okulNo, telefon, schoolId, classId, aytAlan: alanSorulurMu(seciliKademe) ? aytAlan : null, hedefBolum });
         if (res.error || !res.sifre) return setHata(res.error ?? "Öğrenci hesabı oluşturulamadı.");
+        listeDegisti();
         setSonuc({ email: email.trim().toLowerCase(), sifre: res.sifre });
         setAd(""); setEmail(""); setOkulNo(""); setTelefon(""); setHedefBolum("");
       } catch {
@@ -861,6 +865,7 @@ function OgrenciTopluEkleFormu({ schoolId, siniflar }: { schoolId: string; sinif
     startTransition(async () => {
       const res = await ogrencileriTopluEkle({ schoolId, classId, aytAlan: alanSorulurMu(seciliKademe) ? aytAlan : null, satirlar: gecerliSatirlar, otomatikNumara });
       if (res.error) return setHata(res.error);
+      listeDegisti();
       setSonuclar(res.sonuclar);
       setMetin("");
     });

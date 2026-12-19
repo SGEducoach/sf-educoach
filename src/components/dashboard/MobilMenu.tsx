@@ -201,7 +201,7 @@ export function MobilMenu({ ad, role, kurumTuru, brans, grupMu = false, kademe, 
               </div>
             )}
 
-            <form action={signOut} className="mt-1 pt-2" style={{ borderTop: `2px solid ${BORDER}` }}>
+            <form data-sefu-cikis="" action={signOut} className="mt-1 pt-2" style={{ borderTop: `2px solid ${BORDER}` }}>
               <button type="submit"
                 className="sfec-btn w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-[13px] font-semibold" style={{ color: BLUSH }}>
                 <LogOut size={16} /> Çıkış yap
