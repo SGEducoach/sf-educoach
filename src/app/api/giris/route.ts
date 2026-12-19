@@ -1,3 +1,4 @@
+import { sonGirisiKaydet } from "@/lib/ogrenci-son-giris";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -172,6 +173,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let girisYapanOgrenci: string | null = null;
   let askidaMi = false;
   let denemeSuresiDoldu = false;
   let grupDonduruldu = false;
@@ -226,6 +228,7 @@ export async function POST(request: NextRequest) {
         grupDonduruldu = true;
         error = new Error("Grup donduruldu");
       }
+      if (!error && profile.role === "ogrenci") girisYapanOgrenci = user.id;
     }
   }
 
@@ -279,7 +282,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: mesaj }, { status: blockedUntil ? 429 : 401 });
   }
 
-  await admin.from("login_attempt_limits").delete().eq("attempt_key", attemptKey);
+  await Promise.all([
+    admin.from("login_attempt_limits").delete().eq("attempt_key", attemptKey),
+    girisYapanOgrenci ? sonGirisiKaydet(admin, girisYapanOgrenci) : null,
+  ]);
   const yanit = NextResponse.json({ ok: true });
   // İdare girişiyle gelen müdür yardımcısı İdare paneline açılır; öğretmen
   // ya da müdür girişi panel tercihini sıfırlar (bkz. src/lib/mudur-yardimcisi.ts).

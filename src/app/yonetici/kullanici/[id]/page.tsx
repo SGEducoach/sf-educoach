@@ -1,3 +1,4 @@
+import { OgrenciSonGiris } from "@/components/dashboard/OgrenciSonGiris";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, School, UserRound, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -102,6 +103,7 @@ export default async function KullaniciGoruntulemeSayfasi({ params, searchParams
                   <h1 className="text-xl font-bold" style={{ color: TEXT, fontFamily: "var(--font-baloo)" }}>{profil.ad}</h1>
                   <p className="mt-1 text-xs" style={{ color: TEXT_MUTED }}>{profil.kullanici_kodu} · {ROL_ETIKET[role]}{kullaniciSonuc.moderatorMu ? " · Moderatör" : ""} · {profil.aktif ? "Aktif hesap" : "Pasif hesap"}</p>
                   <p className="mt-1 break-all text-xs" style={{ color: TEXT_MUTED }}>{[profil.email, profil.telefon].filter(Boolean).join(" · ") || "İletişim bilgisi yok"}</p>
+                  {role === "ogrenci" && <div className="mt-1"><OgrenciSonGiris rol="admin" studentId={profil.id} /></div>}
                 </div>
               </div>
               <ProfiliYonetToggle kullanici={kullaniciSonuc} />
