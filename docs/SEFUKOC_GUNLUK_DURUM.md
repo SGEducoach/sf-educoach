@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (Ortak günlük kuralı, M7 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,7 +33,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | 19.12.2026 · `main` üzerindeki son uygulama değişikliği `515448b3` (PR #12). `2685c5b5` sonrasındaki altı commit M7 ve M17 kayıtlarına işlendi. |
+| Depodaki son commit (bu kayıt anı) | 19.12.2026 · `main` üzerindeki son uygulama değişikliği `515448b3` (PR #12). `2685c5b5` sonrasındaki altı commit M7 ve M17 kayıtlarına işlendi. Günlük #13 ile `3601428d` sürümünde güncellendi. `AGENTS.md` günlük kuralı `760683a8` ile eklendi. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
 | Canlı yayın doğrulaması | 19.12.2026 · Vercel, PR #11 ve #12 için başarılı. Furkan canlı admin ekranını, Codex giriş ve gizlilik sayfalarını doğruladı. Akademik Geçmiş gerçek mezun kaydıyla denenmedi. Önceki analiz ekranlarının rehber/müdür kontrolü açık. |
@@ -241,6 +241,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | Ortak çalışma / AGENTS.md | Kök `AGENTS.md` dosyasına oturum başında güncel geçmişi ve ortak günlüğü okuma, bitişte aynı dosyayı güncelleme ve talimat veren kişiyi uygulayan araçtan ayrı belirtme kuralı eklendi. Furkan adı yalnızca kendi talimatları için kullanılır. | Next.js bloğu korundu. Yalnızca dokümantasyon değişti. Yeni oturumda otomatik okunması henüz doğrulanmadı. | `760683a8` |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Mezun Takip ve Akademik Geçmiş | Furkan’ın son kararıyla mezun girişi ve kişisel panel kaldırıldı. Moderatör onayıyla giriş kapanır. Rehberlik servisi ve müdür akademik geçmişi grafik ve tablolarla inceler. Kayıt ve gizlilik metinleri güncellendi. | 4 hesaplama, 7 erişim ve sayfalama, 4 mezuniyet kontrolü geçti. Vercel başarılı. Canlı giriş ve gizlilik doğrulandı. Gerçek mezunla ekran testi açık. | `027148b5` → `bc921451` → `515448b3` (#12) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Giriş açıklaması | Mezunların okul numarası ve şifreyle giriş yapabileceğini belirten metin güncellendi. Aynı gün Furkan’ın sonraki kararıyla bu açıklama #12 kapsamında kaldırıldı. | İlk metin canlıda görüldü. Son sürümde kaldırıldığı doğrulandı. | `67538b9e` |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT · Talimat veren Furkan | Site Ayarları: SEO anahtar kelimelerini kaldırma | Admin kartı, okuma/yazma ve `meta keywords` kaldırıldı; kök metadata statik oldu, diğer alanlar değişmedi. Eski ayar kaydı için 0196 migration hazırlandı. | 879 kaynak/SQL dosyası referans taraması; değişen TS dosyalarının sözdizimi kontrolü; metadata karşılaştırması ve örnek SQL tablosunda tek anahtar/idempotent silme kontrolü başarılı. Vercel başarılı. Furkan canlı admin ekranını doğruladı. Eski ayar için canlı veritabanında 0 kayıt bulundu. Tam Vitest çalıştırılmadı. | `9c34b1c6` → `2d61327c` (#11) |
@@ -346,6 +347,10 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ---
 
 ## 4. DEVİR NOTU
+
+### Ortak çalışma günlüğü — Furkan / ChatGPT (Codex), 19 Aralık 2026
+
+- `codex/sefu-ortak-gunluk-kurali` · `760683a8`. Sonraki Codex oturumunda kök `AGENTS.md` yönlendirmesinin okunduğunu ve doğru kişi adıyla kayıt tutulduğunu kontrol et.
 
 ### Mezun Takip ve Akademik Geçmiş (M17) — Furkan / ChatGPT (Codex), 19 Aralık 2026
 
