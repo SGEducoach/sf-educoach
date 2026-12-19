@@ -28,7 +28,7 @@ const ROL_ETIKET: Record<UserRole, string> = {
   ogrenci: "Öğrenci", ogretmen: "Öğretmen", veli: "Veli", mudur: "Müdür", admin: "Admin", mezun: "Mezun",
 };
 
-export function KullaniciDetayYonetimi({ kullanici }: { kullanici: KullaniciSonuc }) {
+export function KullaniciDetayYonetimi({ kullanici, onSaved }: { onSaved?: () => void; kullanici: KullaniciSonuc }) {
   const dershaneMi = kullanici.kurumTuru === "dershane";
   const [ad, setAd] = useState(kullanici.ad);
   const [email, setEmail] = useState(kullanici.email ?? "");
@@ -79,6 +79,7 @@ export function KullaniciDetayYonetimi({ kullanici }: { kullanici: KullaniciSonu
         hedefNetAyt: kullanici.role === "ogrenci" ? (hedefNetAyt.trim() === "" ? null : Number(hedefNetAyt)) : undefined,
       });
       setMesaj(res.error ?? "Profil güncellendi.");
+      if (!res.error) onSaved?.();
     });
   }
 
@@ -87,6 +88,7 @@ export function KullaniciDetayYonetimi({ kullanici }: { kullanici: KullaniciSonu
     startTransition(async () => {
       const res = await kullaniciKurumDegistir({ userId: kullanici.id, role: kullanici.role, schoolId, classId: kullanici.role === "ogrenci" ? classId : undefined });
       setMesaj(res.error ?? "Okul bilgisi güncellendi.");
+      if (!res.error) onSaved?.();
     });
   }
 
@@ -137,8 +139,8 @@ export function KullaniciDetayYonetimi({ kullanici }: { kullanici: KullaniciSonu
       </div>}
       {mesaj && <p className="text-xs font-semibold" style={{ color: mesaj.includes("güncellendi") ? MINT : BLUSH }}>{mesaj}</p>}
       {/* Mezun (migration 0188) rolü buradan değiştirilmez: geri alma moderatör panelinde, sınıf seçilerek. */}
-      {kullanici.role !== "ogrenci" && kullanici.role !== "mezun" && <RolDegistirBolumu userId={kullanici.id} mevcutRol={kullanici.role} />}
-      {kullanici.role === "ogrenci" && <OgrenciEkYonetim studentId={kullanici.id} />}
+      {kullanici.role !== "ogrenci" && kullanici.role !== "mezun" && <RolDegistirBolumu userId={kullanici.id} mevcutRol={kullanici.role} onSaved={onSaved} />}
+      {kullanici.role === "ogrenci" && <OgrenciEkYonetim studentId={kullanici.id} onSaved={onSaved} />}
     </div>
   );
 }
@@ -152,7 +154,7 @@ function Alan({ etiket, value, onChange, type = "text" }: { etiket: string; valu
 // (bkz. kullaniciRolDegistir yorumu, actions.ts) — bu yüzden bu bölüm
 // öğrenci dışındaki roller için gösteriliyor (kullanıcı zaten öğrenciyse
 // hiç render edilmiyor).
-function RolDegistirBolumu({ userId, mevcutRol }: { userId: string; mevcutRol: UserRole }) {
+function RolDegistirBolumu({ userId, mevcutRol, onSaved }: { onSaved?: () => void; userId: string; mevcutRol: UserRole }) {
   const HEDEF_ROLLER = (["ogretmen", "mudur", "veli", "admin"] as UserRole[]).filter((r) => r !== mevcutRol);
   const [yeniRol, setYeniRol] = useState<UserRole>(HEDEF_ROLLER[0]);
   const [okullar, setOkullar] = useState<YonetimOkulu[]>([]);
@@ -175,6 +177,7 @@ function RolDegistirBolumu({ userId, mevcutRol }: { userId: string; mevcutRol: U
     startTransition(async () => {
       const r = await kullaniciRolDegistir({ userId, yeniRol, schoolId: schoolId || undefined, brans: yeniRol === "ogretmen" ? brans : undefined });
       setMesaj(r.error ?? "Rol değiştirildi.");
+      if (!r.error) onSaved?.();
     });
   }
 
@@ -221,7 +224,7 @@ function RolDegistirBolumu({ userId, mevcutRol }: { userId: string; mevcutRol: U
   );
 }
 
-function OgrenciEkYonetim({ studentId }: { studentId: string }) {
+function OgrenciEkYonetim({ studentId, onSaved }: { onSaved?: () => void; studentId: string }) {
   const [veliler, setVeliler] = useState<VeliBaglantisi[]>([]);
   const [kayitlar, setKayitlar] = useState<OgrenciYonetimKaydi[]>([]);
   const [veliSorgu, setVeliSorgu] = useState("");
@@ -239,11 +242,11 @@ function OgrenciEkYonetim({ studentId }: { studentId: string }) {
   useEffect(() => { startTransition(yukle); }, [studentId]);
 
   function veliBagla() {
-    startTransition(async () => { const r = await ogrenciyeVeliBagla(studentId, veliSorgu); if (r.error) return setHata(r.error); setVeliSorgu(""); yukle(); });
+    startTransition(async () => { const r = await ogrenciyeVeliBagla(studentId, veliSorgu); if (r.error) return setHata(r.error); setVeliSorgu(""); yukle(); onSaved?.(); });
   }
   function veliSil(parentId: string) {
     if (!window.confirm("Bu veli–öğrenci bağlantısı kaldırılsın mı?")) return;
-    startTransition(async () => { const r = await ogrenciVeliBaglantisiSil(studentId, parentId); if (r.error) return setHata(r.error); yukle(); });
+    startTransition(async () => { const r = await ogrenciVeliBaglantisiSil(studentId, parentId); if (r.error) return setHata(r.error); yukle(); onSaved?.(); });
   }
   function kayitSil(k: OgrenciYonetimKaydi) {
     if (!window.confirm("Bu öğrenci kaydı kalıcı olarak silinsin mi?")) return;

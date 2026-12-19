@@ -1,5 +1,7 @@
 "use server";
 
+import { hepsiniSayfaliCek, kimlikParcaliCek } from "@/lib/sayfali-sorgu";
+import { dizinle, sayfala, YEREL_SINIR, type Ozet, type Filtre } from "@/lib/yonetici-arama";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -76,141 +78,117 @@ export interface KullaniciSonuc {
   moderatorMu: boolean;
 }
 
-// Okul/sınıf sınırı olmadan tüm öğrenci/öğretmen/veli/müdür hesaplarında
-// ad veya e-posta üzerinden arama. RLS admin'e tam okuma izni veriyor
-// (is_admin(), bkz. migration 0114 *_select_ayni_kurum politikaları);
-// burada ekstra bir RLS gerekmiyor.
-// 2026-08-26 kullanıcı isteği: "admin sayfasında filtreleri kurumdan
-// başlat" — kurum artık ZORUNLU ilk filtre (bkz. KullaniciArama.tsx'teki
-// yeni kurum seçim ekranı); classId ise sadece öğrenci listesini sınıf
-// bazlı daraltmak için opsiyonel.
-export async function kullaniciAra(sorgu: string, rolFiltre: UserRole | "hepsi", schoolId: string, classId?: string, seviye?: string): Promise<{ error: string | null; sonuclar: KullaniciSonuc[] }> {
+// Kurum ve rol üyeliklerini profil sorgusundan önce sınırla. Çok çocuklu
+// veliler ve birden fazla sınıfa giren öğretmenler yalnız bir kez listelenir.
+export async function kurumDizini(schoolId: string, filtre?: Filtre) {
+  const { admin } = await requireAdmin();
+  type Ogrenci = { id: string; class_id: string | null; okul_no: string | null };
+  type Ogretmen = { id: string; class_id: string | null; brans: string | null };
+  type Veli = { parent_id: string; student_id: string };
+  type Ders = { teacher_id: string; class_id: string };
+  const [ogrenciler, ogretmenler, veliler, siniflar] = await Promise.all([
+    hepsiniSayfaliCek<Ogrenci>((a, b) => admin.from("students").select("id,class_id,okul_no")
+      .eq("school_id", schoolId).order("id").range(a, b)),
+    hepsiniSayfaliCek<Ogretmen>((a, b) => admin.from("teachers").select("id,class_id,brans")
+      .eq("school_id", schoolId).order("id").range(a, b)),
+    hepsiniSayfaliCek<Veli>((a, b) => admin.from("parent_students")
+      .select("parent_id,student_id,students!inner(school_id)").eq("students.school_id", schoolId)
+      .order("parent_id").order("student_id").range(a, b)),
+    hepsiniSayfaliCek<{ id: string }>((a, b) => admin.from("classes").select("id")
+      .eq("school_id", schoolId).order("id").range(a, b)),
+  ]);
+  const ogrenci = new Map(ogrenciler.map(o => [o.id, o]));
+  const ogretmen = new Map(ogretmenler.map(t => [t.id, t]));
+  const veliSinif = new Map<string, Set<string>>();
+  const dersSinif = new Map<string, Set<string>>();
+  function ekle(hedef: Map<string, Set<string>>, id: string, sinif?: string | null) {
+    const ids = hedef.get(id) ?? new Set<string>();
+    if (sinif) ids.add(sinif);
+    hedef.set(id, ids);
+  }
+  for (const v of veliler) ekle(veliSinif, v.parent_id, ogrenci.get(v.student_id)?.class_id);
+  for (const t of ogretmenler) ekle(dersSinif, t.id, t.class_id);
+  const ids = [...new Set([...ogrenci.keys(), ...ogretmen.keys(), ...veliSinif.keys()])];
+  if (!filtre && ids.length > YEREL_SINIR) return { tur: "buyuk" as const };
+
+  type Profil = Pick<Ozet, "id" | "ad" | "email" | "role" | "aktif"> & { kullanici_kodu: string };
+  const [profiller, dersler] = await Promise.all([
+    kimlikParcaliCek<Profil>(ids, (parca, a, b) => admin.from("profiles")
+      .select("id,ad,email,kullanici_kodu,role,aktif").neq("role", "admin")
+      .in("id", parca).order("id").range(a, b)),
+    kimlikParcaliCek<Ders>(siniflar.map(s => s.id), (parca, a, b) => admin.from("ogretmen_dersleri")
+      .select("teacher_id,class_id").in("class_id", parca)
+      .order("teacher_id").order("class_id").range(a, b)),
+  ]);
+  for (const d of dersler) ekle(dersSinif, d.teacher_id, d.class_id);
+  const liste: Ozet[] = [];
+  for (const { kullanici_kodu, ...p } of profiller) {
+    const o = ogrenci.get(p.id);
+    const t = ogretmen.get(p.id);
+    const ogr = p.role === "ogrenci" || p.role === "mezun";
+    const kapsam = ogr ? (o ? (o.class_id ? [o.class_id] : []) : undefined)
+      : p.role === "veli" ? veliSinif.get(p.id) : t && dersSinif.get(p.id);
+    if (!kapsam) continue;
+    liste.push({ ...p, kullaniciKodu: kullanici_kodu, siniflar: [...kapsam],
+      okulNo: ogr ? o?.okul_no ?? null : null,
+      brans: p.role === "ogretmen" || p.role === "mudur" ? t?.brans ?? null : null });
+  }
+  const sirala = new Intl.Collator("tr");
+  liste.sort((a, b) => sirala.compare(a.ad, b.ad) || a.id.localeCompare(b.id));
+  const branslar = [...new Set(liste.filter(k => k.role === "ogretmen").map(k => k.brans)
+    .filter((b): b is string => !!b))].sort(sirala.compare);
+  if (filtre) return { tur: "sayfa" as const, branslar, sonuc: sayfala(dizinle(liste), filtre) };
+  return { tur: "yerel" as const, branslar, liste };
+}
+
+// Ayrıntı ekranına yalnız seçilen kullanıcının bilgilerini gönder.
+export async function yonetimDetayi(schoolId: string, id: string): Promise<KullaniciSonuc | null> {
   const { supabase, admin } = await requireAdmin();
-  const q = sorgu.trim();
-
-  // Sınıf düzeyi süzgeci (kullanıcı isteği 04.11.2026: "11. sınıf
-  // öğrencileri", "10. sınıf öğretmenleri"): o düzeyin şubeleri. Öğrenci ve
-  // velide çocuğun sınıfı, öğretmende sınıf öğretmeni olduğu ya da ders
-  // verdiği sınıflar; müdürde süzgeç yok.
-  let sinifKapsami: string[] | null = classId ? [classId] : null;
-  if (!classId && seviye) {
-    const { data } = await admin.from("classes").select("id").eq("school_id", schoolId).eq("seviye", seviye);
-    sinifKapsami = ((data ?? []) as { id: string }[]).map((s) => s.id);
-    if (sinifKapsami.length === 0) return { error: null, sonuclar: [] };
+  const { data: profiller, error } = await supabase.from("profiles")
+    .select("id, kullanici_kodu, ad, email, telefon, role, aktif").neq("role", "admin").eq("id", id);
+  if (error || !profiller?.length) return null;
+  if (profiller[0].role === "veli") {
+    const { data } = await admin.from("parent_students").select("parent_id, students!inner(school_id)")
+      .eq("parent_id", id).eq("students.school_id", schoolId).limit(1);
+    if (!data?.length) return null;
   }
-  let ogretmenKapsami: Set<string> | null = null;
-  if (sinifKapsami && (rolFiltre === "ogretmen" || rolFiltre === "hepsi")) {
-    const [{ data: sinifOgretmenleri }, { data: dersVerenler }] = await Promise.all([
-      admin.from("teachers").select("id").eq("school_id", schoolId).in("class_id", sinifKapsami),
-      admin.from("ogretmen_dersleri").select("teacher_id").in("class_id", sinifKapsami),
-    ]);
-    ogretmenKapsami = new Set([
-      ...((sinifOgretmenleri ?? []) as { id: string }[]).map((t) => t.id),
-      ...((dersVerenler ?? []) as { teacher_id: string }[]).map((t) => t.teacher_id),
-    ]);
-  }
-
-  // Kurum (ve varsa sınıf) kapsamındaki profil id'lerini önce belirle —
-  // profiles tablosunun kendisinde school_id yok, students/teachers/
-  // parent_students üzerinden dolaylı olarak bulunuyor.
-  const [{ data: ogrenciler }, { data: ogretmenlerHam }, { data: veliBaglantilari }] = await Promise.all([
-    (rolFiltre === "hepsi" || rolFiltre === "ogrenci" || rolFiltre === "mezun")
-      ? (sinifKapsami
-          ? supabase.from("students").select("id").eq("school_id", schoolId).in("class_id", sinifKapsami)
-          : supabase.from("students").select("id").eq("school_id", schoolId))
-      : Promise.resolve({ data: [] as { id: string }[] }),
-    (rolFiltre === "hepsi" || rolFiltre === "ogretmen" || rolFiltre === "mudur")
-      ? supabase.from("teachers").select("id").eq("school_id", schoolId)
-      : Promise.resolve({ data: [] as { id: string }[] }),
-    // Kullanıcı bulgusu (29.08.2026): "genel bakışta 1 veli gözüküyor ama
-    // kullanıcılarda yok" — parent_students RLS'i SADECE velinin/öğrencinin
-    // kendi satırını görmesine izin veriyor (schema.sql), admin için bir
-    // istisna yok. Normal (RLS'e tabi) supabase client'ı burada veli
-    // bağlantısını HİÇBİR ZAMAN bulamıyordu — service-role admin client'a
-    // geçirildi (bu dosyada veli_link_requests için zaten kullanılan aynı
-    // desen, bkz. veliTalepleriGetir).
-    (rolFiltre === "hepsi" || rolFiltre === "veli")
-      ? (sinifKapsami
-          ? admin.from("parent_students").select("parent_id, students!inner(school_id, class_id)").eq("students.school_id", schoolId).in("students.class_id", sinifKapsami)
-          : admin.from("parent_students").select("parent_id, students!inner(school_id)").eq("students.school_id", schoolId))
-      : Promise.resolve({ data: [] as { parent_id: string }[] }),
+  const s = profiller[0];
+  const ogretmen = s.role === "ogretmen" || s.role === "mudur";
+  const [ogrenciDetay, ogretmenDetay, moderator] = await Promise.all([
+    s.role === "ogrenci" || s.role === "mezun"
+      ? supabase.from("students").select("okul_no, school_id, class_id, yurt_ogrencisi, ayt_alan, hedef_bolum, hedef_net_tyt, hedef_net_ayt, schools(ad, tur, yurtlu), classes(seviye, sube)")
+          .eq("id", id).eq("school_id", schoolId).maybeSingle()
+      : null,
+    ogretmen ? supabase.from("teachers").select("brans, school_id, schools(ad, tur, yurtlu)")
+      .eq("id", id).eq("school_id", schoolId).maybeSingle() : null,
+    ogretmen ? supabase.from("school_moderators").select("profile_id").eq("profile_id", id).limit(1) : null,
   ]);
-  const ogretmenler = ((ogretmenlerHam ?? []) as { id: string }[]).filter((t) => !ogretmenKapsami || ogretmenKapsami.has(t.id));
-
-  const kurumKapsamindakiIdler = [
-    ...(ogrenciler ?? []).map((o) => o.id),
-    ...(ogretmenler ?? []).map((t) => t.id),
-    ...new Set((veliBaglantilari ?? []).map((v) => v.parent_id)),
-  ];
-  if (kurumKapsamindakiIdler.length === 0) return { error: null, sonuclar: [] };
-
-  let query = supabase
-    .from("profiles")
-    .select("id, kullanici_kodu, ad, email, telefon, role, aktif")
-    .neq("role", "admin")
-    .in("id", kurumKapsamindakiIdler)
-    .order("ad")
-    .limit(1000);
-
-  if (q.length >= 2) {
-    query = query.or(`ad.ilike.%${q}%,email.ilike.%${q}%,kullanici_kodu.ilike.%${q}%`);
-  }
-
-  if (rolFiltre !== "hepsi") {
-    query = query.eq("role", rolFiltre);
-  }
-  const { data: profiller, error } = await query;
-  if (error) return { error: error.message, sonuclar: [] };
-
-  const satirlar = (profiller ?? []) as { id: string; kullanici_kodu: string; ad: string; email: string | null; telefon: string | null; role: UserRole; aktif: boolean }[];
-  const ogrenciIdleri = satirlar.filter((s) => s.role === "ogrenci" || s.role === "mezun").map((s) => s.id);
-  const ogretmenIdleri = satirlar.filter((s) => s.role === "ogretmen" || s.role === "mudur").map((s) => s.id);
-
-  const [ogrenciDetay, ogretmenDetay, moderatorler] = await Promise.all([
-    ogrenciIdleri.length
-      ? supabase.from("students").select("id, okul_no, school_id, class_id, yurt_ogrencisi, ayt_alan, hedef_bolum, hedef_net_tyt, hedef_net_ayt, schools(ad, tur, yurtlu), classes(seviye, sube)").in("id", ogrenciIdleri)
-      : Promise.resolve({ data: [] }),
-    ogretmenIdleri.length
-      ? supabase.from("teachers").select("id, brans, school_id, schools(ad, tur, yurtlu)").in("id", ogretmenIdleri)
-      : Promise.resolve({ data: [] }),
-    ogretmenIdleri.length
-      ? supabase.from("school_moderators").select("profile_id").in("profile_id", ogretmenIdleri)
-      : Promise.resolve({ data: [] as { profile_id: string }[] }),
-  ]);
-  const moderatorIdSeti = new Set((moderatorler.data ?? []).map((m) => m.profile_id));
-
   type OgrenciRow = {
-    id: string; okul_no: string; school_id: string; class_id: string; yurt_ogrencisi: boolean;
+    okul_no: string; school_id: string; class_id: string; yurt_ogrencisi: boolean;
     ayt_alan: AytAlan; hedef_bolum: string; hedef_net_tyt: number | null; hedef_net_ayt: number | null;
     schools: { ad: string; tur: KurumTuru; yurtlu: boolean | null } | null; classes: { seviye: string; sube: string } | null;
   };
-  type OgretmenRow = { id: string; brans: string; school_id: string; schools: { ad: string; tur: KurumTuru; yurtlu: boolean | null } | null };
-  const ogrenciMap = new Map(((ogrenciDetay.data as unknown as OgrenciRow[]) ?? []).map((o) => [o.id, o]));
-  const ogretmenMap = new Map(((ogretmenDetay.data as unknown as OgretmenRow[]) ?? []).map((o) => [o.id, o]));
-
-  const sonuclar: KullaniciSonuc[] = satirlar.map((s) => {
-    const o = ogrenciMap.get(s.id);
-    const t = ogretmenMap.get(s.id);
-    return {
-      id: s.id, kullaniciKodu: s.kullanici_kodu, ad: s.ad, email: s.email, telefon: s.telefon, role: s.role, aktif: s.aktif,
-      okulAdi: o?.schools?.ad ?? t?.schools?.ad ?? null,
-      okulId: o?.school_id ?? t?.school_id ?? null,
-      kurumTuru: o?.schools?.tur ?? t?.schools?.tur ?? null,
-      sinifAdi: o?.classes ? `${o.classes.seviye}-${o.classes.sube}` : null,
-      sinifId: o?.class_id ?? null,
-      okulNo: o?.okul_no ?? null,
-      brans: t?.brans ?? null,
-      yurtOgrencisi: o?.yurt_ogrencisi ?? null,
-      kurumYurtlu: (o?.schools?.yurtlu ?? t?.schools?.yurtlu) === true,
-      aytAlan: o?.ayt_alan ?? null,
-      hedefBolum: o?.hedef_bolum ?? null,
-      hedefNetTyt: o?.hedef_net_tyt ?? null,
-      hedefNetAyt: o?.hedef_net_ayt ?? null,
-      moderatorMu: moderatorIdSeti.has(s.id),
-    };
-  });
-
-  return { error: null, sonuclar };
+  type OgretmenRow = { brans: string; school_id: string; schools: { ad: string; tur: KurumTuru; yurtlu: boolean | null } | null };
+  const o = ogrenciDetay?.data as unknown as OgrenciRow | null;
+  const t = ogretmenDetay?.data as unknown as OgretmenRow | null;
+  if (s.role !== "veli" && !o && !t) return null;
+  return {
+    id: s.id, kullaniciKodu: s.kullanici_kodu, ad: s.ad, email: s.email, telefon: s.telefon, role: s.role as UserRole, aktif: s.aktif,
+    okulAdi: o?.schools?.ad ?? t?.schools?.ad ?? null,
+    okulId: o?.school_id ?? t?.school_id ?? null,
+    kurumTuru: o?.schools?.tur ?? t?.schools?.tur ?? null,
+    sinifAdi: o?.classes ? `${o.classes.seviye}-${o.classes.sube}` : null,
+    sinifId: o?.class_id ?? null,
+    okulNo: o?.okul_no ?? null,
+    brans: t?.brans ?? null,
+    yurtOgrencisi: o?.yurt_ogrencisi ?? null,
+    kurumYurtlu: (o?.schools?.yurtlu ?? t?.schools?.yurtlu) === true,
+    aytAlan: o?.ayt_alan ?? null,
+    hedefBolum: o?.hedef_bolum ?? null,
+    hedefNetTyt: o?.hedef_net_tyt ?? null,
+    hedefNetAyt: o?.hedef_net_ayt ?? null,
+    moderatorMu: !!moderator?.data?.length,
+  };
 }
 
 // ============ Şifre sıfırlama ============
@@ -861,7 +839,7 @@ export async function kullaniciRolDegistir(input: {
 // "Admin tüm kullanıcıları görüp müdahale edebilirken admin hesaplarını
 // diğer hiçbir rol göremez, müdahale edemez. Admin paneline Adminler
 // kategorisi oluşturulacak... burada bir admin kendinden başka yeni bir
-// admin hesabı oluşturabilir." kullaniciAra() (yukarıda) admin hesaplarını
+// admin hesabı oluşturabilir." kurumDizini() (yukarıda) admin hesaplarını
 // KASITLI olarak dışlıyor (.neq("role","admin")) — bu yüzden admin
 // hesapları SADECE bu bölümde listelenir.
 export interface AdminHesabi {

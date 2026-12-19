@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useMemo, useTransition } from "react";
+import { dizinle, sayfala, type Filtre, type Ozet } from "@/lib/yonetici-arama";
 import Link from "next/link";
 import { Search, Users, KeyRound, EyeOff, Eye, Copy, Check, ArrowRightLeft, Trash2, Settings, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MailWarning } from "lucide-react";
 import { BG0, BG1, BG1_ALT, BORDER, BORDER_STRONG, MINT, MINT_BG, MINT_ON, TEXT, TEXT_MUTED, BLUSH, LILAC, LILAC_TEXT } from "@/lib/theme";
-import { kullaniciAra, sifreSifirla, sifreBelirle, kullaniciEpostaKaydet, hesapAktiflikDegistir, hesapSil, okulSiniflari, ogrenciSinifTasi, ogretmenBransDegistir, yonetimOkullariGetir, type KullaniciSonuc, type YonetimOkulu } from "@/app/yonetici/actions";
+import { kurumDizini, yonetimDetayi, sifreSifirla, sifreBelirle, kullaniciEpostaKaydet, hesapAktiflikDegistir, hesapSil, okulSiniflari, ogrenciSinifTasi, ogretmenBransDegistir, yonetimOkullariGetir, type KullaniciSonuc, type YonetimOkulu } from "@/app/yonetici/actions";
 import { kurumBransListesi } from "@/lib/types";
 import type { KurumTuru, UserRole } from "@/lib/types";
 import { KullaniciDetayYonetimi } from "@/components/yonetici/KullaniciDetayYonetimi";
@@ -33,11 +34,6 @@ const ROL_ETIKET: Record<UserRole, string> = {
 // tuşu veya sekme yenilemesi FARK ETMEKSİZİN son bakılan liste geri gelir.
 const OTURUM_ANAHTARI = "sfec_yonetici_kullanici_arama";
 
-// Kullanıcı isteği (03.09.2026): "tüm kullanıcılar listelendiği için belirli
-// bir sayıdan sonra sayfalara ayrılsın, her sayfada kaç kişi görüneceği sağ
-// üstteki butonlarla seçilebilsin". Sayfalama TAMAMEN İSTEMCİ TARAFINDA:
-// kullaniciAra() zaten kurum+rol kapsamının tamamını (en fazla 1000 satır)
-// tek seferde getiriyor, bu yüzden sayfa değiştirmek yeni bir sorgu açmıyor.
 const SAYFA_BOYUTLARI = [20, 50, 100] as const;
 const VARSAYILAN_SAYFA_BOYUTU = 20;
 
@@ -62,7 +58,7 @@ function durumYaz(durum: KayitliDurum) {
 // Ondan sonra rol (mevcut büyük kart davranışı), öğrenci seçilirse de
 // sınıf filtresi geliyor.
 export function KullaniciArama() {
-  const kayitli = durumOku();
+  const [kayitli] = useState(durumOku);
   const [okullar, setOkullar] = useState<YonetimOkulu[]>([]);
   const [schoolId, setSchoolId] = useState<string | null>(kayitli?.schoolId ?? null);
   const [sinifId, setSinifId] = useState(kayitli?.sinifId ?? "");
@@ -73,36 +69,23 @@ export function KullaniciArama() {
   // GELMEMESİNİ istedi: ilk girişte kategoriler büyük kartlar halinde
   // listelensin, seçim yapılınca mevcut küçük sekme haline dönsün.
   const [rol, setRol] = useState<UserRole | "hepsi" | null>(kayitli?.rol ?? null);
-  const [sonuclar, setSonuclar] = useState<KullaniciSonuc[]>([]);
-  const [aramaYapildi, setAramaYapildi] = useState(false);
+  const [veri, setVeri] = useState<Awaited<ReturnType<typeof kurumDizini>> | null>(null);
+  const [surum, setSurum] = useState(0);
+  const [sonIstek, setSonIstek] = useState("");
+  const yenile = () => setSurum(s => s + 1);
   const [hata, setHata] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const [sayfaBoyutu, setSayfaBoyutu] = useState<number>(kayitli?.sayfaBoyutu ?? VARSAYILAN_SAYFA_BOYUTU);
   const [sayfa, setSayfa] = useState(1);
   // Öğretmen branşı süzgeci (kullanıcı isteği 04.11.2026); sonuçların içinde süzülür.
   const [brans, setBrans] = useState("");
 
   useEffect(() => {
-    // Bu Next.js sürümünde server action'lar useEffect içinden çağrılırken
-    // startTransition ile sarılmak ZORUNDA (bkz. node_modules/next/dist/docs/
-    // 01-app/02-guides/server-actions.md, "invoke it from ... a useEffect
-    // wrapped in startTransition") — yoksa istek sessizce hiç sonuçlanmıyor,
-    // ekran süresiz "Yükleniyor..." durumunda kalıyor. Bu, oturumdaki birçok
-    // "boş/yükleniyor" şikayetinin kök nedeni.
-    startTransition(() => {
       yonetimOkullariGetir().then((r) => {
         if (r.error) return setHata(`Kurumlar yüklenemedi: ${r.error}`);
         setOkullar(r.okullar);
       }).catch(() => setHata("Kurumlar yüklenemedi. Lütfen tekrar deneyin."));
-    });
   }, []);
 
-  // Kayıtlı bir durum varsa (schoolId+rol) sayfa ilk açıldığında aramayı
-  // otomatik tetikle — sadece mount'ta bir kez.
-  useEffect(() => {
-    if (kayitli?.schoolId && kayitli.rol) ara(kayitli.sorgu ?? "", kayitli.rol, kayitli.sinifId ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     durumYaz({ schoolId, rol, sinifId, sorgu, sayfaBoyutu });
@@ -112,43 +95,51 @@ export function KullaniciArama() {
 
   // Sınıf süzgeci "seviye:11" (düzey) ya da şube kimliği taşır.
   const seviyeler = [...new Set((seciliOkul?.siniflar ?? []).map((s) => s.ad.split("-")[0]))];
-  const bransSecenekleri = [...new Set(sonuclar.map((k) => k.brans).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, "tr"));
-  const gorunenSonuclar = rol === "ogretmen" && brans ? sonuclar.filter((k) => k.brans === brans) : sonuclar;
-  const sayfaSayisi = Math.max(1, Math.ceil(gorunenSonuclar.length / sayfaBoyutu));
-  // Liste kısaldığında (arama daraltıldı, kullanıcı silindi) son sayfada
-  // kalıp boş ekran görmemek için sayfa numarası her render'da sınırlanıyor.
-  const aktifSayfa = Math.min(sayfa, sayfaSayisi);
-  const ilkSira = (aktifSayfa - 1) * sayfaBoyutu;
-  const sayfadakiler = gorunenSonuclar.slice(ilkSira, ilkSira + sayfaBoyutu);
+  const filtre: Filtre = {
+    sorgu, rol: rol ?? "hepsi", brans, sayfa, boyut: sayfaBoyutu,
+    siniflar: !sinifId ? null : sinifId.startsWith("seviye:")
+      ? (seciliOkul?.siniflar ?? []).filter(s => s.ad.split("-")[0] === sinifId.slice(7)).map(s => s.id)
+      : [sinifId],
+  };
+  // Yerel modda sorgu, rol, sınıf ve sayfa değişiklikleri isteği tetiklemez.
+  const uzak = veri?.tur === "buyuk" || veri?.tur === "sayfa";
+  const parametre = uzak ? JSON.stringify(filtre) : "";
+  const kurum = rol && seciliOkul ? seciliOkul.id : null;
+  const istek = JSON.stringify([kurum, surum, parametre]);
+  useEffect(() => {
+    if (!kurum) return;
+    let gecerli = true;
+    const zaman = window.setTimeout(async () => {
+      try {
+        const yanit = await kurumDizini(kurum, parametre ? JSON.parse(parametre) : undefined);
+        if (!gecerli) return;
+        setVeri(yanit);
+        setHata(null);
+      } catch {
+        if (gecerli) setHata("Kullanıcı listesi yüklenemedi.");
+      } finally {
+        if (gecerli) setSonIstek(istek);
+      }
+    }, parametre ? 300 : 0);
+    return () => { gecerli = false; window.clearTimeout(zaman); };
+  }, [kurum, parametre, istek]);
 
-  function ara(q: string, r: UserRole | "hepsi", sinif: string) {
-    if (!schoolId) return;
-    setHata(null);
-
-    // 0 veya 1 karakterde filtreleme yapma.
-    // Bunun yerine seçili role ait tüm kullanıcıları getir.
-    const aranacakMetin = q.trim().length >= 2 ? q : "";
-
-    startTransition(async () => {
-      const seviye = sinif.startsWith("seviye:") ? sinif.slice(7) : undefined;
-      const sube = !seviye && sinif && (r === "ogrenci" || r === "veli") ? sinif : undefined;
-      const res = await kullaniciAra(aranacakMetin, r, schoolId, sube, r === "mudur" ? undefined : seviye);
-      if (res.error) return setHata(res.error);
-
-      setSonuclar(res.sonuclar);
-      setSayfa(1);
-      setAramaYapildi(true);
-    });
-  }
+  const dizin = useMemo(() => dizinle(veri?.tur === "yerel" ? veri.liste : []), [veri]);
+  const bransSecenekleri = veri && veri.tur !== "buyuk" ? veri.branslar : [];
+  const { toplam, sayfaSayisi, aktifSayfa, ilkSira, sayfadakiler } =
+    veri?.tur === "sayfa" ? veri.sonuc : sayfala(dizin, filtre);
+  const bekliyor = sonIstek !== istek || veri?.tur === "buyuk";
 
   function kurumDegistir() {
     setSchoolId(null);
     setRol(null);
     setSinifId("");
     setSorgu("");
-    setSonuclar([]);
+    setVeri(null);
+    setHata(null);
+    setSonIstek("");
+    setBrans("");
     setSayfa(1);
-    setAramaYapildi(false);
   }
 
   return (
@@ -196,7 +187,7 @@ export function KullaniciArama() {
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
               {ROL_SEKME.map((r) => (
                 <button key={r.id} type="button"
-                  onClick={() => { setRol(r.id); ara(sorgu, r.id, sinifId); }}
+                  onClick={() => { setRol(r.id); setSayfa(1); }}
                   className="sfec-btn rounded-2xl py-4 text-sm font-bold"
                   style={{ background: BG1_ALT, color: TEXT, border: `2px solid ${BORDER_STRONG}` }}>
                   {r.ad}
@@ -210,14 +201,14 @@ export function KullaniciArama() {
                   <Search size={14} color={TEXT_MUTED} className="absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     value={sorgu}
-                    onChange={(e) => { setSorgu(e.target.value); ara(e.target.value, rol, sinifId); }}
+                    onChange={(e) => { setSorgu(e.target.value); setSayfa(1); }}
                     placeholder="Ad, e-posta veya kullanıcı koduyla ara..."
                     className="text-sm pl-9 pr-3 py-2 rounded-xl outline-none w-full"
                     style={{ border: `2px solid ${BORDER_STRONG}`, background: BG0, color: TEXT }}
                   />
                 </div>
                 {(rol === "ogrenci" || rol === "veli" || rol === "ogretmen") && (
-                  <select value={sinifId} onChange={(e) => { setSinifId(e.target.value); ara(sorgu, rol, e.target.value); }}
+                  <select value={sinifId} onChange={(e) => { setSinifId(e.target.value); setSayfa(1); }}
                     aria-label={rol === "ogretmen" ? "Girdiği sınıf düzeyi" : "Sınıf"}
                     className="text-sm px-3 py-2 rounded-xl outline-none" style={{ border: `2px solid ${BORDER_STRONG}`, background: BG0, color: TEXT }}>
                     <option value="">{rol === "ogretmen" ? "Tüm düzeyler" : "Tüm sınıflar"}</option>
@@ -245,7 +236,7 @@ export function KullaniciArama() {
                   const aktif = rol === r.id;
                   return (
                     <button key={r.id} type="button"
-                      onClick={() => { setRol(r.id); setSinifId(""); setBrans(""); ara(sorgu, r.id, ""); }}
+                      onClick={() => { setRol(r.id); setSinifId(""); setBrans(""); setSayfa(1); }}
                       className="sfec-btn text-[11px] font-bold px-3 py-1.5 rounded-full"
                       style={{ background: aktif ? MINT : "rgba(255,255,255,0.06)", color: aktif ? MINT_ON : TEXT_MUTED, border: `2px solid ${BORDER_STRONG}` }}>
                       {r.ad}
@@ -254,17 +245,15 @@ export function KullaniciArama() {
                 })}
               </div>
 
-              {hata && <div style={{ color: BLUSH }} className="text-xs font-semibold mb-2">{hata}</div>}
-
-              {pending ? (
-                <p style={{ color: TEXT_MUTED }} className="text-sm py-3 text-center">Aranıyor...</p>
-              ) : aramaYapildi && gorunenSonuclar.length === 0 ? (
+              {hata && <div style={{ color: BLUSH }} className="text-xs font-semibold mb-2">{hata} <button type="button" onClick={yenile}>Tekrar dene</button></div>}
+              {bekliyor && !hata && <p role="status" style={{ color: TEXT_MUTED }} className="text-xs py-1">Liste güncelleniyor…</p>}
+              {!bekliyor && !hata && toplam === 0 ? (
                 <p style={{ color: TEXT_MUTED }} className="text-sm py-3 text-center">Sonuç bulunamadı.</p>
-              ) : gorunenSonuclar.length > 0 ? (
+              ) : toplam > 0 && seciliOkul ? (
                 <>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span style={{ color: TEXT_MUTED }} className="text-[11px] font-semibold">
-                      {gorunenSonuclar.length} kullanıcı · {ilkSira + 1}-{ilkSira + sayfadakiler.length} arası gösteriliyor
+                      {toplam} kullanıcı · {ilkSira + 1}-{ilkSira + sayfadakiler.length} arası gösteriliyor
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span style={{ color: TEXT_MUTED }} className="text-[10px] font-semibold uppercase tracking-wide">Sayfa başına</span>
@@ -283,7 +272,7 @@ export function KullaniciArama() {
                   </div>
 
                   <div className="sfec-liste">
-                    {sayfadakiler.map((k) => <KullaniciSatiri key={k.id} kullanici={k} />)}
+                    {sayfadakiler.map(k => <KullaniciSatiri key={k.id + k.role} ozet={k} okul={seciliOkul} yenile={yenile} />)}
                   </div>
 
                   {sayfaSayisi > 1 && (
@@ -311,7 +300,22 @@ export function KullaniciArama() {
   );
 }
 
-function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
+function YonetimDetayPaneli({ id, schoolId, yenile }: { id: string; schoolId: string; yenile: () => void }) {
+  const [detay, setDetay] = useState<KullaniciSonuc | null | undefined>();
+  useEffect(() => {
+    let gecerli = true;
+    yonetimDetayi(schoolId, id).then(d => { if (gecerli) setDetay(d); })
+      .catch(() => { if (gecerli) setDetay(null); });
+    return () => { gecerli = false; };
+  }, [id, schoolId]);
+  if (!detay) return <p className="text-xs">{detay === null ? "Ayrıntılar yüklenemedi." : "Ayrıntılar yükleniyor…"}</p>;
+  return <KullaniciDetayYonetimi kullanici={detay} onSaved={yenile} />;
+}
+
+function KullaniciSatiri({ ozet, okul, yenile }: { ozet: Ozet; okul: YonetimOkulu; yenile: () => void }) {
+  const sinifId = ozet.role === "ogrenci" || ozet.role === "mezun" ? ozet.siniflar[0] ?? null : null;
+  const kullanici = { ...ozet, sinifId, sinifAdi: okul.siniflar.find(s => s.id === sinifId)?.ad,
+    okulId: okul.id, okulAdi: okul.ad, kurumTuru: okul.kurumTuru };
   const [silindi, setSilindi] = useState(false);
   const [aktif, setAktif] = useState(kullanici.aktif);
   const [yeniSifre, setYeniSifre] = useState<string | null>(null);
@@ -337,6 +341,7 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
       const res = await kullaniciEpostaKaydet(kullanici.id, eposta);
       if (res.error) return setHata(res.error);
       setEpostaKayitli(true);
+      yenile();
     });
   }
 
@@ -368,6 +373,7 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
       const res = await hesapAktiflikDegistir(kullanici.id, hedefAktif);
       if (res.error) return setHata(res.error);
       setAktif(hedefAktif);
+      yenile();
     });
   }
 
@@ -386,6 +392,7 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
       const res = await hesapSil(kullanici.id);
       if (res.error) return setHata(res.error);
       setSilindi(true);
+      yenile();
     });
   }
 
@@ -408,7 +415,6 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
         ) : <Link href={`/yonetici/kullanici/${kullanici.id}`} className="min-w-0 flex-1 cursor-pointer group" title={`${kullanici.ad} kullanıcısının sayfasını görüntüle`}>
           <div style={{ color: TEXT }} className="text-sm font-semibold underline-offset-2 group-hover:underline transition-colors">
             {kullanici.ad} <span style={{ color: LILAC_TEXT }} className="text-[10px] font-bold ml-1">{ROL_ETIKET[kullanici.role]}</span>
-            {kullanici.moderatorMu && <span style={{ color: MINT_ON, background: MINT }} className="text-[10px] font-bold ml-1 px-1.5 py-0.5 rounded-full">Moderatör</span>}
             {!aktif && <span style={{ color: BLUSH }} className="text-[10px] font-bold ml-1">Pasif</span>}
           </div>
           <div style={{ color: TEXT_MUTED }} className="text-xs mt-0.5">
@@ -477,10 +483,10 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
       {(!sadeSatirMi || satirAcik) && hata && <div style={{ color: BLUSH }} className="text-xs font-semibold">{hata}</div>}
 
       {(!sadeSatirMi || satirAcik) && duzenleAcik && kullanici.role === "ogrenci" && (
-        <OgrenciSinifTasiFormu studentId={kullanici.id} okulId={kullanici.okulId} suankiSinifId={kullanici.sinifId} onDone={() => setDuzenleAcik(false)} />
+        <OgrenciSinifTasiFormu studentId={kullanici.id} okulId={kullanici.okulId} suankiSinifId={kullanici.sinifId} onDone={() => { setDuzenleAcik(false); yenile(); }} />
       )}
       {duzenleAcik && (kullanici.role === "ogretmen" || kullanici.role === "mudur") && (
-        <OgretmenBransFormu teacherId={kullanici.id} suankiBrans={kullanici.brans} kurumTuru={kullanici.kurumTuru} onDone={() => setDuzenleAcik(false)} />
+        <OgretmenBransFormu teacherId={kullanici.id} suankiBrans={kullanici.brans} kurumTuru={kullanici.kurumTuru} onDone={() => { setDuzenleAcik(false); yenile(); }} />
       )}
 
       {(!sadeSatirMi || satirAcik) && elleSifreAcik && (
@@ -506,7 +512,7 @@ function KullaniciSatiri({ kullanici }: { kullanici: KullaniciSonuc }) {
           </button>
         </div>
       )}
-      {(!sadeSatirMi || satirAcik) && detayAcik && <KullaniciDetayYonetimi kullanici={kullanici} />}
+      {(!sadeSatirMi || satirAcik) && detayAcik && <YonetimDetayPaneli id={kullanici.id} schoolId={okul.id} yenile={yenile} />}
     </div>
   );
 }
