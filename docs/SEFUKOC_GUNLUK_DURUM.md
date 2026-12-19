@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (Ortak günlük kuralı, M7 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M1, M2, M8 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,10 +33,11 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | 19.12.2026 · `main` üzerindeki son uygulama değişikliği `515448b3` (PR #12). `2685c5b5` sonrasındaki altı commit M7 ve M17 kayıtlarına işlendi. Günlük #13 ile `3601428d` sürümünde güncellendi. `AGENTS.md` günlük kuralı `760683a8` ile eklendi. |
+| Depodaki son commit (bu kayıt anı) | `main` `f9434d27` ([PR #15](https://github.com/SGEducoach/sf-educoach/pull/15)). Önceki ortak günlük protokolü #14 ile birleşti. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
 | Canlı yayın doğrulaması | 19.12.2026 · Vercel, PR #11 ve #12 için başarılı. Furkan canlı admin ekranını, Codex giriş ve gizlilik sayfalarını doğruladı. Akademik Geçmiş gerçek mezun kaydıyla denenmedi. Önceki analiz ekranlarının rehber/müdür kontrolü açık. |
+| Mezun filtreleri ve örnek arşivler | 19.12.2026 · #15 Vercel başarılı. Supabase 0197 uygulandı. Üç test arşivi veritabanında doğrulandı. Rehber/müdür ekranında görsel kontrol açık. |
 | Canlı veritabanı (Supabase `sg-educoach`) | 0149–0170 canlıda var (elle uygulanmış, `list_migrations` 0148'de kalıyor, yanıltıcı). 0171–0175 23.10.2026'da uygulandı. students: 394 satır |
 | Yerel klasörler (iki bilgisayar) | Doğrulanmadı |
 | Aktif ana iş | Analiz bölümü: veri/sorgu altyapısı, rehber risk paneli, kazanım matrisi, AI koçluk |
@@ -52,6 +53,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Alan | Kayıt |
 | --- | --- |
 | Amaç | Analiz ekranlarının hızlı ve **doğru** açılması: öğrenci/kurum bazlı toplamların veritabanında (RPC) hesaplanması; hedef 300 ms altı |
+| 19.12.2026 · Furkan / ChatGPT (Codex) · `f9434d27` | `konu_zayiflik_raporu` sınıf ve okul kapsamlarında yalnız sınıfı bulunan öğrenci rolünü alır. 0197 uygulandı. Canlıda. Ekran kontrolü için M17 devir notuna bakın. |
 | Çalışan AI | ChatLLM (Abacus) Adım 0 SQL'leri + Adım 1–2 kodunu yazdı; Claude kontrol etti, migration'ları uyguladı, main'e aldı ve canlıya verdi |
 | Durum | Adım 1–4 **canlıda** (kod + 0171/0172/0173/0174). `ogrenci_aktivite_ozeti` RPC canlı DB'de, yetkileri doğrulandı ve **Rehber Radarı (`rehber-kapsam-listesi.ts`) ile Takip taraması (`rehber-takip-verisi.ts`) artık bunu kullanıyor** (Adım 4). Görev sayıları son 30 gün. Adım 0 ölçümü tamam (`max_rows = 1000`). **Ekranda deneme yapılmadı** (rehber hesabıyla Radar ve Takip Bildirimleri kontrol edilmeli). Denemeler (net hesabı) hâlâ JS'te toplanıyor |
 | Son ilgili commit | `main` (23.10): Adım 3 birleşimi — `a12e967a` (migration 0174, ChatLLM), `5c46a3fe` (TS yardımcıları + testler, ChatLLM), `747de74` (Claude: EXECUTE yetkisi PUBLIC'ten de kaldırıldı). Dal `faz1-adim3-0174` GitHub'da duruyor |
@@ -75,6 +77,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Alan | Kayıt |
 | --- | --- |
 | Amaç | Net düşüşü, ders düşüşü, sessizlik ve biriken görevden **gerekçeli öncelik sıralaması** (tek risk puanı yok — 07.10.2026 kararı, 23.10'da teyit edildi); kart üzerinden hızlı aksiyon (görüşme, hatırlatma, ödev) |
+| 19.12.2026 · Furkan / ChatGPT (Codex) · `f9434d27` | Rehber kapsamı, tarama, bildirim sayısı ve listesinde mezunlar hariç tutulur. Canlıda. Ekran kontrolü için M17 devir notuna bakın. |
 | Çalışan AI | Önceki oturumlar (ChatGPT/Claude — sohbet kaydı erişilemedi) |
 | Durum | Kısmen mevcut; canlı işleyiş testi yapılmadı. **Koddan doğrulandı (23.10):** ÖĞRENCİ düzeyinde gerekçeli öncelik sıralaması zaten var (Analiz Motoru, `oncelikSiralamasi`, `AnalizPaneli.tsx` içgörü kartında ilk 3); rehber/kurum düzeyinde bildirimleri birleştiren tek sıralama yok |
 | Son ilgili commit | 19–20 Ekim 2026 — "Rehber Takip Bildirimleri: ani net değişimi, ders düşüşü, sessizlik, biriken görev" (migration 0171 belirtiliyor); görüldü/ele alındı işlemleri |
@@ -136,6 +139,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Alan | Kayıt |
 | --- | --- |
 | Amaç | Lise ve dershane analiz ekranlarında anlam/doğruluk tutarlılığı (deneme türleri karışmasın, dönem filtresi tutarlı, kapsam etiketli); ortaokulda lise izleri kalmasın; yeni PDF biçiminin yapay zekâsız okunması |
+| 19.12.2026 · Furkan / ChatGPT (Codex) · `f9434d27` | Kurum performansı, sınıf analizi, konu durumu, öğrenci aktivitesi ve platformun son yedi gün aktif öğrenci sorgularında mezunlar dışarıda tutulur. Canlıda. Ekran kontrolü için M17 devir notuna bakın. |
 | Çalışan AI | Claude Code (bu oturum); diğer yapay zekâ yalnız "konu analizi boş durum" ve çift kurum incelemesini yazdı, Claude denetledi |
 | Durum | Kodda tamam, testli; **ekranda gerçek hesapla görülmedi**. Canlıya alma: bu kayıtla birlikte main'e (aşağıda devir notu) |
 | Lise/dershane | Kurum ana sayfası TYT ve AYT **ayrı** seriler (karma ortalama yok), kapsamı yetersiz hafta çizgiyi koparır ve her noktada n/toplam yazar (`dershane-ana-sayfa-hesap.ts`). Sınıf Analizi: deneme türü seçici, türün en yeni **ortak** denemesi varsayılan, ortalama yalnız seçili türde, kart adları ölçüm dilinde ve 3 grupta (`SinifAnaliziPanel.tsx`, `sinif-analizi.ts`). Öğrenci analizi: Bugün/Hafta/Ay seçilince deneme trendi + ders ortalaması görünür, "Gelişim | Denemeler" sekmeleri (`AnalizSekmeleri.tsx`), kısa özet / ayrıntılı yazdırma. Dershane müdürüne Sınıf Analizi menüsü. Sınıf yüzdeliği önce aynı denemede, yoksa "yaklaşık konum" etiketiyle (`analiz-kohort.ts`). Yayınevi yazımı (Paraf/PARAF/paraf) deneme kimliğini bölmesin diye `yayineviAnahtari` |
@@ -230,17 +234,20 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Alan | Değer |
 | --- | --- |
 | Talimat veren / Çalışan AI | Furkan / ChatGPT (Codex) |
-| Son commit | `027148b5` ve `bc921451` → [PR #12](https://github.com/SGEducoach/sf-educoach/pull/12) → `main` `515448b3` |
+| Önceki commit | `027148b5` ve `bc921451` → [PR #12](https://github.com/SGEducoach/sf-educoach/pull/12) → `main` `515448b3` |
+| Son commit | `21a66675` → #15 → `main` `f9434d27`. Kurum istatistikleri düzeltildi. Üç örnek geçmiş, öğrenci ve sınıf oluşturmadan `mezunlar.ornek_akademik_gecmis` içinde tutuluyor. Test satırları ayrı sayılır, SMS ve düzenleme işlemleri dışındadır. |
 | Mevcut durum | **Canlıda.** Moderatör “Mezun et” işlemini onaylayınca giriş kapanır. Otomatik liste aktarımı tek başına hesabı kapatmaz. `mezun` rolü arşiv için korunur. Öğrenci ve okul listesi kayıtları silinmez. Mezuniyet geri alınabilir. Önceden askıdaki hesap kapalı kalır. |
 | Bu oturumda yapılan | Mezun paneli, kişisel bilgi güncelleme işlemi ve giriş ekranındaki açıklama kaldırıldı. Kayıt ve gizlilik metinleri yenilendi. Rehberlik servisi ve müdür kendi kurumlarında **Mezun Takip → Akademik Geçmiş** üzerinden grafik ve tabloları açabilir. Görüntülemeler `admin_audit_log` tablosuna `mezun_akademik_gecmis` olarak kaydedilir. |
 | Rapor kapsamı | Eğitim yılı, sınav türü ve ders filtreleri. Deneme netleri ve hedefler, ders ortalamaları, kazanımlar, yazılılar, çalışma süreleri, soru dağılımı, görev tamamlama, son konu beyanları ve haftalık verimlilik. 60 deneme sınırı kaldırıldı. |
 | Kayıt bağlantısı | Öğrenci hesabına bağlı arşiv için mezuniyet onayı gerekir. Hesapsız okul listesi kaydına bağlı yazılılar da gösterilebilir. Yalnız isim veya okul numarası üzerinden eşleştirme yapılmaz. |
 | Kontrol / Sonraki adım | Örnek verilerle 15 kontrol geçti. Canlı giriş ve gizlilik sayfaları doğrulandı. Gerçek mezun kaydıyla rehber/müdür ekranı ve mezuniyetin geri alınması henüz doğrulanmadı. |
+| Örnek kayıt kontrolü | 18 yerel kontrol geçti. Her birinde 4 eğitim yılı, 100 TYT, 60 AYT ve 32 branş denemesi doğrulandı. **Furkan açıkça istemeden örnekleri silmeyin.** |
 
 ## 3. OTURUM GÜNLÜĞÜ
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M1 / M2 / M8 / M17 | Okul raporları ve rehberlik kapsamı düzeltildi. 0197 uygulandı. Elbistan BİST Fen Lisesi için üç yalıtılmış örnek mezun arşivi eklendi. | Vercel başarılı. 18 yerel test geçti. Ekleme öncesi ve sonrası 360 öğrenci, 16 sınıf, 1979 deneme, 40472 soru, 1528 görev, 26 yazılı sonucu, 295 konu çalışması değişmedi. Kullanıcı ekranı henüz doğrulanmadı. | `f9434d27` (#15) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | Ortak çalışma / AGENTS.md | Kök `AGENTS.md` dosyasına oturum başında güncel geçmişi ve ortak günlüğü okuma, bitişte aynı dosyayı güncelleme ve talimat veren kişiyi uygulayan araçtan ayrı belirtme kuralı eklendi. Furkan adı yalnızca kendi talimatları için kullanılır. | Next.js bloğu korundu. Yalnızca dokümantasyon değişti. Yeni oturumda otomatik okunması henüz doğrulanmadı. | `760683a8` |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Mezun Takip ve Akademik Geçmiş | Furkan’ın son kararıyla mezun girişi ve kişisel panel kaldırıldı. Moderatör onayıyla giriş kapanır. Rehberlik servisi ve müdür akademik geçmişi grafik ve tablolarla inceler. Kayıt ve gizlilik metinleri güncellendi. | 4 hesaplama, 7 erişim ve sayfalama, 4 mezuniyet kontrolü geçti. Vercel başarılı. Canlı giriş ve gizlilik doğrulandı. Gerçek mezunla ekran testi açık. | `027148b5` → `bc921451` → `515448b3` (#12) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Giriş açıklaması | Mezunların okul numarası ve şifreyle giriş yapabileceğini belirten metin güncellendi. Aynı gün Furkan’ın sonraki kararıyla bu açıklama #12 kapsamında kaldırıldı. | İlk metin canlıda görüldü. Son sürümde kaldırıldığı doğrulandı. | `67538b9e` |
@@ -347,6 +354,15 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ---
 
 ## 4. DEVİR NOTU
+
+### M17 örnek mezunlar — Furkan / ChatGPT (Codex), 19 Aralık 2026
+
+- `codex/mezun-istatistik-ve-ornek-arsiv` → `f9434d27`. **Furkan ayrıca silme talimatı verene kadar üç kaydı ve yapay verileri koruyun.** Süreli temizlik yok.
+- Yalnız Elbistan BİST Fen Lisesi, `mezunlar` tablosu, `ornek_akademik_gecmis.seri` değeri `sefu-m17-20261219-v1`. Temizlik yetkisi gelince okul ve seri ile birlikte şu üç sabit kimliği doğrulayın. İsim veya numara tek başına yeterli değildir.
+  - Test Ada Mezun · 99991 · `dec20261-2190-4917-b031-000000099991`
+  - Test Deniz Mezun · 99992 · `dec20261-2190-4917-b032-000000099992`
+  - Test Ekin Mezun · 99993 · `dec20261-2190-4917-b033-000000099993`
+- Test için kullanıcı, sınıf, gerçek sınav ve iletişim kaydı oluşturulmadı. Örnek raporlar arşiv arayüzünü gösterir. Öğrenci hesabından mezuniyete geçişi sınamaz. Açık kontrol rehber/müdür ekranında grafik ve filtreleri incelemek.
 
 ### Ortak çalışma günlüğü — Furkan / ChatGPT (Codex), 19 Aralık 2026
 
