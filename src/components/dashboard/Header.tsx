@@ -112,7 +112,7 @@ export async function Header({ ad, role, kurumTuru, brans, grupMu = false, okunm
                   müdür/admin için hep boş bir kutuya dönüyordu. Öğrenci/veli-
                   özel görünüme geri alındı (onlar gerçekten duyuru alıyor). */}
               {(role === "ogrenci" || role === "veli") && <MesajlarimIkonu baslangicSayisi={okunmamisMesajSayisi} />}
-              <form action={signOut}>
+              <form data-sefu-cikis="" action={signOut}>
                 <button type="submit" title="Çıkış yap"
                   className="sfec-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                   style={{ background: "rgba(255,255,255,0.06)", border: `2px solid ${BORDER}` }}>
