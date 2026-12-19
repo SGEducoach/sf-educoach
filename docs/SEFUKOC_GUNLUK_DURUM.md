@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (M1, M2, M8 ve M17 · Talimat: Furkan · Uygulama: ChatGPT / Codex)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7 kullanıcı araması incelemesi · Talimat veren Furkan · ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,7 +33,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | `main` `f9434d27` ([PR #15](https://github.com/SGEducoach/sf-educoach/pull/15)). Önceki ortak günlük protokolü #14 ile birleşti. |
+| Depodaki son commit (bu kayıt anı) | İnceleme sürümü `de0cc5e4` (#16). Son uygulama değişikliği `main` `f9434d27` ([PR #15](https://github.com/SGEducoach/sf-educoach/pull/15)). Önceki ortak günlük protokolü #14 ile birleşti. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
 | Canlı yayın doğrulaması | 19.12.2026 · Vercel, PR #11 ve #12 için başarılı. Furkan canlı admin ekranını, Codex giriş ve gizlilik sayfalarını doğruladı. Akademik Geçmiş gerçek mezun kaydıyla denenmedi. Önceki analiz ekranlarının rehber/müdür kontrolü açık. |
@@ -133,6 +133,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Bu oturumda yapılan (19.12.2026) | `SiteAyarlariYonetimi` kartı, yönetici sayfasından okuma, kaydetme action'ı, yardımcı modül/testi ve kök metadata'daki `keywords` kaldırıldı. Tema, bakım modu, ortaokul ayarı, ana sayfa ve diğer metadata alanları korundu. `0196_seo_anahtar_kelimelerini_kaldir.sql` yalnız `app_ayarlari` içindeki `seo_anahtar_kelimeler` anahtarını siler; geçmiş audit kayıtları korunur. |
 | Son ilgili SEO değişikliği | `9c34b1c6` → [PR #11](https://github.com/SGEducoach/sf-educoach/pull/11) → `main` `2d61327c`. Vercel başarılı. Canlı Supabase kontrolünde `seo_anahtar_kelimeler` için 0 satır bulundu. |
 | Başvuru belgesi | `docs/YONETIM_VE_ACIL_MUDAHALE.md` |
+| Kullanıcı araması · 19.12.2026 · Furkan / ChatGPT (Codex) | `de0cc5e4` incelemesi. Yönetici ekranında her metin değişiminde sunucu çağrısı yapılıyor. İlk karakter boş sorguya dönüyor. Sayfalama tarayıcıda, beklerken liste gizleniyor. Uygulama kodu değişmedi. |
 | Sonraki adım | SEO için bekleyen temizlik yok. Analiz modülüyle ilişkili “Bekleyen İşler” kartını risk sistemine bağla (M2). |
 
 ### M8 — Analiz Ekranları (lise/dershane/ortaokul) ve TG Fen Lisesi deneme PDF'i
@@ -247,6 +248,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Kullanıcı aramasında gecikme | KullaniciArama.tsx ve kullaniciAra incelendi. Her tuşta kurum kapsamı ve profil sorgusu tekrarlanıyor. Moderatör listesi yerel filtreleme kullanıyor. | İlgili iki sorgu kalıbında 254 çağrı, ortalama 100,5 ms, en yüksek 468,3 ms. Bunlar yalnız profil sorgusunun toplu istatistikleri. Uçtan uca süre ölçülmedi. | `de0cc5e4` incelemesi |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M1 / M2 / M8 / M17 | Okul raporları ve rehberlik kapsamı düzeltildi. 0197 uygulandı. Elbistan BİST Fen Lisesi için üç yalıtılmış örnek mezun arşivi eklendi. | Vercel başarılı. 18 yerel test geçti. Ekleme öncesi ve sonrası 360 öğrenci, 16 sınıf, 1979 deneme, 40472 soru, 1528 görev, 26 yazılı sonucu, 295 konu çalışması değişmedi. Kullanıcı ekranı henüz doğrulanmadı. | `f9434d27` (#15) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | Ortak çalışma / AGENTS.md | Kök `AGENTS.md` dosyasına oturum başında güncel geçmişi ve ortak günlüğü okuma, bitişte aynı dosyayı güncelleme ve talimat veren kişiyi uygulayan araçtan ayrı belirtme kuralı eklendi. Furkan adı yalnızca kendi talimatları için kullanılır. | Next.js bloğu korundu. Yalnızca dokümantasyon değişti. Yeni oturumda otomatik okunması henüz doğrulanmadı. | `760683a8` |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M17 / Mezun Takip ve Akademik Geçmiş | Furkan’ın son kararıyla mezun girişi ve kişisel panel kaldırıldı. Moderatör onayıyla giriş kapanır. Rehberlik servisi ve müdür akademik geçmişi grafik ve tablolarla inceler. Kayıt ve gizlilik metinleri güncellendi. | 4 hesaplama, 7 erişim ve sayfalama, 4 mezuniyet kontrolü geçti. Vercel başarılı. Canlı giriş ve gizlilik doğrulandı. Gerçek mezunla ekran testi açık. | `027148b5` → `bc921451` → `515448b3` (#12) |
@@ -354,6 +356,10 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ---
 
 ## 4. DEVİR NOTU
+
+### M7 kullanıcı araması — Furkan / ChatGPT (Codex), 19 Aralık 2026
+
+- `main` `de0cc5e4` üzerinde yalnızca inceleme yapıldı. Öneri, tam yüklenmiş kurum ve rol listesini tarayıcıda filtrelemek. 1000 satır sınırında eksik sonuç oluşmaması için büyük kapsamda gecikmeli sunucu araması ve eski yanıtları eleme değerlendirilebilir. Uygulama değişikliği yapılmadı.
 
 ### M17 örnek mezunlar — Furkan / ChatGPT (Codex), 19 Aralık 2026
 
