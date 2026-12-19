@@ -136,7 +136,7 @@ export async function moderatorOgrenciBilgisi(studentId: string, targetSchoolId?
   const [{ data: profil }, { data: veliBaglari }, sonGiris] = await Promise.all([
     admin.from("profiles").select("ad, kullanici_kodu, email, telefon, aktif").eq("id", studentId).maybeSingle(),
     admin.from("parent_students").select("parent_id").eq("student_id", studentId),
-    sonGirisMetni(admin, bakan.role as UserRole, ogrenci.id),
+    sonGirisMetni(admin, bakan.role as UserRole, studentId),
   ]);
   if (!profil) return { error: "Öğrenci profili bulunamadı.", bilgi: null };
   const veliIdleri = ((veliBaglari ?? []) as { parent_id: string }[]).map((v) => v.parent_id);
