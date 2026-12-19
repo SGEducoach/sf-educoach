@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 27 Ekim 2026 · Türkiye saati (M15: lise öğrenme gelişimi, canlı yayın onayı)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7: SEO anahtar kelime ayarının kaldırılması)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,7 +33,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | 27.10.2026 Codex oturumunda `git fetch` ile `origin/main = 999b9cb9` doğrulandı (ortaokul 0182 kaydı). M15 kodu bu temel üzerinde yerel `codex/lise-ogrenme-gelisimi` dalında `00042344`; GitHub'a/canlıya gönderilmedi. Son durum için `git log -1` |
+| Depodaki son commit (bu kayıt anı) | 19.12.2026 GitHub `main = 2685c5b5` doğrulandı (Oturma Planı: uzunlar son üç sıraya dağılır). SEO temizliği bu temel üzerinde `codex/seo-anahtar-kelimelerini-kaldir` dalında. Son canlı durum için GitHub/Vercel kontrolü gerekir |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
 | Canlı yayın doğrulaması | Vercel production Adım 5 birleşimi için kontrol edildi (aşağıdaki oturum günlüğü); ekranda (rehber/müdür hesabıyla) deneme **yapılmadı** |
@@ -125,10 +125,12 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | --- | --- |
 | Amaç | Yönetici iletişim, kullanıcı yönetimi, bekleyen işler, kurum yönetimi, duyurular |
 | Çalışan AI | Önceki oturumlar |
-| Durum | Son commit'lere göre yoğun geliştirilmiş; canlı doğrulama yapılmadı |
+| Durum | Son commit'lere göre yoğun geliştirilmiş; canlı doğrulama yapılmadı. 19.12.2026: Site Ayarları'ndaki SEO anahtar kelime özelliği kaldırıldı (ayrı dal; henüz canlıda doğrulanmadı). |
 | Son ilgili commit | 19–20 Ekim 2026 — Admin menü düzeni (İletişim tek sayfa, Kullanıcılar/Site grupları, Bekleyen İşler, Kurumları Yönet sekmeleri); kuruma özel deneme süresi ve Kullanıcı Yönetimi; Duyurular (Site İçi/WhatsApp, WhatsApp Genel Duyuru kartı, dosya ekleme); yan menü düzeltmeleri; "Ajandam" → "Okul İşlemleri" |
+| Bu oturumda yapılan (19.12.2026) | `SiteAyarlariYonetimi` kartı, yönetici sayfasından okuma, kaydetme action'ı, yardımcı modül/testi ve kök metadata'daki `keywords` kaldırıldı. Tema, bakım modu, ortaokul ayarı, ana sayfa ve diğer metadata alanları korundu. `0196_seo_anahtar_kelimelerini_kaldir.sql` yalnız `app_ayarlari` içindeki `seo_anahtar_kelimeler` anahtarını siler; geçmiş audit kayıtları korunur. |
+| Son ilgili SEO değişikliği | `codex/seo-anahtar-kelimelerini-kaldir` (güncel temel `2685c5b5`) |
 | Başvuru belgesi | `docs/YONETIM_VE_ACIL_MUDAHALE.md` |
-| Sonraki adım | Analiz modülüyle ilişkili "Bekleyen İşler" kartını risk sistemine bağla (M2) |
+| Sonraki adım | SEO temizliği: PR inceleme, tam build/test, merge ve canlı doğrulama; ardından 0196 migration'ının uygulanması. Analiz modülüyle ilişkili "Bekleyen İşler" kartını risk sistemine bağla (M2). |
 
 ### M8 — Analiz Ekranları (lise/dershane/ortaokul) ve TG Fen Lisesi deneme PDF'i
 | Alan | Kayıt |
@@ -227,6 +229,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT | Site Ayarları: SEO anahtar kelimelerini kaldırma | Admin kartı, okuma/yazma ve `meta keywords` kaldırıldı; kök metadata statik oldu, diğer alanlar değişmedi. Eski ayar kaydı için 0196 migration hazırlandı. | 879 kaynak/SQL dosyası referans taraması; değişen TS dosyalarının sözdizimi kontrolü; metadata karşılaştırması ve örnek SQL tablosunda tek anahtar/idempotent silme kontrolü başarılı. Tam build/vitest ve canlı doğrulama yapılamadı. | `codex/seo-anahtar-kelimelerini-kaldir` |
 | 19 Aralık 2026 (Europe/Istanbul) | Claude Code (SeFu Koç Müstakil PC) | Oturma Planı: uzunlar son üç sıraya dağılır + canlıya alma | Kullanıcı isteği: uzunlar son üç sıra içine dağıtılsın, önceki iş (son üç sıra, kısa-uzun ikilisi uzuna göre, tek sayfa çıktı) ile birlikte canlıya alınsın. Yapılan: kura cezasına `uzunDagilim` (60): arka bölgede oturması gerekenler (uzunlar ve arkada oturan ikili eşleri) son üç sıraya açık yer sayısıyla orantılı dağılır, payından fazla/eksik her öğrenci cezalı; dal güncel main ile birleştirildi (günlük çakışması iki taraf korunarak çözüldü). | tsc temiz, eslint temiz, vitest 120 dosya / 1283 test geçti (2 yeni dağılım testi: 6 uzun → 2-2-2, uzun ikilisi dahil); 36 öğrencili en ağır kura ≈ 0,5 sn. Doğrulanmadı: gerçek hesapla kura ve yazıcı çıktısı | `claude/oturma-bolge-cikti` → main |
 | 18 Aralık 2026 (Europe/Istanbul) | Claude Code (bulut oturumu) | Öğrenci kaydı (signup) hata mesajları | Kullanıcı: rehberlik servisinin bazı 9. sınıf kayıtları başarısız olmuş. Teşhis (Supabase auth günlükleri): 18.12 14.16–14.47 arası okul ağından öğrenci kendi kaydında 44 başarısız deneme — 26'sı "resmî öğrenci listesinde eşleşme yok" (ad listedekiyle uyuşmuyor), 18'i (81 saniyede) `students_school_id_okul_no_key` çakışması (o resmî numarayla zaten hesap var; sabah 09.35–09.53 rehber/moderatör 9-D'ye 13 hesap açmıştı, hiçbiri henüz giriş yapmadı). Sunucu (Vercel) hatası yok. Supabase tetikleyici hatasını gizleyip "Database error saving new user" döndürdüğü için öğrenci İngilizce, nedensiz hata görüp tekrar denedi. Bugün 36 hesap açıldı (13 moderatör + 23 öğrenci, 9. sınıflardan 11). Düzeltme: `ogrenci-kayit-actions.ts` kayıttan önce aynı kuralla (izinli_ogrenci_resmi_kaydi RPC + resmî numarayla hesap var mı) kontrol edip Türkçe neden söyler; `kayit-hatalari.ts` kalan Supabase hatalarını Türkçeye çevirir. Yanıtta başka öğrencinin bilgisi dönmez; asıl karar tetikleyicide. | tsc (yalnız eski layout hatası), eslint temiz, vitest 120 dosya / 1280 test (6 yeni); canlı veride SQL ile: rastgele 60 resmî kayıt adıyla kendi satırına eşleşti, uydurma ad boş döndü. Doğrulanmadı: ekranda gerçek kayıt denemesi | `claude/kayit-hata-mesaji` |
 | 17 Aralık 2026 (Europe/Istanbul) | Claude Code (bulut oturumu) | Sınıf analizi deneme listesi | PR #8 (Deneme Karşılaştırması grafiği) canlıda (`6ca0bd00`, production başarılı). Yeni istek: deneme listelerinde tüm denemeleri kapsayan seçenek en altta, en üste alınsın, en yeni deneme onun altından başlasın. `SinifAnaliziPanel.tsx`: "Kişisel deneme ortalaması" seçeneği listenin başına alındı; denemeler zaten en yeniden eskiye sıralı (`sinif-analizi-verisi.ts`). Varsayılan seçim değişmedi (o türün en yeni ortak denemesi). `DenemeKonuAnalizi.tsx`'teki "Tüm denemeler" zaten en üstte ve yeniden eskiye. | tsc (yalnız eski layout hatası), eslint (yalnız önceden var olan kullanılmayan değişken uyarısı), vitest 1274 test geçti. Doğrulanmadı: ekranda gerçek hesapla | `claude/deneme-ortalama-ustte` |
@@ -329,6 +332,11 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ---
 
 ## 4. DEVİR NOTU
+
+### SEO anahtar kelime ayarının kaldırılması — ChatGPT, 19 Aralık 2026
+
+- Dal `codex/seo-anahtar-kelimelerini-kaldir`, temel `2685c5b5`. Diğer SEO metadata, görünür içerikler ve site ayarları korundu.
+- GitHub üzerinden güncel kaynak tarandı; tam yerel çalışma kopyası ve bağımlılıklar bulunamadığı için build/vitest ve canlı admin ekranı doğrulanmadı. PR birleştirilip kod canlıya alındıktan sonra 0196 migration'ı uygulanabilir; migration uygulanmasa da eski ayar kod tarafından artık okunmaz.
 
 ### Yerel SEO "elbistan koçluk" — Claude Code (bulut oturumu), 17 Aralık 2026
 
