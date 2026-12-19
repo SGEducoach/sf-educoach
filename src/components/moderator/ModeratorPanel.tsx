@@ -581,7 +581,8 @@ function ModeratorOgrenciBilgileri({ studentId, schoolId }: { studentId: string;
       <Satir etiket="Ad soyad">{bilgi.ad}</Satir>
       <Satir etiket="Kullanıcı kodu">{bilgi.kullaniciKodu}</Satir>
       <Satir etiket="Okul no / sınıf">{bilgi.okulNo ?? "—"} · {bilgi.sinif ?? "Sınıfsız"}</Satir>
-      <Satir etiket="Hesap">{bilgi.aktif ? "Aktif" : "Pasif"}{bilgi.sonGiris ? ` · son giriş ${bilgi.sonGiris.split("-").reverse().join(".")}` : " · hiç giriş yapmadı"}</Satir>
+      <Satir etiket="Hesap">{bilgi.aktif ? "Aktif" : "Pasif"}</Satir>
+      {bilgi.sonGiris && <Satir etiket="Son giriş">{bilgi.sonGiris}</Satir>}
       <Satir etiket="E-posta">{bilgi.eposta ?? <span style={{ color: TEXT_MUTED }}>Kayıtlı değil</span>}</Satir>
       <Satir etiket="Telefon">{tel(studentId, bilgi.telefonMaskeli)}</Satir>
       {bilgi.veliler.length === 0

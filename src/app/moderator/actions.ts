@@ -1,5 +1,6 @@
 "use server";
 
+import { sonGirisMetni } from "@/lib/ogrenci-son-giris";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { SINIF_SEVIYELERI } from "@/lib/types";
@@ -104,7 +105,7 @@ export async function moderatorOgrenciKayitlari(studentId: string, targetSchoolI
 // ——— Öğrenci bilgileri (KVKK sınırında) — kullanıcı kararı 13.11.2026 ———
 // Moderatör kurum yetkilisi olarak hesap ve iletişim işlerini yürütür; bunun
 // için GEREKEN bilgiler gösterilir: kimlik/hesap (ad, kullanıcı kodu, okul no,
-// sınıf, hesap durumu, son giriş günü), e-posta, maskeli telefon ve bağlı
+// sınıf, hesap durumu, son giriş zamanı), e-posta, maskeli telefon ve bağlı
 // velilerin adı + maskeli telefonu. Akademik/rehberlik verisi (hedef bölüm,
 // hedef netler, analiz) BİLEREK yok — moderatörlük görevi için gerekli değil
 // (KVKK m.4 ölçülülük). Tam telefon yalnız "Göster" ile açılır ve her açılış
@@ -123,13 +124,19 @@ export interface ModeratorOgrenciBilgisi {
 }
 
 export async function moderatorOgrenciBilgisi(studentId: string, targetSchoolId?: string): Promise<{ error: string | null; bilgi: ModeratorOgrenciBilgisi | null }> {
-  const { admin, schoolId } = await requireModerator(targetSchoolId);
-  const { data: ogrenci } = await admin.from("students").select("okul_no, classes(seviye, sube)").eq("id", studentId).eq("school_id", schoolId).maybeSingle();
+  const { admin, schoolId, user } = await requireModerator(targetSchoolId);
+  const [{ data: ogrenci }, { data: bakan }] = await Promise.all([
+    admin.from("students").select("okul_no, classes(seviye, sube)").eq("id", studentId).eq("school_id", schoolId).maybeSingle(),
+    admin.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+  ]);
+  if (!bakan || !["admin", "ogretmen", "mudur", "veli"].includes(bakan.role)) {
+    return { error: "Öğrenci bilgilerini görme yetkiniz yok.", bilgi: null };
+  }
   if (!ogrenci) return { error: "Öğrenci bu kuruma ait değil.", bilgi: null };
-  const [{ data: profil }, { data: veliBaglari }, { data: sonGun }] = await Promise.all([
+  const [{ data: profil }, { data: veliBaglari }, sonGiris] = await Promise.all([
     admin.from("profiles").select("ad, kullanici_kodu, email, telefon, aktif").eq("id", studentId).maybeSingle(),
     admin.from("parent_students").select("parent_id").eq("student_id", studentId),
-    admin.from("kullanici_aktif_gunler").select("gun").eq("user_id", studentId).order("gun", { ascending: false }).limit(1).maybeSingle(),
+    sonGirisMetni(admin, bakan.role as UserRole, ogrenci.id),
   ]);
   if (!profil) return { error: "Öğrenci profili bulunamadı.", bilgi: null };
   const veliIdleri = ((veliBaglari ?? []) as { parent_id: string }[]).map((v) => v.parent_id);
@@ -144,7 +151,7 @@ export async function moderatorOgrenciBilgisi(studentId: string, targetSchoolId?
       sinif: sinif ? `${sinif.seviye}-${sinif.sube}` : null, aktif: profil.aktif !== false,
       eposta: teslimEdilebilirEpostaMi(profil.email) ? profil.email : null,
       telefonMaskeli: telefonMaskele(profil.telefon),
-      sonGiris: (sonGun as { gun: string } | null)?.gun ?? null,
+      sonGiris,
       veliler: ((veliProfilleri ?? []) as { id: string; ad: string; telefon: string | null }[])
         .map((v) => ({ id: v.id, ad: v.ad, telefonMaskeli: telefonMaskele(v.telefon) })),
     },

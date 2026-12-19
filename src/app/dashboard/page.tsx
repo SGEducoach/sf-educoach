@@ -1,3 +1,4 @@
+import { OgrenciSonGiris } from "@/components/dashboard/OgrenciSonGiris";
 import Link from "next/link";
 import { BarChart3, CalendarCheck2, ChevronLeft, ListChecks, Sparkles, Target } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -1422,6 +1423,7 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: TEXT_MUTED }}>
               <span>Sınıf: <strong style={{ color: TEXT }}>{o.classes ? `${o.classes.seviye}-${o.classes.sube}` : "—"}</strong></span>
               <span>Öğrenci no: <strong style={{ color: TEXT }}>{o.okul_no || "—"}</strong></span>
+              <OgrenciSonGiris rol={role} studentId={o.id} />
             </div>
             <IlkokulGelisimRaporu rapor={ilkokulRaporu} />
           </div>
@@ -1463,6 +1465,7 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
             <span>Okul: <strong style={{ color: TEXT }}>{o.schools?.ad ?? "—"}</strong></span>
             <span>Sınıf: <strong style={{ color: TEXT }}>{o.classes ? `${o.classes.seviye}-${o.classes.sube}` : "—"}</strong></span>
             <span>{o.schools?.tur === "dershane" ? "Kullanıcı adı" : "Öğrenci no"}: <strong style={{ color: TEXT }}>{o.okul_no || "—"}</strong></span>
+            <OgrenciSonGiris rol={role} studentId={o.id} />
           </div>
           {/* Kendi denemeni yükle (02.12.2026): rehber öğretmen öğrencinin dershane karnesini yükler. */}
           {rehberOgretmenMi && !ortaokulRaporu && <div className="print:hidden"><KarneYukleKarti ogrenciId={secilenOgrenciId} baslik="Karneden Deneme Yükle" /></div>}
@@ -1948,6 +1951,7 @@ async function VeliIcerik({ userId, ad, secilenOgrenciId, donem, aktifBolum }: {
             })}
           </div>
         )}
+        {seciliCocuk?.students && <div className="mt-3"><OgrenciSonGiris rol="veli" studentId={seciliCocuk.students.id} /></div>}
       </div>
 
       {ilkokulRaporu && seciliCocuk?.students && (
