@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7/M8 öğrenci son giriş bilgisi · Talimat veren Furkan · ChatGPT / Codex)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7/M8 son giriş canlı yayını · Talimat veren Furkan · ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,7 +33,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | `main` `ebefd995` (#19). Son giriş özelliği `5268c4b8` ([PR #20](https://github.com/SGEducoach/sf-educoach/pull/20)) önizlemede. 0198 ve canlı yayın bekliyor. |
+| Depodaki son commit (bu kayıt anı) | `main` `cea81709`. Son giriş özelliği `5268c4b8` ([PR #20](https://github.com/SGEducoach/sf-educoach/pull/20)) canlıda. 0198 uygulandı. |
 | Kullanıcı araması | #18 (`c2e89261`) canlıda. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
@@ -134,7 +134,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Bu oturumda yapılan (19.12.2026) | `SiteAyarlariYonetimi` kartı, yönetici sayfasından okuma, kaydetme action'ı, yardımcı modül/testi ve kök metadata'daki `keywords` kaldırıldı. Tema, bakım modu, ortaokul ayarı, ana sayfa ve diğer metadata alanları korundu. `0196_seo_anahtar_kelimelerini_kaldir.sql` yalnız `app_ayarlari` içindeki `seo_anahtar_kelimeler` anahtarını siler; geçmiş audit kayıtları korunur. |
 | Son ilgili SEO değişikliği | `9c34b1c6` → [PR #11](https://github.com/SGEducoach/sf-educoach/pull/11) → `main` `2d61327c`. Vercel başarılı. Canlı Supabase kontrolünde `seo_anahtar_kelimeler` için 0 satır bulundu. |
 | Başvuru belgesi | `docs/YONETIM_VE_ACIL_MUDAHALE.md` |
-| Son giriş · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `5268c4b8` · Yetkili yönetici ve moderatör öğrenci ekranında son giriş tarih ve saati. Önizleme başarılı. 0198 henüz uygulanmadı. |
+| Son giriş · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `5268c4b8` · Yetkili yönetici ve moderatör öğrenci ekranında son giriş tarih ve saati. `cea81709` canlıda. 0198 ile 409 geçmiş kayıt aktarıldı. |
 | Hızlı arama · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `10a24548` → `c2e89261` canlıda. Seçilen kurumda 2.500 üyeye kadar yerel filtreleme, daha büyük listelerde 300 ms gecikmeli sunucu sayfalaması. Yönetim ayrıntıları kişi seçilince yükleniyor. Sonraki adım yönetici ekranında mobil ve masaüstü kontrolü. |
 | Kullanıcı araması · 19.12.2026 · Furkan / ChatGPT (Codex) | `de0cc5e4` incelemesi. Yönetici ekranında her metin değişiminde sunucu çağrısı yapılıyor. İlk karakter boş sorguya dönüyor. Sayfalama tarayıcıda, beklerken liste gizleniyor. Uygulama kodu değişmedi. |
 | Sonraki adım | SEO için bekleyen temizlik yok. Analiz modülüyle ilişkili “Bekleyen İşler” kartını risk sistemine bağla (M2). |
@@ -142,7 +142,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ### M8 — Analiz Ekranları (lise/dershane/ortaokul) ve TG Fen Lisesi deneme PDF'i
 | Alan | Kayıt |
 | --- | --- |
-| Son giriş · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `5268c4b8` · Öğretmen, müdür ve veli yalnızca kapsamındaki öğrenci için Türkiye saatiyle son girişi görür. Öğrenci panelinde yer almaz. Yayın ve hesaplarla doğrulama bekliyor. |
+| Son giriş · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `5268c4b8` · Öğretmen, müdür ve veli yalnızca kapsamındaki öğrenci için Türkiye saatiyle son girişi görür. Öğrenci panelinde yer almaz. `cea81709` canlıda. Gerçek hesaplarla ekran kontrolü bekliyor. |
 | Amaç | Lise ve dershane analiz ekranlarında anlam/doğruluk tutarlılığı (deneme türleri karışmasın, dönem filtresi tutarlı, kapsam etiketli); ortaokulda lise izleri kalmasın; yeni PDF biçiminin yapay zekâsız okunması |
 | 19.12.2026 · Furkan / ChatGPT (Codex) · `f9434d27` | Kurum performansı, sınıf analizi, konu durumu, öğrenci aktivitesi ve platformun son yedi gün aktif öğrenci sorgularında mezunlar dışarıda tutulur. Canlıda. Ekran kontrolü için M17 devir notuna bakın. |
 | Çalışan AI | Claude Code (bu oturum); diğer yapay zekâ yalnız "konu analizi boş durum" ve çift kurum incelemesini yazdı, Claude denetledi |
@@ -252,6 +252,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / M8 · Son giriş canlı yayını | Supabase 0198 uygulandı, #20 ana dala birleştirildi. | Vercel canlı dağıtımı başarılı. 409 tekil geçmiş kayıt doğrulandı. RLS etkin, anon ve authenticated tabloya erişemiyor, service_role okuma ve yazma yetkisine sahip. Gerçek hesaplarla ekran testi yapılmadı. | `bf8fb184` → `cea81709` (#20) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / M8 · Öğrenci profilinde son giriş | Başarılı girişten sonra tek satır güncellenir. 0198 sadece sunucudan erişilebilir. Eski kimlik doğrulamaları sonraki etkinlik koşuluyla ayrı etiketlenir. | Node ile dört test ve sekiz giriş senaryosu geçti. Geçici SQL tablolarında aktarım, yetkiler, RLS ve tek satır güncelleme doğrulandı. Moderatör kimliği düzeltildikten sonra Vercel önizlemesi başarılı. Canlıya alınmadı. | `5268c4b8` (#20) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Hızlı kullanıcı aramasının canlı yayını | #18 ana dala birleştirildi. Veritabanına müdahale edilmedi. | Vercel önizleme ve canlı dağıtım durumu başarılı. Oturum açılmış yönetici ekranında ve mobil cihazda ölçüm yapılmadı. | `f7c94dd9` → `c2e89261` (#18) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Hızlı kullanıcı araması | Kurum özeti, ilk harften arama, sınıf ve branş filtreleri, 20/50/100 sayfalama, düzenleme sonrası yenileme ve eski yanıtları eleme eklendi. | Üç test Node ile geçti. Yapay sorgu katmanında 362, 1001, 2500, 2501 ve 5000 kayıt denendi. Vercel önizlemesi başarılı. Gerçek cihazda ölçüm ve canlı yayın yapılmadı. | `codex/yonetici-hizli-arama` · `10a24548` (#18) |
@@ -366,7 +367,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 ### M7/M8 öğrenci son giriş bilgisi — Furkan / ChatGPT (Codex), 19 Aralık 2026
 
-- `codex/ogrenci-son-giris` · `5268c4b8` · #20. Yayın öncesinde `supabase/migrations/0198_ogrenci_son_giris.sql` uygulanmalı. Canlı veritabanında kalıcı değişiklik yapılmadı.
+- `codex/ogrenci-son-giris` · `5268c4b8` · #20. `supabase/migrations/0198_ogrenci_son_giris.sql` uygulandı. [Vercel canlı yayını](https://vercel.com/sg-educoach/sefukoc/CDqf8pEqikFa24zdMnY8sjKFD8W6) başarılı (`cea81709`).
 - Öğrenci, veli, öğretmen, müdür, moderatör ve yönetici hesaplarıyla ekran ve kurum kapsamı kontrolü bekliyor. Eski kimlik doğrulaması kesin SeFu kabul zamanı değildir. Yeni başarılı öğrenci girişiyle bu etiket kalkar.
 
 ### M7 hızlı kullanıcı araması — Furkan / ChatGPT (Codex), 19 Aralık 2026
