@@ -321,6 +321,8 @@ export async function moderatorKullanicilariGetir(targetSchoolId?: string): Prom
 export async function moderatorAktiflikDegistir(targetId: string, aktif: boolean, targetSchoolId?: string) {
   const { user, admin, schoolId } = await requireModerator(targetSchoolId);
   if (targetId === user.id || !(await hedefOkuldaMi(admin, schoolId, targetId))) return { error: "Bu kullanıcı için yetkiniz yok." };
+  const { data: hedefRol } = await admin.from("profiles").select("role").eq("id", targetId).maybeSingle();
+  if (!hedefRol || hedefRol.role === "mezun") return { error: "Önce mezuniyet işlemini geri alın." };
   const { error } = await admin.auth.admin.updateUserById(targetId, { ban_duration: aktif ? "none" : "87600h" });
   if (error) return { error: error.message };
   await admin.from("profiles").update({ aktif }).eq("id", targetId).neq("role", "admin");
@@ -348,7 +350,8 @@ export async function moderatorYurtDurumuDegistir(targetId: string, yurtOgrencis
 export async function moderatorSifreSifirla(targetId: string, targetSchoolId?: string) {
   const { user, admin, schoolId } = await requireModerator(targetSchoolId);
   if (targetId === user.id || !(await hedefOkuldaMi(admin, schoolId, targetId))) return { error: "Bu kullanıcı için yetkiniz yok.", sifre: null };
-  const { data: hedef } = await admin.from("profiles").select("email").eq("id", targetId).neq("role", "admin").maybeSingle();
+  const { data: hedef } = await admin.from("profiles").select("email,role").eq("id", targetId).neq("role", "admin").maybeSingle();
+  if (hedef?.role === "mezun") return { error: "Mezun girişi kapalı.", sifre: null };
   if (!hedef || !teslimEdilebilirEpostaMi(hedef.email)) return { error: "Önce kullanıcıya geçerli bir e-posta adresi kaydedin.", sifre: null };
   const sifre = rastgeleSifre();
   const { error } = await admin.auth.admin.updateUserById(targetId, { password: sifre });
@@ -385,7 +388,8 @@ export async function moderatorHesapSil(targetId: string, targetSchoolId?: strin
 export async function moderatorSifreBelirle(targetId: string, yeniSifre: string, targetSchoolId?: string) {
   const { user, admin, schoolId } = await requireModerator(targetSchoolId);
   if (targetId === user.id || !(await hedefOkuldaMi(admin, schoolId, targetId))) return { error: "Bu kullanıcı için yetkiniz yok." };
-  const { data: hedef } = await admin.from("profiles").select("email").eq("id", targetId).neq("role", "admin").maybeSingle();
+  const { data: hedef } = await admin.from("profiles").select("email,role").eq("id", targetId).neq("role", "admin").maybeSingle();
+  if (hedef?.role === "mezun") return { error: "Mezun girişi kapalı." };
   if (!hedef || !teslimEdilebilirEpostaMi(hedef.email)) return { error: "Önce kullanıcıya geçerli bir e-posta adresi kaydedin." };
   if (!sifreGecerliMi(yeniSifre)) return { error: "Şifre en az 8 karakter olmalı; harf, rakam ve özel işaret içermeli." };
   const { error } = await admin.auth.admin.updateUserById(targetId, { password: yeniSifre });

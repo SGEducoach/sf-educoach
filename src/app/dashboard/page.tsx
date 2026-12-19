@@ -86,7 +86,6 @@ import { rehberKapsamListesiGetir } from "@/lib/rehber-kapsam-listesi";
 import { AltSekmeCubugu } from "@/components/dashboard/AltSekmeCubugu";
 import { SmsBolumu } from "@/components/dashboard/SmsBolumu";
 import { MezunTakipBolumu } from "@/components/dashboard/MezunTakipBolumu";
-import { MezunPaneli } from "@/components/dashboard/MezunPaneli";
 import { KoclukBolumu } from "@/components/dashboard/KoclukBolumu";
 import { OgrenciKoclukKarti } from "@/components/dashboard/OgrenciKoclukKarti";
 import { ogrenciKoclugunuGetir, type OgrenciKoclugu } from "@/lib/kocluk-verisi";
@@ -173,18 +172,7 @@ export default async function DashboardPage({
   const role = profile.role as UserRole;
   // Admin artık normal akışta hiç görünmez — tek kontrol noktası /yonetici'dir.
   if (role === "admin") redirect("/yonetici");
-  // Mezun (migration 0188): tek sayfalık panel — kendi bilgileri, deneme geçmişi, şifre.
-  if (role === "mezun") {
-    return (
-      <div className="sfec-dashboard-shell min-h-dvh w-full flex-1 flex flex-col">
-        <Header ad={profile.ad} role={role} aktifBolum="ozet" />
-        <ZorunluSifreDegisikligiKapisi gecici={profile.gecici_sifre} />
-        <main id="ana-icerik" className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-          <MezunPaneli userId={user.id} ad={profile.ad} />
-        </main>
-      </div>
-    );
-  }
+  if (role === "mezun") redirect("/login");
   const teyitliOgretmenEpostasi = typeof user.user_metadata?.sifre_eposta_teyit_email === "string"
     ? user.user_metadata.sifre_eposta_teyit_email.toLowerCase()
     : null;

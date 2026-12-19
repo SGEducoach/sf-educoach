@@ -68,8 +68,17 @@ export async function updateSession(request: NextRequest) {
     || pathname === "/moderator" || pathname.startsWith("/moderator/")
     || (pathname.startsWith("/api/") && pathname !== "/api/giris");
   const moderatorIstekMi = pathname === "/moderator" || pathname.startsWith("/moderator/");
+  const profil = user && (kurumIstekMi || pathname.startsWith("/yonetici") || pathname === "/login")
+    ? (await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()).data : null;
+  if (user && profil?.role === "mezun") {
+    await supabase.auth.signOut({ scope: "local" });
+    const yanit = request.method !== "GET" || pathname.startsWith("/api/")
+      ? NextResponse.json({ error: "Oturum kapalı." }, { status: 403 })
+      : pathname === "/login" ? supabaseResponse : NextResponse.redirect(new URL("/login", request.url));
+    if (yanit !== supabaseResponse) supabaseResponse.cookies.getAll().forEach((c) => yanit.cookies.set(c));
+    return yanit;
+  }
   if (user && ((request.method === "POST" && kurumIstekMi) || moderatorIstekMi)) {
-    const { data: profil } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profil && profil.role !== "admin") {
       let kurum: { aktif: boolean; manuelAktif: boolean; kullanimBitisTarihi: string | null; denemeBitisTarihi: string | null; grupMu: boolean; modulYetkileri: KurumModulYetkileri } | undefined;
       if (moderatorIstekMi) {

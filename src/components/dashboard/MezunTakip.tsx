@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download, FileUp, GraduationCap, MessageSquare, Pencil, Plus, Search, Trash2, X } from "lucide-react";
@@ -14,6 +15,8 @@ import {
 // Mezun Takip (kullanıcı isteği 30.10.2026): rehberlik servisi ve müdür
 // mezunların iletişim ve güncel durum bilgisini izler, düzenler, PDF ile
 // toplu ekler ve seçtiklerine SMS gönderir.
+
+const AkademikGecmis = dynamic(() => import("./AkademikGecmis"), { ssr: false, loading: () => <p role="status">Akademik geçmiş açılıyor…</p> });
 
 type SmsDurumu = "hazir" | "kapali" | "baglantisiz";
 
@@ -45,6 +48,7 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
   const router = useRouter();
   // Liste her işlemin yanıtındaki güncel listeyle hemen yenilenir; sayfa
   // yenilenince sunucudan gelen liste yine esas alınır.
+  const [arsiv, arsivSec] = useState<MezunKaydi | null>(null);
   const [mezunlar, setMezunlar] = useState(sunucudan);
   const [oncekiSunucu, setOncekiSunucu] = useState(sunucudan);
   if (sunucudan !== oncekiSunucu) {
@@ -140,6 +144,7 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
 
   return (
     <div className="flex flex-col gap-4">
+      {arsiv && <AkademikGecmis key={arsiv.id} id={arsiv.id} ad={arsiv.ad + " " + arsiv.soyad} kapat={() => arsivSec(null)}/> }
       <div className="rounded-3xl p-5 flex flex-col gap-3" style={kutu}>
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-2xl" style={{ background: MINT_BG }}>
@@ -223,6 +228,8 @@ export function MezunTakip({ mezunlar: sunucudan, smsDurumu, buYil }: { mezunlar
                       <span className="ml-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold" style={{ background: m.kaynak === "otomatik" ? SKY_BG : BG1_ALT, color: TEXT_MUTED }}>
                         {MEZUN_KAYNAK_ETIKETI[m.kaynak]}{m.okulNo ? ` · ${m.okulNo}` : ""}
                       </span>
+                      <button type="button" className="block mt-1 rounded-lg px-2 py-1.5 text-xs font-bold" style={{ background: MINT_BG, color: TEXT }}
+                        aria-label={m.ad + " " + m.soyad + " Akademik Geçmiş"} onClick={() => arsivSec(m)}>Akademik Geçmiş</button>
                     </td>
                     <td className="px-2 py-1.5">{m.mezuniyetYili}</td>
                     <td className="px-2 py-1.5">{[m.il, m.ilce].filter(Boolean).join(" / ")}</td>
