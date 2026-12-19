@@ -1,6 +1,6 @@
 # SEFUKOC.COM — GÜNLÜK DURUM KAYDI
 
-Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7 hızlı kullanıcı araması · Talimat veren Furkan · ChatGPT / Codex)
+Son güncelleme: 19 Aralık 2026 · Türkiye saati (M7 hızlı kullanıcı araması canlı yayını · Talimat veren Furkan · ChatGPT / Codex)
 Depo: https://github.com/SGEducoach/sf-educoach (dal: main)
 Bağlı ana dosya: SEFUKOC_MERKEZ_PROJE.md (depoda `docs/SEFUKOC_MERKEZ_PROJE.md`)
 
@@ -33,7 +33,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 
 | Alan | Değer |
 | --- | --- |
-| Depodaki son commit (bu kayıt anı) | `main` `f4596298` (#17). M7 uygulama kodu `10a24548` ([PR #18](https://github.com/SGEducoach/sf-educoach/pull/18)). Vercel önizlemesi başarılı, henüz canlıda değil. |
+| Depodaki son commit (bu kayıt anı) | `main` `c2e89261` · M7 uygulama kodu `10a24548` ([PR #18](https://github.com/SGEducoach/sf-educoach/pull/18)). Vercel canlı yayını başarılı. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
 | Teknoloji | Next.js 16, TypeScript, Tailwind v4, Supabase, Claude API, Resend, Web Push/PWA |
 | Canlı yayın doğrulaması | 19.12.2026 · Vercel, PR #11 ve #12 için başarılı. Furkan canlı admin ekranını, Codex giriş ve gizlilik sayfalarını doğruladı. Akademik Geçmiş gerçek mezun kaydıyla denenmedi. Önceki analiz ekranlarının rehber/müdür kontrolü açık. |
@@ -133,7 +133,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Bu oturumda yapılan (19.12.2026) | `SiteAyarlariYonetimi` kartı, yönetici sayfasından okuma, kaydetme action'ı, yardımcı modül/testi ve kök metadata'daki `keywords` kaldırıldı. Tema, bakım modu, ortaokul ayarı, ana sayfa ve diğer metadata alanları korundu. `0196_seo_anahtar_kelimelerini_kaldir.sql` yalnız `app_ayarlari` içindeki `seo_anahtar_kelimeler` anahtarını siler; geçmiş audit kayıtları korunur. |
 | Son ilgili SEO değişikliği | `9c34b1c6` → [PR #11](https://github.com/SGEducoach/sf-educoach/pull/11) → `main` `2d61327c`. Vercel başarılı. Canlı Supabase kontrolünde `seo_anahtar_kelimeler` için 0 satır bulundu. |
 | Başvuru belgesi | `docs/YONETIM_VE_ACIL_MUDAHALE.md` |
-| Hızlı arama · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `10a24548` · Seçilen kurumda 2.500 üyeye kadar yerel filtreleme, daha büyük listelerde 300 ms gecikmeli sunucu sayfalaması. Yönetim ayrıntıları kişi seçilince yükleniyor. Sonraki adım yönetici ekranında mobil ve masaüstü kontrolü. |
+| Hızlı arama · 19.12.2026 · ChatGPT (Codex) · Talimat veren Furkan | `10a24548` → `c2e89261` canlıda. Seçilen kurumda 2.500 üyeye kadar yerel filtreleme, daha büyük listelerde 300 ms gecikmeli sunucu sayfalaması. Yönetim ayrıntıları kişi seçilince yükleniyor. Sonraki adım yönetici ekranında mobil ve masaüstü kontrolü. |
 | Kullanıcı araması · 19.12.2026 · Furkan / ChatGPT (Codex) | `de0cc5e4` incelemesi. Yönetici ekranında her metin değişiminde sunucu çağrısı yapılıyor. İlk karakter boş sorguya dönüyor. Sayfalama tarayıcıda, beklerken liste gizleniyor. Uygulama kodu değişmedi. |
 | Sonraki adım | SEO için bekleyen temizlik yok. Analiz modülüyle ilişkili “Bekleyen İşler” kartını risk sistemine bağla (M2). |
 
@@ -249,6 +249,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Hızlı kullanıcı aramasının canlı yayını | #18 ana dala birleştirildi. Veritabanına müdahale edilmedi. | Vercel önizleme ve canlı dağıtım durumu başarılı. Oturum açılmış yönetici ekranında ve mobil cihazda ölçüm yapılmadı. | `f7c94dd9` → `c2e89261` (#18) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Hızlı kullanıcı araması | Kurum özeti, ilk harften arama, sınıf ve branş filtreleri, 20/50/100 sayfalama, düzenleme sonrası yenileme ve eski yanıtları eleme eklendi. | Üç test Node ile geçti. Yapay sorgu katmanında 362, 1001, 2500, 2501 ve 5000 kayıt denendi. Vercel önizlemesi başarılı. Gerçek cihazda ölçüm ve canlı yayın yapılmadı. | `codex/yonetici-hizli-arama` · `10a24548` (#18) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Kullanıcı aramasında gecikme | KullaniciArama.tsx ve kullaniciAra incelendi. Her tuşta kurum kapsamı ve profil sorgusu tekrarlanıyor. Moderatör listesi yerel filtreleme kullanıyor. | İlgili iki sorgu kalıbında 254 çağrı, ortalama 100,5 ms, en yüksek 468,3 ms. Bunlar yalnız profil sorgusunun toplu istatistikleri. Uçtan uca süre ölçülmedi. | `de0cc5e4` incelemesi |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M1 / M2 / M8 / M17 | Okul raporları ve rehberlik kapsamı düzeltildi. 0197 uygulandı. Elbistan BİST Fen Lisesi için üç yalıtılmış örnek mezun arşivi eklendi. | Vercel başarılı. 18 yerel test geçti. Ekleme öncesi ve sonrası 360 öğrenci, 16 sınıf, 1979 deneme, 40472 soru, 1528 görev, 26 yazılı sonucu, 295 konu çalışması değişmedi. Kullanıcı ekranı henüz doğrulanmadı. | `f9434d27` (#15) |
@@ -361,7 +362,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 ### M7 hızlı kullanıcı araması — Furkan / ChatGPT (Codex), 19 Aralık 2026
 
-- [PR #18](https://github.com/SGEducoach/sf-educoach/pull/18) · `codex/yonetici-hizli-arama` · `10a24548` öneriyi uygular. Önizleme derlendi. Canlı yayın bekliyor. Veritabanı değişikliği yok.
+- [PR #18](https://github.com/SGEducoach/sf-educoach/pull/18) · `codex/yonetici-hizli-arama` · `10a24548` öneriyi uygular. Ana dala birleştirildi. [Vercel canlı yayını](https://vercel.com/sg-educoach/sefukoc/F7KEw7477FfXT1b1DWmNUwxFVG3B) başarılı (`c2e89261`). Veritabanı değişikliği yok.
 - Yönetici oturumunda ilk yüklemeden sonra yazarken ağ isteklerini, kurum değiştirmeyi, sınıf taşıma ve veli bağlantısı sonrası yenilemeyi kontrol edin. Büyük kurumlarda tarayıcıya tek sayfa gelir, sunucu her sorguda kurum özetini yeniden oluşturur. Gerçek cihaz ve uçtan uca süre ölçülmedi.
 
 ### M7 kullanıcı araması — Furkan / ChatGPT (Codex), 19 Aralık 2026
