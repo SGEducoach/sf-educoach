@@ -19,17 +19,41 @@ const uzunTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { d
 
 type Olcut = "kendi" | "sinif" | "okul";
 
+// Her deneme türü kendi bölümünde, alt alta (rehberlik servisi isteği
+// 25.12.2026): AYT eskiden sağ üstteki tür düğmesinin arkasındaydı ve kart hep
+// TYT ile açıldığı için görülmüyordu. Netler karışmaz; her türün grafiği,
+// seçili denemesi ve dökümü ayrıdır.
 export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi }) {
   const turler = TUR_SIRASI.filter((t) => (veri.turler[t]?.length ?? 0) > 0);
-  const [secilenTur, setSecilenTur] = useState<GrafikTuru | null>(null);
-  const tur = secilenTur && turler.includes(secilenTur) ? secilenTur : turler[0];
-  const noktalar = tur ? veri.turler[tur]! : [];
+  if (turler.length === 0) return null;
+  const okulEtiketi = `${veri.seviye}. sınıflar`;
+  const aytYok = veri.seviye === "12" && !turler.includes("AYT");
+
+  return (
+    <div className="sfec-grafik-karti sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
+      <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold mb-1 block">Deneme Karşılaştırması</span>
+      <p className="text-xs mb-4" style={{ color: TEXT_MUTED }}>
+        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için grafikte üzerine gelin, noktaya ya da grafiklerin altındaki denemelerden birine tıklayın.
+      </p>
+      <div className="flex flex-col gap-6">
+        {turler.map((t) => <TurBolumu key={t} tur={t} noktalar={veri.turler[t]!} okulEtiketi={okulEtiketi} />)}
+        {aytYok && (
+          <section aria-label="AYT Denemeleri">
+            <h3 className="text-sm font-bold mb-1" style={{ color: TEXT }}>AYT Denemeleri</h3>
+            <p className="text-xs" style={{ color: TEXT_MUTED }}>Bu öğrencinin girilmiş AYT denemesi yok.</p>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TurBolumu({ tur, noktalar, okulEtiketi }: { tur: GrafikTuru; noktalar: KarsilastirmaNoktasi[]; okulEtiketi: string }) {
   const [secilenIndeks, setSecilenIndeks] = useState<number | null>(null);
   const ayrintiRef = useRef<HTMLDivElement>(null);
   const indeks = secilenIndeks !== null && secilenIndeks < noktalar.length ? secilenIndeks : noktalar.length - 1;
-  if (!tur || noktalar.length === 0) return null;
+  const baslik = `${GRAFIK_TURU_ETIKET[tur]} Denemeleri`;
 
-  const okulEtiketi = `${veri.seviye}. sınıflar`;
   // Kullanıcı isteği (17.12.2026): grafikte bir denemenin üzerine gelmek
   // (mobilde dokunmak) alttaki kendine/sınıfına/okuluna göre dökümü o
   // denemeye çevirir ve fare grafikten çıkınca da öyle kalır — kullanıcı
@@ -44,32 +68,15 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
   };
 
   return (
-    <div className="sfec-grafik-karti sfec-fade rounded-3xl p-5" style={{ background: BG1, border: `2px solid ${BORDER}` }}>
-      <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
-        <span style={{ color: TEXT, fontFamily: "var(--font-baloo)" }} className="text-[15px] font-bold">Deneme Karşılaştırması</span>
-        {turler.length > 1 && (
-          <span className="flex items-center gap-1.5 flex-wrap print:hidden">
-            {turler.map((t) => (
-              <button key={t} type="button" aria-pressed={t === tur} onClick={() => { setSecilenTur(t); setSecilenIndeks(null); }}
-                className="sfec-btn text-xs font-semibold px-2.5 py-1 rounded-xl"
-                style={{ border: `2px solid ${t === tur ? SKY : BORDER_STRONG}`, background: t === tur ? SKY_BG : BG1_ALT, color: TEXT }}>
-                {GRAFIK_TURU_ETIKET[t]}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
-      <p className="text-xs mb-4" style={{ color: TEXT_MUTED }}>
-        Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için grafikte üzerine gelin, noktaya ya da aşağıdaki denemelerden birine tıklayın.
-      </p>
-
+    <section aria-label={baslik}>
+      <h3 className="text-sm font-bold mb-2" style={{ color: TEXT }}>{baslik}</h3>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <OlcutGrafigi olcut="kendi" baslik="Kendine göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
         <OlcutGrafigi olcut="sinif" baslik="Sınıfına göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
         <OlcutGrafigi olcut="okul" baslik={`Okuluna göre (${okulEtiketi})`} noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Denemeler">
+      <div className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label={`${baslik} listesi`}>
         {noktalar.map((n, i) => (
           <button key={n.anahtar} type="button" aria-pressed={i === indeks} onClick={() => sec(i)}
             className="sfec-btn text-xs px-2.5 py-1 rounded-xl"
@@ -82,7 +89,7 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
       <div ref={ayrintiRef} style={{ scrollMarginTop: 90 }}>
         <DenemeAyrintisi nokta={noktalar[indeks]} onceki={indeks > 0 ? noktalar[indeks - 1] : null} okulEtiketi={okulEtiketi} tur={tur} />
       </div>
-    </div>
+    </section>
   );
 }
 
