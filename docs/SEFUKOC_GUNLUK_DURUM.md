@@ -380,7 +380,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 - `5bbddea1` canlıda, Vercel dağıtımı başarılı; ilk saatte çalışma hatası kaydı yok. Veritabanı değişikliği yok.
 - Elle yazılmış 44 ad karşılıksız; çoğu konu değil ("Branş Denemesi", "Karışık"). Yöneticinin konu adı eşleştirme ekranında beklerler. İleride gelecek yeni karne metni de kendiliğinden tahmin edilmez, yönetici listesine düşer.
-- TYT/AYT listesinin Matematik 9 ve 12 ile Coğrafya 9-10 bölümleri MEB'in 2027 YKS konu belgesinden doğrulandı. **Doğrulanmadı:** Fizik, Kimya, Biyoloji, Felsefe, Tarih, Din Kültürü ve Matematik 10-11; branş öğretmenlerinin gözden geçirmesi gerekir.
+- TYT/AYT listesinin Matematik 9 ve 12 ile Coğrafya 9-10 bölümleri MEB'in 2027 YKS konu belgesinden doğrulandı. Kalan bölümler (Fizik, Kimya, Biyoloji, Felsefe grubu, Tarih, Din Kültürü, Matematik 10-11, Coğrafya 11-12) aynı belgenin ünite başlıklarıyla 25.12.2026'da karşılaştırıldı. Edebiyat karşılaştırılmadı.
 - 12. sınıf Maarif konularından bir bölümü bugün hiçbir sınıfta görünmez; 2027-28 için havuzda bekler.
 - Branş denemesi kazanımları 17.10.2026 kararı gereği ayrı durur, müfredat konusuna bağlanmaz.
 - **Karar verildi (25.12.2026):** bir kurumun yanlış ana konuya bağlı 97 özel alt başlığı kullanıcı onayıyla silindi. Öğrenci kayıtlarına dokunulmadı.
