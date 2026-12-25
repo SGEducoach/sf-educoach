@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, LabelList } from "recharts";
 import { netEkseni } from "@/lib/deneme-ders-ozeti";
 import { GRAFIK_TURU_ETIKET, type GrafikTuru } from "@/lib/analiz-motoru";
+import type { AytAlan } from "@/lib/types";
 import type { DenemeKarsilastirmasi, DenemeKonumu, KarsilastirmaNoktasi } from "@/lib/deneme-karsilastirma";
 import { BG1, BG1_ALT, BORDER, BORDER_STRONG, TEXT, TEXT_MUTED, SKY, SKY_BG, BUTTER, LILAC, MINT, BLUSH } from "@/lib/theme";
 
@@ -18,6 +19,13 @@ const kisaTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { d
 const uzunTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
 type Olcut = "kendi" | "sinif" | "okul";
+
+// Branş denemesinde "Alana Göre" seçeneği (kullanıcı isteği 25.12.2026).
+const ALAN_BILGISI: Record<AytAlan, { ad: string; dersler: string }> = {
+  SAY: { ad: "Sayısal", dersler: "Matematik ve Fen" },
+  EA: { ad: "Eşit Ağırlık", dersler: "Türkçe, Matematik ve Sosyal" },
+  SOZ: { ad: "Sözel", dersler: "Türkçe ve Sosyal" },
+};
 
 // Her deneme türü kendi bölümünde, alt alta (rehberlik servisi isteği
 // 25.12.2026): AYT eskiden sağ üstteki tür düğmesinin arkasındaydı ve kart hep
@@ -36,7 +44,7 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
         Her deneme kendine, sınıfına ve okuluna ({okulEtiketi}) göre. Grafiklerin sağ üstünde seçili denemedeki sıra, noktaların üstünde her denemedeki sıra (21/26: 26 kişi içinde 21.). Başka bir deneme için grafikte üzerine gelin, noktaya ya da grafiklerin altındaki denemelerden birine tıklayın.
       </p>
       <div className="flex flex-col gap-6">
-        {turler.map((t) => <TurBolumu key={t} tur={t} noktalar={veri.turler[t]!} okulEtiketi={okulEtiketi} />)}
+        {turler.map((t) => <TurBolumu key={t} tur={t} tumNoktalar={veri.turler[t]!} bransAlan={t === "BRANS" ? veri.bransAlan : null} okulEtiketi={okulEtiketi} />)}
         {aytYok && (
           <section aria-label="AYT Denemeleri">
             <h3 className="text-sm font-bold mb-1" style={{ color: TEXT }}>AYT Denemeleri</h3>
@@ -48,17 +56,25 @@ export function DenemeKarsilastirmaKarti({ veri }: { veri: DenemeKarsilastirmasi
   );
 }
 
-function TurBolumu({ tur, noktalar, okulEtiketi }: { tur: GrafikTuru; noktalar: KarsilastirmaNoktasi[]; okulEtiketi: string }) {
-  const [secilenIndeks, setSecilenIndeks] = useState<number | null>(null);
+function TurBolumu({ tur, tumNoktalar, bransAlan, okulEtiketi: tumOkulEtiketi }: {
+  tur: GrafikTuru; tumNoktalar: KarsilastirmaNoktasi[]; bransAlan: DenemeKarsilastirmasi["bransAlan"]; okulEtiketi: string;
+}) {
+  const [alanaGore, setAlanaGore] = useState(false);
+  // Seçim anahtarla tutulur: Alana Göre/Tüm Dersler değişince aynı deneme seçili kalır.
+  const [secilenAnahtar, setSecilenAnahtar] = useState<string | null>(null);
   const ayrintiRef = useRef<HTMLDivElement>(null);
-  const indeks = secilenIndeks !== null && secilenIndeks < noktalar.length ? secilenIndeks : noktalar.length - 1;
+  const alan = alanaGore && bransAlan ? ALAN_BILGISI[bransAlan.alan] : null;
+  const noktalar = alan ? bransAlan!.noktalar : tumNoktalar;
+  const okulEtiketi = alan ? `${tumOkulEtiketi}, ${alan.ad}` : tumOkulEtiketi;
+  const bulunan = noktalar.findIndex((n) => n.anahtar === secilenAnahtar);
+  const indeks = bulunan >= 0 ? bulunan : noktalar.length - 1;
   const baslik = `${GRAFIK_TURU_ETIKET[tur]} Denemeleri`;
 
   // Kullanıcı isteği (17.12.2026): grafikte bir denemenin üzerine gelmek
   // (mobilde dokunmak) alttaki kendine/sınıfına/okuluna göre dökümü o
   // denemeye çevirir ve fare grafikten çıkınca da öyle kalır — kullanıcı
   // aşağıya inip okuyabilsin. Tıklamak ayrıca dökümü görünür alana getirir.
-  const sec = (i: number) => setSecilenIndeks((onceki) => (onceki === i ? onceki : i));
+  const sec = (i: number) => setSecilenAnahtar(noktalar[i].anahtar);
   const tikla = (i: number) => {
     sec(i);
     const kutu = ayrintiRef.current;
@@ -69,7 +85,27 @@ function TurBolumu({ tur, noktalar, okulEtiketi }: { tur: GrafikTuru; noktalar: 
 
   return (
     <section aria-label={baslik}>
-      <h3 className="text-sm font-bold mb-2" style={{ color: TEXT }}>{baslik}</h3>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
+        <h3 className="text-sm font-bold" style={{ color: TEXT }}>{baslik}</h3>
+        {bransAlan && (
+          <div className="flex gap-1.5 print:hidden" role="group" aria-label="Net hesabı">
+            {[{ deger: true, ad: "Alana Göre" }, { deger: false, ad: "Tüm Dersler" }].map((s) => (
+              <button key={s.ad} type="button" aria-pressed={alanaGore === s.deger} onClick={() => setAlanaGore(s.deger)}
+                className="sfec-btn text-xs font-semibold px-3 py-1 rounded-full"
+                style={{ border: `2px solid ${alanaGore === s.deger ? SKY : BORDER}`, background: alanaGore === s.deger ? SKY_BG : BG1_ALT, color: TEXT }}>
+                {s.ad}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {bransAlan && (
+        <p className="text-xs mb-3" style={{ color: TEXT_MUTED }}>
+          {alan
+            ? <><strong style={{ color: TEXT }}>{alan.ad}:</strong> netler yalnız {alan.dersler} derslerinden, sıra yalnız aynı alandaki öğrenciler arasında.</>
+            : "Netler ve sıra tüm derslerin toplamına göre."}
+        </p>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <OlcutGrafigi olcut="kendi" baslik="Kendine göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
         <OlcutGrafigi olcut="sinif" baslik="Sınıfına göre" noktalar={noktalar} secili={indeks} onSec={sec} onTikla={tikla} />
@@ -147,7 +183,7 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec, onTikla }: {
         )}
       </div>
       {olcut !== "kendi" && !ortalamaVar ? (
-        <div className="text-xs py-10 text-center" style={{ color: TEXT_MUTED }}>Bu denemelere başka öğrenci girmemiş.</div>
+        <div className="text-xs py-10 text-center" style={{ color: TEXT_MUTED }}>Bu denemelerde karşılaştırılacak başka öğrenci yok.</div>
       ) : (
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={veri} margin={{ left: -20, right: 12, top: 16 }} style={{ cursor: "pointer" }}
@@ -160,7 +196,7 @@ function OlcutGrafigi({ olcut, baslik, noktalar, secili, onSec, onTikla }: {
               window.setTimeout(() => { const j = sonUzerinde.current; if (j !== null && j < veri.length) onTikla(j); }, 80);
             }}>
             <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
-            <XAxis dataKey="i" type="category" tickFormatter={(i: number) => veri[i]?.etiket ?? ""} tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
+            <XAxis dataKey="i" type="category" padding={{ left: 16, right: 16 }} tickFormatter={(i: number) => veri[i]?.etiket ?? ""} tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} />
             <YAxis domain={[0, eksen.ust]} ticks={eksen.ticks} interval={0}
               tickFormatter={(v: number) => (v % eksen.etiketAdimi === 0 ? String(v) : "")}
               tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={false} tickLine={false} />
@@ -210,7 +246,7 @@ function KonumSatiri({ baslik, kendiNet, konum, oncekiKonum }: { baslik: string;
     <div className="rounded-2xl p-3" style={{ border: `2px solid ${BORDER}`, background: BG1_ALT }}>
       <div className="text-xs font-bold mb-1" style={{ color: TEXT }}>{baslik}</div>
       {konum === null ? (
-        <div className="text-xs" style={{ color: TEXT_MUTED }}>Bu denemeye başka öğrenci girmemiş.</div>
+        <div className="text-xs" style={{ color: TEXT_MUTED }}>Bu denemede karşılaştırılacak başka öğrenci yok.</div>
       ) : (
         <div className="text-xs space-y-0.5" style={{ color: TEXT_MUTED }}>
           <div>Sıra: <strong style={{ color: TEXT }}>{konum.sira}. / {konum.kisi} kişi</strong>

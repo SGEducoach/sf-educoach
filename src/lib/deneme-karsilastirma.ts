@@ -13,7 +13,8 @@
 // Rehber görünümünde istemci service-role olabildiği için okul ve sınıf
 // düzeyi sorguda AÇIKÇA süzülür.
 import type { createClient } from "@/lib/supabase/server";
-import { netHesapla } from "@/lib/types";
+import { netHesapla, type AytAlan } from "@/lib/types";
+import { denemeDersAdi, dersGrubu } from "@/lib/deneme-ders-ozeti";
 import { yayineviAnahtari } from "@/lib/sinif-analizi";
 import { kohortTurleri } from "@/lib/analiz-kohort";
 import { kimlikParcaliCek } from "@/lib/sayfali-sorgu";
@@ -43,6 +44,31 @@ export interface DenemeKarsilastirmasi {
   /** Okul karşılaştırmasının kapsamı, örn. "12". */
   seviye: string;
   turler: Partial<Record<GrafikTuru, KarsilastirmaNoktasi[]>>;
+  /**
+   * Branş denemelerinin yalnız alan dersleriyle ve yalnız aynı alandaki
+   * öğrenciler arasında karşılaştırması. Öğrencinin alanı yoksa null.
+   */
+  bransAlan: { alan: AytAlan; noktalar: KarsilastirmaNoktasi[] } | null;
+}
+
+/**
+ * Branş denemesinde alan dersleri (kullanıcı isteği 25.12.2026): yalnız
+ * alanından çözen öğrenci, boş bıraktığı dersler yüzünden sırada geri
+ * kalmasın. Sosyal ayrılmaz, çünkü bazı yayınlar tek "Sosyal" neti verir;
+ * aynı denemede ayrı ve birleşik kayıtlar böylece aynı ölçüyle kıyaslanır.
+ */
+export function bransAlanDersiMi(alan: AytAlan, ders: string): boolean {
+  const ad = denemeDersAdi(ders);
+  const grup = dersGrubu(ad);
+  if (ad === "Matematik") return alan !== "SOZ";
+  if (ad === "Türkçe") return alan !== "SAY";
+  return alan === "SAY" ? grup === "Fen" : grup === "Sosyal";
+}
+
+/** Alan derslerinin toplam neti; denemede alan dersi hiç yoksa null (0 sayılmaz). */
+export function bransAlanNeti(alan: AytAlan, dersler: { ders: string; dogru: number; yanlis: number }[]): number | null {
+  const alanDersleri = dersler.filter((x) => bransAlanDersiMi(alan, x.ders));
+  return alanDersleri.length === 0 ? null : yuvarla(alanDersleri.reduce((t, x) => t + netHesapla(x.dogru, x.yanlis), 0));
 }
 
 export interface KarsilastirmaKaydi {
@@ -52,6 +78,9 @@ export interface KarsilastirmaKaydi {
   tur: string;
   yayinevi: string | null;
   net: number;
+  alan?: AytAlan | null;
+  /** Yalnız Branş: öğrencinin kendi alan derslerinin neti. */
+  alanNet?: number | null;
 }
 
 const yuvarla = (n: number) => Math.round(n * 100) / 100;
@@ -71,7 +100,24 @@ export function denemeKarsilastirmasiOlustur(
   seviye: string,
   turler: readonly GrafikTuru[],
   kayitlar: KarsilastirmaKaydi[],
+  alan: AytAlan | null = null,
 ): DenemeKarsilastirmasi {
+  const alanKayitlari = alan === null ? [] : kayitlar.flatMap((k) =>
+    k.tur === "BRANS" && k.alan === alan && typeof k.alanNet === "number" ? [{ ...k, net: k.alanNet }] : []);
+  const alanNoktalari = noktalariOlustur(ogrenciId, sinifId, ["BRANS"], alanKayitlari).BRANS ?? [];
+  return {
+    seviye,
+    turler: noktalariOlustur(ogrenciId, sinifId, turler, kayitlar),
+    bransAlan: alan !== null && turler.includes("BRANS") && alanNoktalari.length > 0 ? { alan, noktalar: alanNoktalari } : null,
+  };
+}
+
+function noktalariOlustur(
+  ogrenciId: string,
+  sinifId: string,
+  turler: readonly GrafikTuru[],
+  kayitlar: KarsilastirmaKaydi[],
+): DenemeKarsilastirmasi["turler"] {
   // anahtar → öğrenci → { net, sınıf }  (aynı öğrencinin çift kaydında sonuncusu)
   const denemeler = new Map<string, Map<string, { net: number; classId: string | null }>>();
   const kendi = new Map<string, KarsilastirmaKaydi>();
@@ -82,14 +128,14 @@ export function denemeKarsilastirmasiOlustur(
     if (k.student_id === ogrenciId) kendi.set(anahtar, k);
   }
 
-  const sonuc: DenemeKarsilastirmasi = { seviye, turler: {} };
+  const sonuc: DenemeKarsilastirmasi["turler"] = {};
   for (const tur of turler) {
     const liste = [...kendi.entries()]
       .filter(([, k]) => k.tur === tur)
       .sort(([a, x], [b, y]) => x.tarih.localeCompare(y.tarih) || a.localeCompare(b));
     if (liste.length === 0) continue;
     let onceki: number | null = null;
-    sonuc.turler[tur] = liste.map(([anahtar, k]) => {
+    sonuc[tur] = liste.map(([anahtar, k]) => {
       const katilanlar = [...denemeler.get(anahtar)!.values()];
       const nokta: KarsilastirmaNoktasi = {
         anahtar, tarih: k.tarih, yayinevi: k.yayinevi, net: k.net,
@@ -108,8 +154,8 @@ export async function denemeKarsilastirmasiGetir(
   supabase: Awaited<ReturnType<typeof createClient>>,
   studentId: string,
 ): Promise<DenemeKarsilastirmasi | null> {
-  const { data: ogrenciRow } = await supabase.from("students").select("school_id, class_id, classes(seviye)").eq("id", studentId).maybeSingle();
-  const ogrenci = ogrenciRow as unknown as { school_id: string | null; class_id: string | null; classes: { seviye: string } | null } | null;
+  const { data: ogrenciRow } = await supabase.from("students").select("school_id, class_id, ayt_alan, classes(seviye)").eq("id", studentId).maybeSingle();
+  const ogrenci = ogrenciRow as unknown as { school_id: string | null; class_id: string | null; ayt_alan: AytAlan | null; classes: { seviye: string } | null } | null;
   const seviye = ogrenci?.classes?.seviye;
   if (!ogrenci?.school_id || !ogrenci.class_id || !seviye) return null;
   const turler = kohortTurleri(seviye);
@@ -120,22 +166,29 @@ export async function denemeKarsilastirmasiGetir(
   if (tarihler.length === 0) return null;
 
   const { data: okulOgrencileri } = await supabase.from("students")
-    .select("id, class_id, classes!inner(seviye)")
+    .select("id, class_id, ayt_alan, classes!inner(seviye)")
     .eq("school_id", ogrenci.school_id).eq("classes.seviye", seviye);
-  const sinifMap = new Map(((okulOgrencileri ?? []) as { id: string; class_id: string | null }[]).map((s) => [s.id, s.class_id]));
+  const okulListesi = (okulOgrencileri ?? []) as { id: string; class_id: string | null; ayt_alan: AytAlan | null }[];
+  const sinifMap = new Map(okulListesi.map((s) => [s.id, s.class_id]));
   sinifMap.set(studentId, ogrenci.class_id);
+  const alanMap = new Map(okulListesi.map((s) => [s.id, s.ayt_alan]));
+  alanMap.set(studentId, ogrenci.ayt_alan);
 
-  type Satir = { student_id: string; tarih: string; tur: string; yayinevi: string | null; deneme_ders_sonuclari: { dogru: number; yanlis: number }[] };
+  type Satir = { student_id: string; tarih: string; tur: string; yayinevi: string | null; deneme_ders_sonuclari: { ders: string; dogru: number; yanlis: number }[] };
   const satirlar = await kimlikParcaliCek<Satir>([...sinifMap.keys()], (parca, bas, son) => supabase.from("denemeler")
-    .select("student_id, tarih, tur, yayinevi, deneme_ders_sonuclari(dogru, yanlis)")
+    .select("student_id, tarih, tur, yayinevi, deneme_ders_sonuclari(ders, dogru, yanlis)")
     .in("student_id", parca).in("tur", [...turler]).in("tarih", tarihler)
     .order("id").range(bas, son));
 
   const kayitlar: KarsilastirmaKaydi[] = satirlar
     .filter((s) => s.deneme_ders_sonuclari.length > 0)
-    .map((s) => ({
-      student_id: s.student_id, class_id: sinifMap.get(s.student_id) ?? null, tarih: s.tarih, tur: s.tur, yayinevi: s.yayinevi,
-      net: yuvarla(s.deneme_ders_sonuclari.reduce((t, d) => t + netHesapla(d.dogru, d.yanlis), 0)),
-    }));
-  return denemeKarsilastirmasiOlustur(studentId, ogrenci.class_id, seviye, turler, kayitlar);
+    .map((s) => {
+      const alan = alanMap.get(s.student_id) ?? null;
+      return {
+        student_id: s.student_id, class_id: sinifMap.get(s.student_id) ?? null, tarih: s.tarih, tur: s.tur, yayinevi: s.yayinevi,
+        net: yuvarla(s.deneme_ders_sonuclari.reduce((t, d) => t + netHesapla(d.dogru, d.yanlis), 0)),
+        alan, alanNet: s.tur === "BRANS" && alan ? bransAlanNeti(alan, s.deneme_ders_sonuclari) : null,
+      };
+    });
+  return denemeKarsilastirmasiOlustur(studentId, ogrenci.class_id, seviye, turler, kayitlar, ogrenci.ayt_alan);
 }
