@@ -64,6 +64,9 @@ describe("programKonuCozucu", () => {
   test("AYT denemesindeki başlık AYT konusuna gider", () => {
     expect(cozucu.kazanim("yks", "Matematik", "TRİGONOMETRİ", null, "TYT")?.konu).toBe("Dik Üçgen ve Trigonometri");
     expect(cozucu.kazanim("yks", "Matematik", "TRİGONOMETRİ", null, "AYT")?.konu).toBe("Trigonometri");
+    const denge = "ULUSLARARASI İLİŞKİLERDE DENGE STRATEJİSİ (1774-1914)";
+    expect(cozucu.kazanim("yks", "Tarih", denge, null, "TYT")?.konu).toBe("Değişim Çağında Osmanlı (1683-1914)");
+    expect(cozucu.kazanim("yks", "Tarih", denge, null, "AYT")?.konu).toBe("Uluslararası İlişkilerde Denge Stratejisi (1774-1914)");
   });
   test("alt başlık üst konusunun programında geçerlidir; başka dersin adı kullanılmaz", () => {
     expect(cozucu.konu("maarif", "Matematik", "Üs Kuralları Alt")?.ustKonu).toBe("Üslü-Köklü Sayılar, Sayı Kümeleri, Özdeşlikler");
@@ -99,4 +102,14 @@ describe("12'ye geçen öğrencinin eski kayıtları", () => {
     expect(konuSayaclariHesapla("yks", liste, [{ ders: "Tarih", konu: "Laiklik" }], altlar)).toEqual({ Tarih: { tamamlanan: 1, toplam: 2 } });
     expect(konuSayaclariHesapla("yks", liste, [{ ders: "Tarih", konu: "Atatürk İlkeleri" }], altlar)).toEqual({ Tarih: { tamamlanan: 2, toplam: 2 } });
   });
+});
+
+test("AYT Tarih ve Coğrafya başlıkları yalnız 12/mezunun eşit ağırlık ve sözel listesinde", () => {
+  const yeni = ["Değişim Çağında Avrupa ve Osmanlı", "XIX ve XX. Yüzyılda Değişen Sosyo-Ekonomik Hayat",
+    "Geçmişten Geleceğe Şehir ve Ekonomi", "Ekonomik Faaliyetler ve Doğal Kaynaklar"];
+  const gorunen = (sinif: string, alan: "SAY" | "EA" | "SOZ") => {
+    const liste = new Set(ogrenciKonuListesi(sinif, alan, []).map((k) => k.konu));
+    return yeni.filter((k) => liste.has(k)).length;
+  };
+  expect([gorunen("12", "EA"), gorunen("12", "SOZ"), gorunen("12", "SAY"), gorunen("11", "SOZ")]).toEqual([4, 4, 0, 0]);
 });

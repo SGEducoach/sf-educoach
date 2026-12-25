@@ -1147,6 +1147,16 @@
  },
  {
   "ders": "Coğrafya",
+  "konu": "Geçmişten Geleceğe Şehir ve Ekonomi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Ekonomik Faaliyetler ve Doğal Kaynaklar",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
   "konu": "Türkiye Ekonomisi (Tarım, Maden, Enerji, Sanayi)",
   "seviye": "AYT"
  },
@@ -1243,9 +1253,24 @@
  },
  {
   "ders": "Tarih",
+  "konu": "Değişim Çağında Avrupa ve Osmanlı",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Tarih",
   "konu": "Devrimler Çağında Osmanlı (1789-1908)",
   "seviye": "11. Sınıf",
   "yks": true
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Uluslararası İlişkilerde Denge Stratejisi (1774-1914)",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "XIX ve XX. Yüzyılda Değişen Sosyo-Ekonomik Hayat",
+  "seviye": "AYT"
  },
  {
   "ders": "Tarih",
