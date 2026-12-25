@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MUFREDAT_KONULARI, konuOgrenciyeUygunMu } from "@/lib/mufredat-konulari";
-import type { AytAlan } from "@/lib/types";
+import { BRANS_DENEMESI_KONUSU, type AytAlan } from "@/lib/types";
 
 // Konu çalışmasına yalnız resmî müfredat veya öğrencinin kurumunda tanımlı
 // alt konu kaydedilir. Önceden serbest girişle üretilmiş konu anlatımları
@@ -30,4 +30,12 @@ export async function konuCalismaKonusuGecerliMi(
       .select("ust_konu").eq("school_id", schoolId).eq("ders", ders).eq("alt_baslik", konu),
   ]);
   return [...(genel.data ?? []), ...(kurum.data ?? [])].some((k) => uygunMu(k.ust_konu));
+}
+
+// Soru çözümünde konu isteğe bağlıdır; yazılırsa yalnız listeden ya da
+// bütün konuları kapsayan "Branş Denemesi" olabilir.
+export async function soruKonusuGecerliMi(
+  client: SupabaseClient, schoolId: string, ders: string, konu: string, studentId: string,
+): Promise<boolean> {
+  return !konu || konu === BRANS_DENEMESI_KONUSU || konuCalismaKonusuGecerliMi(client, schoolId, ders, konu, studentId);
 }

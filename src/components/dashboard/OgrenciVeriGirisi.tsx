@@ -7,9 +7,10 @@ import type {
 } from "@/lib/types";
 import {
   TYT_DERSLERI, AYT_DERSLERI, BRANS_DENEMESI_DERSLERI, BRANS_DENEMESI_KONUSU, TAKIP_SORUSU, VERIMLILIK_ETIKET, netHesapla, dersSoruSayisi,
-  SURE_UST_SINIR, SORU_SAYISI_UST_SINIR, GOREV_GERIYE_DONUK_GUN, KATEGORI_GERIYE_DONUK_SINIR, dokuzOnSinifMi, maarifHiyerarsiSinifMi,
+  SURE_UST_SINIR, SORU_SAYISI_UST_SINIR, GOREV_GERIYE_DONUK_GUN, KATEGORI_GERIYE_DONUK_SINIR, dokuzOnSinifMi,
 } from "@/lib/types";
-import { soruKonuOnerileri } from "@/lib/konu-oneri-listesi";
+import { dersKonuGruplari, seciliAnaKonu } from "@/lib/konu-liste-secimi";
+import type { OdevKonuAdayi, OdevKonuGrubu } from "@/lib/odev-konu-secimi";
 import { konuSinavi, konuSinifi, konuSinifiSecenekleri } from "@/lib/mufredat-konulari";
 import { onerilenCalismaSuresi } from "@/lib/sinav-tempo";
 import {
@@ -189,7 +190,7 @@ function SesliSoruGirisi({ dersler, onUygula }: { dersler: string[]; onUygula: (
           {dinliyor ? <MicOff size={14} /> : <Mic size={14} />}{dinliyor ? "Durdur" : "Konuş / dikte et"}
         </button>
       </div>
-      <p className="text-[11px]" style={{ color: TEXT_MUTED }}>Örnek: “Matematik 20 doğru 5 yanlış 2 boş 40 dakika.” Son algılanan sesten sonra 4 saniye beklenir. Konuyu formda tamamlayın.</p>
+      <p className="text-[11px]" style={{ color: TEXT_MUTED }}>Örnek: “Matematik 20 doğru 5 yanlış 2 boş 40 dakika.” Son algılanan sesten sonra 4 saniye beklenir. Konuyu formdaki listeden seçin.</p>
       <label className="flex flex-col gap-1"><Etiket>Algılanan komut — düzeltebilirsiniz</Etiket>
         <Girdi ref={komutGirdisi} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Komut burada görünür veya elle yazılabilir" />
       </label>
@@ -261,12 +262,11 @@ export function SecenekSecici<T extends string>({ baslik, secenekler, value, onC
   );
 }
 
-export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuSayaclari, mufredatAltKonulari, gerekYokListesi }: {
+export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuSayaclari, gerekYokListesi }: {
   aytAlan: AytAlan;
-  konuOnerileri: { ders: string; konu: string; seviye?: string | null; ustKonu?: string }[];
+  konuOnerileri: OdevKonuAdayi[];
   sinifSeviyesi?: string | null;
   konuSayaclari?: Record<string, { tamamlanan: number; toplam: number }>;
-  mufredatAltKonulari?: { ders: string; ustKonu: string; altBaslik: string }[];
   gerekYokListesi?: string[];
 }) {
   const [sekme, setSekme] = useState<Sekme>("konu");
@@ -349,7 +349,7 @@ export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuS
           </Secim>
           <span className="text-[10px]" style={{ color: TEXT_MUTED }}>Sınıfı değiştirdiğinde açık formdaki girişler sıfırlanır.</span>
         </label>}
-        {sekme === "konu" && <KonuCalismaForm key={`konu-${konuSinifiSecimi}-${konuSinaviSecimi}`} dersListesi={calismaDersleri} konuOnerileri={konuCalismaOnerileri} konuSayaclari={konuSayaclari} sinifSeviyesi={null} mufredatAltKonulari={mufredatAltKonulari} gerekYokListesi={gerekYokListesi} onBasari={basariGoster} />}
+        {sekme === "konu" && <KonuCalismaForm key={`konu-${konuSinifiSecimi}-${konuSinaviSecimi}`} dersListesi={calismaDersleri} konuOnerileri={konuCalismaOnerileri} konuSayaclari={konuSayaclari} gerekYokListesi={gerekYokListesi} onBasari={basariGoster} />}
         {sekme === "soru" && <SoruCozumuForm key={`soru-${konuSinifiSecimi}`} dersListesi={dersListesi} konuOnerileri={filtreliKonuOnerileri} onBasari={basariGoster} />}
         {sekme === "deneme" && <div className="mb-5"><KarneYukleKarti onKaydedildi={(m) => basariGoster(m, false)} /></div>}
         {sekme === "deneme" && <DenemeForm aytAlan={aytAlan} sinifSeviyesi={sinifSeviyesi} onBasari={basariGoster} />}
@@ -360,36 +360,46 @@ export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuS
   );
 }
 
-// Konu adı yazılırken input'un hemen altında açılan, seçilince kapanan
-// (ve input'u temizleyip yeni aramaya hazır bırakan) özel öneri listesi —
-// native <datalist>'in yerine (konumu/davranışı kontrol edilemiyordu).
-function KonuOneriDropdown({ oneriler, aktif, onSec }: {
-  oneriler: { konu: string; seviye?: string | null; ustKonu?: string }[]; aktif: boolean; onSec: (konu: string) => void;
+// Konu yalnız listeden seçilir: önce ana konu, varsa alt başlığı.
+// odevKonusu: ödevin kendi konusu öğrencinin listesinde yoksa da seçili kalır.
+function KonuListesi({ gruplar, konu, onSec, opsiyonel = false, odevKonusu, disabled }: {
+  gruplar: OdevKonuGrubu[]; konu: string; onSec: (konu: string) => void; opsiyonel?: boolean; odevKonusu?: string; disabled: boolean;
 }) {
-  if (!aktif || oneriler.length === 0) return null;
+  const ana = seciliAnaKonu(gruplar, konu);
   return (
-    <div className="absolute left-0 right-0 top-full mt-1 z-20 max-h-56 overflow-y-auto rounded-xl sfec-fade"
-      style={{ background: BG0, border: `2px solid ${BORDER_STRONG}`, boxShadow: "0 8px 20px rgba(0,0,0,0.35)" }}>
-      {oneriler.map((o) => (
-        <button key={o.konu} type="button" onMouseDown={(e) => { e.preventDefault(); onSec(o.konu); }}
-          className="sfec-btn w-full flex items-center justify-between gap-2 text-left px-3 py-2 text-xs font-semibold"
-          style={{ color: TEXT }}>
-          <span>{o.ustKonu && <span className="block text-[10px] font-normal" style={{ color: TEXT_MUTED }}>{o.ustKonu} altında</span>}{o.konu}</span>
-          {o.seviye && <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: SKY_BG, color: SKY }}>{o.seviye}</span>}
-        </button>
-      ))}
-    </div>
+    <>
+      <label className="flex flex-col gap-1"><Etiket>{opsiyonel ? "Konu (opsiyonel)" : "Konu"}</Etiket>
+        <Secim value={ana?.konu ?? konu} onChange={(e) => onSec(e.target.value)} disabled={disabled} required={!opsiyonel}>
+          <option value="" disabled={!opsiyonel}>{disabled ? "Önce ders seçin" : opsiyonel ? "Konu seçilmedi" : "Listeden seçin"}</option>
+          {odevKonusu && !seciliAnaKonu(gruplar, odevKonusu) && odevKonusu !== BRANS_DENEMESI_KONUSU && (
+            <option value={odevKonusu}>{odevKonusu} (ödevin konusu)</option>
+          )}
+          {opsiyonel && <option value={BRANS_DENEMESI_KONUSU}>{BRANS_DENEMESI_KONUSU} (Tüm konular)</option>}
+          {gruplar.map((g) => (
+            <optgroup key={g.baslik} label={g.baslik}>
+              {g.konular.map((k) => <option key={k.konu} value={k.konu}>{k.konu}</option>)}
+            </optgroup>
+          ))}
+        </Secim>
+      </label>
+      {ana && ana.altBasliklar.length > 0 && (
+        <label className="flex flex-col gap-1"><Etiket>Alt başlık (opsiyonel)</Etiket>
+          <Secim value={konu === ana.konu ? "" : konu} onChange={(e) => onSec(e.target.value || ana.konu)}>
+            <option value="">Konunun tamamı</option>
+            {ana.altBasliklar.map((a) => <option key={a} value={a}>{a}</option>)}
+          </Secim>
+        </label>
+      )}
+    </>
   );
 }
 
 // Akış: önce ders+konu seçilir (eksik olduğun konuyu SEN bulursun), "Konuyu
 // oku" ile o an AI anlatımı gösterilir; süre ve konuya hakimiyet — yani
 // konuyu ne kadar anladığın — bunu OKUDUKTAN/çalıştıktan SONRA girilir.
-export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sinifSeviyesi, mufredatAltKonulari, gerekYokListesi, onBasari, prefillDers, prefillKonu, gorevAtamaId, gorevTarihi, rehberOgrenciId }: {
-  dersListesi: string[]; konuOnerileri: { ders: string; konu: string; seviye?: string | null; ustKonu?: string }[];
+export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, gerekYokListesi, onBasari, prefillDers, prefillKonu, gorevAtamaId, gorevTarihi, rehberOgrenciId }: {
+  dersListesi: string[]; konuOnerileri: OdevKonuAdayi[];
   konuSayaclari?: Record<string, { tamamlanan: number; toplam: number }>;
-  sinifSeviyesi?: string | null;
-  mufredatAltKonulari?: { ders: string; ustKonu: string; altBaslik: string }[];
   // Konu Hakimiyeti'nde (Faz H) "gerek yok" işaretlenmiş "ders|konu"
   // çiftleri — bu konu tekrar seçilip kaydedilmeye çalışılınca "hakimsin,
   // yine de çalışacak mısın?" onayı çıkar (bkz. gonderOncesiOnayGerekliMi).
@@ -404,13 +414,8 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
 }) {
   const [ders, setDers] = useState(prefillDers ?? "");
   const [konu, setKonu] = useState(prefillKonu ?? "");
-  const [aramaMetni, setAramaMetni] = useState(prefillKonu ?? "");
-  const [oneriAcik, setOneriAcik] = useState(false);
-  // Faz K4 — 9-10-11. sınıf, Türkçe hariç: serbest metin yerine üst
-  // başlık→alt başlık gruplu seçici gösteriliyor (bkz. altta ustBasliklar/
-  // altBasliklar). Türkçe bütün seviyelerde düz TYT müfredatı olarak kalıyor.
-  const hiyerarsiAktif = maarifHiyerarsiSinifMi(sinifSeviyesi) && !!ders && ders !== "Türkçe";
-  const [ustBaslik, setUstBaslik] = useState("");
+  const gruplar = useMemo(() => dersKonuGruplari(konuOnerileri, ders), [konuOnerileri, ders]);
+  const odevKonusu = gorevAtamaId && ders === prefillDers ? prefillKonu : undefined;
   const [hedefeYakinlik, setHedefeYakinlik] = useState<HedefeYakinlik>("belirsiz");
   // Konu bilme/bilmeme göstergesi — "Konuya hakimiyet" seçimine göre
   // farklı bir 2. aşama takip sorusu geliyor (bkz. TAKIP_SORUSU,
@@ -432,55 +437,21 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
   const [anlatimYukleniyor, setAnlatimYukleniyor] = useState(false);
   const [anlatimHata, setAnlatimHata] = useState<string | null>(null);
 
-  const oneriler = useMemo(
-    () => konuOnerileri.filter((o) => o.ders === ders && (!aramaMetni.trim() || o.konu.toLowerCase().includes(aramaMetni.trim().toLowerCase()))),
-    [konuOnerileri, ders, aramaMetni],
-  );
-  const seciliKonuSeviyesi = konuOnerileri.find((o) => o.ders === ders && o.konu === konu)?.seviye;
-
-  // Faz K4 — üst başlıklar: konuOnerileri zaten MUFREDAT_KONULARI'ni içeriyor
-  // (bkz. dashboard/page.tsx), o yüzden seviye etiketi "{sinifSeviyesi}. Sınıf"
-  // ile eşleşenler üst başlık adayı. Alt başlıklar seçilen üst başlığa göre
-  // mufredatAltKonulari'ndan filtrelenir.
-  const ustBasliklar = hiyerarsiAktif
-    ? konuOnerileri.filter((o) => o.ders === ders && o.seviye === `${sinifSeviyesi}. Sınıf` && !o.ustKonu)
-    : [];
-  const altBasliklar = hiyerarsiAktif && ustBaslik
-    ? (mufredatAltKonulari ?? []).filter((a) => a.ders === ders && a.ustKonu === ustBaslik)
-    : [];
-
-  // Konu seçilince kutuya yazılır ve üstte rozet gösterilir. Anlatım açıkken
-  // seçim korunur; kayıt yalnızca listeden seçilen konu ile yapılabilir.
+  // Anlatım yalnız ekrandaki konuya aittir; konu değişince kapanır.
   function konuSec(secilenKonu: string) {
     setKonu(secilenKonu);
-    setAramaMetni(secilenKonu);
-    setOneriAcik(false);
     setAnlatim(null);
     setAnlatimSeviye(null);
-  }
-
-  // Faz K4 — üst başlık seçilince: altında kayıtlı alt başlık varsa konu
-  // boş bırakılır (kullanıcı 2. seçiciden birini seçmeli), yoksa üst
-  // başlığın kendisi doğrudan konu olarak kullanılır (yaprak seçim).
-  function ustBaslikSec(secilenUstBaslik: string) {
-    setUstBaslik(secilenUstBaslik);
-    const altlar = (mufredatAltKonulari ?? []).filter((a) => a.ders === ders && a.ustKonu === secilenUstBaslik);
-    if (altlar.length === 0) { setKonu(secilenUstBaslik); setAramaMetni(secilenUstBaslik); }
-    else { setKonu(""); setAramaMetni(""); }
-    setAnlatim(null);
-    setAnlatimSeviye(null);
+    setAnlatimHata(null);
+    setAnlatimAcik(false);
   }
 
   function konuyuOku() {
-    if (!ders || !konu.trim()) return setAnlatimHata("Önce ders ve konu girin.");
+    if (!ders || !konu.trim()) return setAnlatimHata("Önce ders ve konu seçin.");
     const aciliyor = !anlatimAcik;
     setAnlatimAcik(aciliyor);
 
     if (!aciliyor) {
-      // Kapatılıyor: serbest metin modunda seçili konuyu (ve rozeti)
-      // sıfırla, arama kutusu boş kalsın — hiyerarşi modunda ise
-      // üst başlık/alt başlık seçimi kalıcı (panel kapansa da bozulmasın).
-      if (!hiyerarsiAktif) { setKonu(""); setAramaMetni(""); }
       setAnlatim(null);
       setAnlatimSeviye(null);
       setAnlatimHata(null);
@@ -510,7 +481,7 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
       const res = rehberOgrenciId ? await rehberKonuCalismaEkle(rehberOgrenciId, formData) : await konuCalismaEkle(formData);
       if (res.error) return setHata(res.error);
       onBasari("Konu çalışması kaydedildi.", res.verimlilikSorulsunMu);
-      setKonu(""); setAramaMetni(""); setUstBaslik(""); setAnlatim(null); setAnlatimSeviye(null); setAnlatimAcik(false); setHedefeYakinlik("belirsiz"); setTakipCevabi(TAKIP_SORUSU.belirsiz.secenekler[0][0]); setYayinevi(""); setTarih(bugununTarihi());
+      setKonu(""); setAnlatim(null); setAnlatimSeviye(null); setAnlatimAcik(false); setHedefeYakinlik("belirsiz"); setTakipCevabi(TAKIP_SORUSU.belirsiz.secenekler[0][0]); setYayinevi(""); setTarih(bugununTarihi());
       setOnayGerekli(false);
       bekleyenFormData.current = null;
     });
@@ -518,13 +489,7 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
 
   function submit(formData: FormData) {
     setHata(null);
-    const gorevinKonusu = !!gorevAtamaId && ders === prefillDers && konu === prefillKonu && aramaMetni === konu;
-    const gecerliSecim = gorevinKonusu || (hiyerarsiAktif
-      ? ustBasliklar.some((u) => u.konu === ustBaslik) && (altBasliklar.length > 0
-        ? altBasliklar.some((a) => a.altBaslik === konu)
-        : konu === ustBaslik)
-      : konuOnerileri.some((o) => o.ders === ders && o.konu === konu) && aramaMetni === konu);
-    if (!gecerliSecim) return setHata("Listeden bir konu seçin.");
+    if (!konu || (konu !== odevKonusu && !seciliAnaKonu(gruplar, konu))) return setHata("Listeden bir konu seçin.");
     if (!yayinevi.trim()) return setHata("Yayınevi girin (MEB veya okul kitabıysa öyle yazabilirsin).");
     formData.set("ders", ders);
     formData.set("konu", konu);
@@ -554,63 +519,20 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
             </span>
           )}
         </div>
-        <Secim value={ders} onChange={(e) => { setDers(e.target.value); setKonu(""); setAramaMetni(""); setUstBaslik(""); setAnlatim(null); setAnlatimAcik(false); }} required>
+        <Secim value={ders} onChange={(e) => { setDers(e.target.value); setKonu(""); setAnlatim(null); setAnlatimAcik(false); }} required>
           <option value="" disabled>Seçiniz</option>
           {dersListesi.map((d) => <option key={d} value={d}>{d}</option>)}
         </Secim>
       </label>
 
-      {hiyerarsiAktif ? (
-        <>
-          <label className="flex flex-col gap-1"><Etiket>Ünite</Etiket>
-            <Secim value={ustBaslik} onChange={(e) => ustBaslikSec(e.target.value)}>
-              <option value="" disabled>Seçiniz</option>
-              {ustBasliklar.map((u) => <option key={u.konu} value={u.konu}>{u.konu}</option>)}
-            </Secim>
-          </label>
-          {altBasliklar.length > 0 && (
-            <label className="flex flex-col gap-1"><Etiket>Konu</Etiket>
-              <Secim value={konu} onChange={(e) => { setKonu(e.target.value); setAramaMetni(e.target.value); setAnlatim(null); setAnlatimSeviye(null); }}>
-                <option value="" disabled>Seçiniz</option>
-                {altBasliklar.map((a) => <option key={a.altBaslik} value={a.altBaslik}>{a.altBaslik}</option>)}
-              </Secim>
-            </label>
-          )}
-          {konu && (
-            <button type="button" onClick={konuyuOku}
-              className="sfec-btn self-start flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl"
-              style={{ background: SKY_BG, color: SKY, border: `1px solid rgba(143,198,255,0.3)` }}>
-              {anlatimYukleniyor ? <Loader2 size={13} className="animate-spin" /> : anlatimAcik ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              Konuyu oku
-            </button>
-          )}
-        </>
-      ) : (
-        <label className="flex flex-col gap-1 relative">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Etiket>Konu</Etiket>
-            {seciliKonuSeviyesi && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: SKY_BG, color: SKY }}>{seciliKonuSeviyesi}</span>
-            )}
-            {konu && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: MINT_BG, color: MINT }}>{konu}</span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Girdi placeholder="Konu ara ve listeden seç" value={aramaMetni} autoComplete="off"
-              onFocus={() => setOneriAcik(true)}
-              onBlur={() => setTimeout(() => setOneriAcik(false), 120)}
-              onChange={(e) => { setAramaMetni(e.target.value); setKonu(""); setOneriAcik(true); setAnlatim(null); setAnlatimSeviye(null); }}
-              disabled={!ders} />
-            <button type="button" onClick={konuyuOku} disabled={!ders || !konu.trim()}
-              className="sfec-btn shrink-0 flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl disabled:opacity-50"
-              style={{ background: SKY_BG, color: SKY, border: `1px solid rgba(143,198,255,0.3)` }}>
-              {anlatimYukleniyor ? <Loader2 size={13} className="animate-spin" /> : anlatimAcik ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              Konuyu oku
-            </button>
-          </div>
-          <KonuOneriDropdown oneriler={oneriler} aktif={oneriAcik && !!ders} onSec={konuSec} />
-        </label>
+      <KonuListesi gruplar={gruplar} konu={konu} onSec={konuSec} odevKonusu={odevKonusu} disabled={!ders} />
+      {konu && (
+        <button type="button" onClick={konuyuOku}
+          className="sfec-btn self-start flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl"
+          style={{ background: SKY_BG, color: SKY, border: `1px solid rgba(143,198,255,0.3)` }}>
+          {anlatimYukleniyor ? <Loader2 size={13} className="animate-spin" /> : anlatimAcik ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          Konuyu oku
+        </button>
       )}
 
       {anlatimAcik && (
@@ -671,7 +593,7 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
 }
 
 export function SoruCozumuForm({ dersListesi, konuOnerileri, onBasari, prefillDers, prefillKonu, gorevAtamaId, gorevTarihi, rehberOgrenciId }: {
-  dersListesi: string[]; konuOnerileri: { ders: string; konu: string; seviye?: string | null }[];
+  dersListesi: string[]; konuOnerileri: OdevKonuAdayi[];
   onBasari: (m: string, s: boolean) => void;
   prefillDers?: string; prefillKonu?: string; gorevAtamaId?: string;
   // Görevin kendi günü — tamamlama formunda tarih bununla açılır (kullanıcı
@@ -685,8 +607,6 @@ export function SoruCozumuForm({ dersListesi, konuOnerileri, onBasari, prefillDe
   const [yanlis, setYanlis] = useState("");
   const [bos, setBos] = useState("");
   const [konu, setKonu] = useState(prefillKonu ?? "");
-  const [aramaMetni, setAramaMetni] = useState(prefillKonu ?? "");
-  const [oneriAcik, setOneriAcik] = useState(false);
   const [yayinevi, setYayinevi] = useState("");
   const [tarih, setTarih] = useState(() => baslangicTarihi(gorevTarihi));
   const [sureDakika, setSureDakika] = useState("");
@@ -696,9 +616,9 @@ export function SoruCozumuForm({ dersListesi, konuOnerileri, onBasari, prefillDe
 
   // Kullanıcı isteği (29.09.2026): dersin bütün konularını kapsayan branş
   // denemeleri tek bir konuya bağlanamıyordu. "Branş Denemesi" başlığı konu
-  // listesinin EN BAŞINDA duruyor; arama yazıldığında da kendi adıyla
-  // eşleşiyor.
-  const oneriler = useMemo(() => soruKonuOnerileri(konuOnerileri, ders, aramaMetni), [konuOnerileri, ders, aramaMetni]);
+  // listesinin başında duruyor.
+  const gruplar = useMemo(() => dersKonuGruplari(konuOnerileri, ders), [konuOnerileri, ders]);
+  const odevKonusu = gorevAtamaId && ders === prefillDers ? prefillKonu : undefined;
 
   const bransDenemesi = konu === BRANS_DENEMESI_KONUSU;
   const net = dogru !== "" && yanlis !== "" ? netHesapla(Number(dogru), Number(yanlis)) : null;
@@ -723,7 +643,7 @@ export function SoruCozumuForm({ dersListesi, konuOnerileri, onBasari, prefillDe
       if (res.error) setHata(res.error);
       else {
         onBasari(`Soru çözümü kaydedildi (net: ${net}).`, res.verimlilikSorulsunMu);
-        setDogru(""); setYanlis(""); setBos(""); setSureDakika(""); setKonu(""); setAramaMetni(""); setYayinevi(""); setTarih(bugununTarihi()); setSesliVeriAktarildi(false);
+        setDogru(""); setYanlis(""); setBos(""); setSureDakika(""); setKonu(""); setYayinevi(""); setTarih(bugununTarihi()); setSesliVeriAktarildi(false);
       }
     });
   }
@@ -733,24 +653,17 @@ export function SoruCozumuForm({ dersListesi, konuOnerileri, onBasari, prefillDe
       <SesliSoruGirisi dersler={dersListesi} onUygula={(veri) => {
         setDers(veri.ders); setDogru(String(veri.dogru)); setYanlis(String(veri.yanlis));
         setBos(String(veri.bos)); setSureDakika(String(veri.sureDakika));
-        setKonu(""); setAramaMetni(""); setHata(null); setSesliVeriAktarildi(true);
+        setKonu(""); setHata(null); setSesliVeriAktarildi(true);
       }} />
       <GecmisTarihSecici tarih={tarih} setTarih={setTarih} geriyeMaksGun={geriyeMaksGunHesapla("soru", gorevAtamaId, rehberOgrenciId)} />
       <label className="flex flex-col gap-1"><Etiket>Ders</Etiket>
-        <Secim value={ders} onChange={(e) => { setDers(e.target.value); setKonu(""); setAramaMetni(""); }} required>
+        <Secim value={ders} onChange={(e) => { setDers(e.target.value); setKonu(""); }} required>
           <option value="" disabled>Seçiniz</option>
           {dersListesi.map((d) => <option key={d} value={d}>{d}</option>)}
         </Secim>
       </label>
 
-      <label className="flex flex-col gap-1 relative"><Etiket>Konu (opsiyonel)</Etiket>
-        <Girdi placeholder="örn. Türev - Zincir Kuralı" value={aramaMetni} autoComplete="off"
-          onFocus={() => setOneriAcik(true)}
-          onBlur={() => setTimeout(() => setOneriAcik(false), 120)}
-          onChange={(e) => { setAramaMetni(e.target.value); setKonu(e.target.value); setOneriAcik(true); }}
-          disabled={!ders} />
-        <KonuOneriDropdown oneriler={oneriler} aktif={oneriAcik && !!ders} onSec={(k) => { setKonu(k); setAramaMetni(k); setOneriAcik(false); }} />
-      </label>
+      <KonuListesi gruplar={gruplar} konu={konu} onSec={setKonu} opsiyonel odevKonusu={odevKonusu} disabled={!ders} />
       {bransDenemesi && (
         <p style={{ color: TEXT_MUTED }} className="text-[11px] -mt-1">
           Branş denemelerinde soru sayısı yayınevine göre değişir — doğru, yanlış ve boşu denemende kaç soru varsa ona göre gir.

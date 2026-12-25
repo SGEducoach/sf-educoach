@@ -6,14 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAnthropicClient } from "@/lib/anthropic";
 import { MUFREDAT_KONULARI } from "@/lib/mufredat-konulari";
-import { konuCalismaKonusuGecerliMi } from "@/lib/konu-calisma-secimi";
+import { konuCalismaKonusuGecerliMi, soruKonusuGecerliMi } from "@/lib/konu-calisma-secimi";
 import { KONU_ANLATIMI_SISTEM_PROMPTU, icerikTemizle } from "@/lib/konu-anlatimi";
 import { SURE_UST_SINIR, SORU_SAYISI_UST_SINIR, GOREV_GERIYE_DONUK_GUN, KATEGORI_GERIYE_DONUK_SINIR, TAKIP_SORUSU, dersSoruSayisi } from "@/lib/types";
 import type { DenemeTuru, DenemeZorlugu, HedefeYakinlik, TakipCevabi, VerimlilikDuzeyi } from "@/lib/types";
 import { bugununTarihiTR, tarihEkle } from "@/lib/tarih";
 import { manipulasyonGirisimiKaydet } from "@/lib/manipulasyon-takip";
 import { veriHatasiCevir } from "@/lib/veri-hata-mesaji";
-import { baslikBicimi } from "@/lib/baslik-bicimi";
 
 // Faz F — bir veri girişi server-side bir SAYISAL SINIRI aştığı için
 // reddedildiğinde (boş alan gibi masum hatalarda DEĞİL) çağrılır; sayaç
@@ -260,11 +259,18 @@ export async function soruCozumuEkle(formData: FormData) {
     return { error: mesaj, verimlilikSorulsunMu: false };
   }
 
+  if (konu) {
+    const { data: ogrenci } = await supabase.from("students").select("school_id").eq("id", user.id).maybeSingle();
+    if (!ogrenci?.school_id || !(await soruKonusuGecerliMi(supabase, ogrenci.school_id, ders, konu, user.id)
+      || await gorevinKonusuMu(supabase, gorevAtamaId, ders, konu))) {
+      return { error: "Lütfen konuyu listeden seçin.", verimlilikSorulsunMu: false };
+    }
+  }
+
   // kaynak: bu bir görevin karşılığıysa 'ogretmen', öğrencinin kendi
   // inisiyatifiyle girdiyse 'ogrenci' (bkz. Görevler alt sistemi, Faz 3).
   const { error } = await supabase.from("soru_cozumleri").insert({
-    // Serbest yazılan konu da başlık biçiminde saklanır (bkz. lib/baslik-bicimi.ts).
-    student_id: user.id, ders, dogru, yanlis, bos, konu: konu ? baslikBicimi(konu) : null, sure_dakika: sureDakika, yayinevi,
+    student_id: user.id, ders, dogru, yanlis, bos, konu: konu || null, sure_dakika: sureDakika, yayinevi,
     kaynak: gorevAtamaId ? "ogretmen" : "ogrenci", tarih, gorev_atama_id: gorevAtamaId,
   });
   if (error) return { error: veriHatasiCevir(error.message), verimlilikSorulsunMu: false };

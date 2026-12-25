@@ -191,7 +191,7 @@ export function RehberOgrenciTakibi({ ogrenciler, secilen, konuOnerileri, grupMu
               </select>}
               {veriSekmesi === "konu" && (
                 <KonuCalismaForm key={`konu-${secilen.id}-${konuSinaviSecimi}-${konuSinifiSecimi}`} rehberOgrenciId={secilen.id} dersListesi={calismaDersleri} konuOnerileri={calismaKonulari}
-                  sinifSeviyesi={null} mufredatAltKonulari={secilen.mufredatAltKonulari} gerekYokListesi={secilen.gerekYokListesi}
+                  gerekYokListesi={secilen.gerekYokListesi}
                   onBasari={(m) => basariGoster(`${secilen.ad}: ${m}`)} />
               )}
               {veriSekmesi === "soru" && (

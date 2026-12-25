@@ -812,7 +812,7 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
         <VeriGecmisi gunler={veriGecmisiGunleri} bugun={bugunTR} dun={dunTarihi} haftaOncesi={gecmisDilim}
           oncekiHref={`/dashboard/veri-girisi?gecmis=${gecmisDilim + 1}`}
           sonrakiHref={gecmisDilim > 0 ? `/dashboard/veri-girisi${gecmisDilim > 1 ? `?gecmis=${gecmisDilim - 1}` : ""}` : null} />
-        <OgrenciVeriGirisi aytAlan={s.ayt_alan} konuOnerileri={konuOnerileri} sinifSeviyesi={s.classes?.seviye ?? null} konuSayaclari={konuSayaclari} mufredatAltKonulari={mufredatAltKonulari} gerekYokListesi={gerekYokListesi} />
+        <OgrenciVeriGirisi aytAlan={s.ayt_alan} konuOnerileri={konuOnerileri} sinifSeviyesi={s.classes?.seviye ?? null} konuSayaclari={konuSayaclari} gerekYokListesi={gerekYokListesi} />
       </div>}
 
       {aktifBolum === "konu-hakimiyeti" && <div className="print:hidden">

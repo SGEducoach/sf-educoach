@@ -85,7 +85,7 @@ export function Gorevlerim({ gorevler, gorunum, haftaBaslangic, aytAlan, sinifSe
   // DenemeForm, kullanıcı isteği 24.08.2026).
   sinifSeviyesi?: string | null;
   dersListesi: string[];
-  konuOnerileri: { ders: string; konu: string; seviye?: string | null }[];
+  konuOnerileri: { ders: string; konu: string; seviye?: string | null; ustKonu?: string }[];
   konuSayaclari?: Record<string, { tamamlanan: number; toplam: number }>;
   // Konu Hakimiyeti (Faz H3) — "gerek yok" işaretli "ders|konu" çiftleri,
   // Plan Yap'ta tekrar seçilince onay istenmesi için (bkz. PlanEkleModal).
@@ -692,7 +692,7 @@ function GorevTamamlamaModal({ gorev, aytAlan, sinifSeviyesi, dersListesi, konuO
   aytAlan: AytAlan;
   sinifSeviyesi?: string | null;
   dersListesi: string[];
-  konuOnerileri: { ders: string; konu: string; seviye?: string | null }[];
+  konuOnerileri: { ders: string; konu: string; seviye?: string | null; ustKonu?: string }[];
   konuSayaclari?: Record<string, { tamamlanan: number; toplam: number }>;
   onKapat: () => void;
 }) {
@@ -717,7 +717,7 @@ function GorevTamamlamaModal({ gorev, aytAlan, sinifSeviyesi, dersListesi, konuO
         </div>
         {!basari && !gorev.konu && gorev.tur !== "deneme" && (
           <p className="mb-3 rounded-xl px-3 py-2 text-[11px] font-semibold" style={{ background: MINT_BG, color: MINT }}>
-            Bu kalemde konu seçilmedi. Çalıştığın konuyu aşağıya yaz; kayıt o konuya işlenir.
+            Bu kalemde konu seçilmedi. Çalıştığın konuyu aşağıdaki listeden seç; kayıt o konuya işlenir.
           </p>
         )}
         {basari ? (
@@ -747,7 +747,7 @@ export function PlanEkleModal({ tarih, dersListesi, konuOnerileri, gerekYokListe
   rehberOgrenciId?: string;
   tarih: string;
   dersListesi: string[];
-  konuOnerileri: { ders: string; konu: string; seviye?: string | null }[];
+  konuOnerileri: { ders: string; konu: string; seviye?: string | null; ustKonu?: string }[];
   gerekYokListesi?: string[];
   onKapat: () => void;
 }) {
