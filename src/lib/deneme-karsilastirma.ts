@@ -13,7 +13,7 @@
 // Rehber görünümünde istemci service-role olabildiği için okul ve sınıf
 // düzeyi sorguda AÇIKÇA süzülür.
 import type { createClient } from "@/lib/supabase/server";
-import { netHesapla, type AytAlan } from "@/lib/types";
+import { dokuzOnSinifMi, netHesapla, type AytAlan } from "@/lib/types";
 import { denemeDersAdi, dersGrubu } from "@/lib/deneme-ders-ozeti";
 import { yayineviAnahtari } from "@/lib/sinif-analizi";
 import { kohortTurleri } from "@/lib/analiz-kohort";
@@ -47,6 +47,8 @@ export interface DenemeKarsilastirmasi {
   /**
    * Branş denemelerinin yalnız alan dersleriyle ve yalnız aynı alandaki
    * öğrenciler arasında karşılaştırması. Öğrencinin alanı yoksa null.
+   * 9 ve 10. sınıfta her zaman null: bütün derslerden sorumlular (kullanıcı
+   * kararı 25.12.2026), sıraları yalnız tüm derslere göre verilir.
    */
   bransAlan: { alan: AytAlan; noktalar: KarsilastirmaNoktasi[] } | null;
 }
@@ -102,7 +104,7 @@ export function denemeKarsilastirmasiOlustur(
   kayitlar: KarsilastirmaKaydi[],
   alan: AytAlan | null = null,
 ): DenemeKarsilastirmasi {
-  const alanKayitlari = alan === null ? [] : kayitlar.flatMap((k) =>
+  const alanKayitlari = alan === null || dokuzOnSinifMi(seviye) ? [] : kayitlar.flatMap((k) =>
     k.tur === "BRANS" && k.alan === alan && typeof k.alanNet === "number" ? [{ ...k, net: k.alanNet }] : []);
   const alanNoktalari = noktalariOlustur(ogrenciId, sinifId, ["BRANS"], alanKayitlari).BRANS ?? [];
   return {

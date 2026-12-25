@@ -20,7 +20,7 @@ const uzunTarih = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { d
 
 type Olcut = "kendi" | "sinif" | "okul";
 
-// Branş denemesinde "Alana Göre" seçeneği (kullanıcı isteği 25.12.2026).
+// Branş denemesinde "Alana Göre" seçeneği (kullanıcı isteği 25.12.2026); yalnız 11. sınıf.
 const ALAN_BILGISI: Record<AytAlan, { ad: string; dersler: string }> = {
   SAY: { ad: "Sayısal", dersler: "Matematik ve Fen" },
   EA: { ad: "Eşit Ağırlık", dersler: "Türkçe, Matematik ve Sosyal" },

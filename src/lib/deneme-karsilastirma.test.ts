@@ -66,9 +66,19 @@ describe("Branş denemesi alana göre", () => {
     expect(r.bransAlan).toMatchObject({ alan: "SAY", noktalar: [{ net: 55, sinif: { sira: 1, kisi: 2 }, okul: { sira: 1, kisi: 3, ortalama: 50 } }] });
   });
 
+  it("9 ve 10. sınıf bütün derslerden sorumludur: alana göre seçeneği çıkmaz", () => {
+    const kayitlar = [b("ben", "A", 55, 55), b("a1", "A", 95, 45)];
+    for (const seviye of ["9", "10"]) {
+      const r = denemeKarsilastirmasiOlustur("ben", "A", seviye, ["BRANS"], kayitlar, "SAY");
+      expect(r.bransAlan).toBeNull();
+      expect(r.turler.BRANS![0].sinif).toMatchObject({ sira: 2, kisi: 2 });
+    }
+    expect(denemeKarsilastirmasiOlustur("ben", "A", "11", ["BRANS"], kayitlar, "SAY").bransAlan).not.toBeNull();
+  });
+
   it("alanı bilinmeyende, Branş'ı olmayan sınıfta ya da alan dersi yoksa seçenek çıkmaz", () => {
-    expect(denemeKarsilastirmasiOlustur("ben", "A", "10", ["BRANS"], [b("ben", "A", 55, 55)]).bransAlan).toBeNull();
+    expect(denemeKarsilastirmasiOlustur("ben", "A", "11", ["BRANS"], [b("ben", "A", 55, 55)]).bransAlan).toBeNull();
     expect(denemeKarsilastirmasiOlustur("ben", "A", "12", ["TYT", "AYT"], [b("ben", "A", 55, 55)], "SAY").bransAlan).toBeNull();
-    expect(denemeKarsilastirmasiOlustur("ben", "A", "10", ["BRANS"], [b("ben", "A", 55, null)], "SAY").bransAlan).toBeNull();
+    expect(denemeKarsilastirmasiOlustur("ben", "A", "11", ["BRANS"], [b("ben", "A", 55, null)], "SAY").bransAlan).toBeNull();
   });
 });
