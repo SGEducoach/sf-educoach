@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { mufredatBasvurusuGonder } from "@/app/dashboard/mufredat-basvuru-actions";
 import { MUFREDAT_HATA_TURLERI, mufredatProgramlari, mufredatBasvurusuDogrula,
   type MufredatBasvuruGirdisi } from "@/lib/mufredat-basvurusu";
-import { MUFREDAT_KONULARI } from "@/lib/mufredat-konulari";
+import { MUFREDAT_KONULARI, konuProgramdaMi, ogrenciProgrami } from "@/lib/mufredat-konulari";
 import { BG0, BG1, BORDER_STRONG, BLUSH, MINT, MINT_ON, TEXT, TEXT_MUTED } from "@/lib/theme";
 
 const bos: MufredatBasvuruGirdisi = {
@@ -31,7 +31,8 @@ export function MufredatBasvuruFormu({ acilisSayisi }: { acilisSayisi: number })
   const [pending, setPending] = useState(false);
   const [tamam, setTamam] = useState(false);
   const siniflar = veri.kademe === "ortaokul" ? [5, 6, 7, 8] : [9, 10, 11, 12];
-  const konular = MUFREDAT_KONULARI.filter((k) => k.ders === veri.ders && k.seviye === `${veri.sinif}. Sınıf`);
+  const konular = MUFREDAT_KONULARI.filter((k) => k.ders === veri.ders && (k.seviye === `${veri.sinif}. Sınıf`
+    || (veri.sinif === "12" && ogrenciProgrami("12") === "yks" && konuProgramdaMi(k, "yks"))));
   const degistir = <K extends keyof MufredatBasvuruGirdisi>(alan: K, deger: MufredatBasvuruGirdisi[K]) => {
     setVeri((v) => ({ ...v, [alan]: deger })); setHata(null);
   };

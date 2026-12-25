@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
+import { havuzHedefleri, programKonuCozucuOlustur } from "@/lib/program-konu-eslesme";
 import { bransinMufredatDersleri, konuDurumuHesapla, tabanDers, oncelikliKonular, type KdAdlandirma, type KdDenemeSatiri, type KdOgrenci } from "./konu-durumu";
 import { konuDurumuKapsamlari } from "./konu-durumu-verisi";
 
 const AD: KdAdlandirma = {
   kazanimKonusu: new Map([["Türkçe|Paragrafta ana düşünce", "Paragraf"]]),
-  hedefler: [
+  cozucu: programKonuCozucuOlustur([
     { ders: "Türkçe", konu: "Paragraf", ustKonu: "Paragraf" },
     { ders: "Matematik", konu: "Fonksiyonlar", ustKonu: "Fonksiyonlar" },
-  ],
-  adEslesmeleri: [],
+  ], []),
 };
 
 function ogr(id: string, dersler: string[] | null = null): KdOgrenci {
@@ -43,6 +43,22 @@ describe("konuDurumuHesapla", () => {
     expect(v.konular[0].ortalama).toBe(50); // 4 D / 8 cevap, yalnız ölçüm
     expect(v.konular[0].deneme?.basari).toBe(25);
     expect(v.konular[0].soruCozumu?.basari).toBe(75);
+  });
+
+  test("aynı karne metni 12'de TYT, 9-11'de Maarif konusuna düşer; soru bilgisi de ayrılır", () => {
+    const metin = "TRİGONOMETRİ";
+    const v = konuDurumuHesapla({
+      ...bos, ogrenciler: [ogr("a"), { ...ogr("b"), sinif: "12-A", classId: "c2" }],
+      adlandirma: { kazanimKonusu: new Map(), cozucu: programKonuCozucuOlustur(havuzHedefleri([]), []) },
+      denemeler: ["a", "b"].map((id) => deneme(id, { ders: "Matematik-1", kazanimMetni: metin })),
+      soruBilgileri: (["maarif", "yks"] as const).map((program, i) => ({
+        denemeEtiketi: "10.10.2026 · TYT · X", tarih: "2026-10-10", program, ders: "Matematik-1", kazanimMetni: metin,
+        test: "TYT Matematik", kitapcik: "A", sorular: [i + 1], kesin: true,
+      })),
+    });
+    expect(Object.fromEntries(v.konular.map((k) => [k.konu, k.sorular[0]?.sorular]))).toEqual({
+      "Trigonometri (Dik Üçgen, Alan, Sinüs-Kosinüs Teoremi)": [1], "Dik Üçgen ve Trigonometri": [2],
+    });
   });
 
   test("zorlananlar 50'nin altı, en düşük önce; öncelikli en az iki zorlanan ister (>5 öğrencide)", () => {

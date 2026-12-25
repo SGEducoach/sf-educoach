@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { konuAdEslesmesiKaydet } from "@/app/yonetici/konu-ad-eslesme-actions";
 import type { KonuAdIncelemeSatiri } from "@/app/yonetici/konu-ad-eslesme-actions";
 import type { KonuHedefi } from "@/lib/konu-ad-eslesmesi";
+import { ProgramKarsiliklari } from "./ProgramKarsiliklari";
 import { BG0, BG1, BORDER, MINT, MINT_ON, SKY_BG, TEXT, TEXT_MUTED } from "@/lib/theme";
 
 export function KonuAdEslesmeYonetimi({ satirlar, hedefler, error }: {
@@ -27,7 +28,8 @@ export function KonuAdEslesmeYonetimi({ satirlar, hedefler, error }: {
     <h2 className="text-base font-bold" style={{ color: TEXT, fontFamily: "var(--font-baloo)" }}>Konu Adı Eşleştirme</h2>
     <p className="mt-1 text-xs leading-relaxed" style={{ color: TEXT_MUTED }}>
       Lise konu çalışması ve soru çözümünde girilen adları Konu Hâkimiyeti alt konularına bağlayın.
-      Yalnız birebir adlar kendiliğinden eşleşir; öneriler kontrol edilmeden uygulanmaz. Öğrencinin geçmiş kaydı değiştirilmez.
+      12. sınıf ve mezunun kayıtları TYT/AYT konularına, 9-10-11&apos;inki Maarif konularına bağlanır. Birebir adlar ve hazır listedeki
+      eski adlar kendiliğinden eşleşir; öneriler kontrol edilmeden uygulanmaz. Öğrencinin geçmiş kaydı değiştirilmez.
     </p>
     {error ? <p role="alert" className="mt-3 text-sm" style={{ color: TEXT }}>Veri alınamadı: {error}</p> : <>
       <p className="mt-3 rounded-xl p-2 text-xs" style={{ background: SKY_BG, color: TEXT }}>
@@ -53,7 +55,7 @@ export function KonuAdEslesmeYonetimi({ satirlar, hedefler, error }: {
 
 function EslesmeSatiri({ satir, hedefler }: { satir: KonuAdIncelemeSatiri; hedefler: KonuHedefi[] }) {
   const router = useRouter();
-  const [hedef, setHedef] = useState(satir.hedefKonu ?? "");
+  const [hedef, setHedef] = useState("");
   const [pending, startTransition] = useTransition();
   const [hata, setHata] = useState<string | null>(null);
   const [kaydedildi, setKaydedildi] = useState(false);
@@ -70,8 +72,8 @@ function EslesmeSatiri({ satir, hedefler }: { satir: KonuAdIncelemeSatiri; hedef
     <p className="text-xs font-bold" style={{ color: TEXT }}>{satir.ders} · {satir.kaynakKonu}</p>
     <p className="mt-1 text-[11px]" style={{ color: TEXT_MUTED }}>
       {satir.calismaSayisi} konu çalışması · {satir.soruSayisi} soru çözümü
-      {satir.hedefKonu && ` · Eşleşen: ${satir.hedefKonu}`}
     </p>
+    <ProgramKarsiliklari programlar={satir.programlar} />
     {satir.oneriler.length > 0 && <div className="mt-2 flex flex-wrap gap-1">
       <span className="text-[11px]" style={{ color: TEXT_MUTED }}>Adaylar:</span>
       {satir.oneriler.map((o) => <button type="button" key={o.konu} onClick={() => setHedef(o.konu)} className="sfec-btn rounded-lg px-2 py-1 text-[11px]" style={{ background: SKY_BG, color: TEXT }}>{o.etiket}</button>)}
@@ -81,7 +83,7 @@ function EslesmeSatiri({ satir, hedefler }: { satir: KonuAdIncelemeSatiri; hedef
         <option value="">Alt konu seçin</option>
         {hedefler.map((h) => <option key={h.konu} value={h.konu}>{h.ustKonu === h.konu ? h.konu : `${h.ustKonu} › ${h.konu}`}</option>)}
       </select>
-      <button type="button" disabled={pending || !hedef || hedef === satir.hedefKonu} onClick={kaydet} className="sfec-btn rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: MINT, color: MINT_ON }}>{pending ? "Kaydediliyor" : "Eşleştir"}</button>
+      <button type="button" disabled={pending || !hedef} onClick={kaydet} className="sfec-btn rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50" style={{ background: MINT, color: MINT_ON }}>{pending ? "Kaydediliyor" : "Eşleştir"}</button>
     </div>
     {hata && <p role="alert" className="mt-2 text-xs" style={{ color: TEXT }}>{hata}</p>}
     {kaydedildi && <p role="status" className="mt-2 text-xs" style={{ color: MINT }}>Eşleşme kaydedildi.</p>}

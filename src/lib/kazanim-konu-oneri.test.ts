@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { MUFREDAT_KONULARI } from "./mufredat-konulari";
+import { MUFREDAT_KONULARI, konuProgramdaMi, type KonuProgrami } from "./mufredat-konulari";
 import { bransKazanimBasligi, bransKazanimBasligiMi, kazanimDersiniKanoniklestir, konuOnerileri, konuOnerisi, type KonuAdayi } from "./kazanim-konu-oneri";
 
-function adaylar(ders: string): KonuAdayi[] {
-  return MUFREDAT_KONULARI.filter((k) => k.ders === ders).map((k) => ({ konu: k.konu, etiket: k.konu }));
+// Yönetici ekranı adayları metnin programına göre süzer; varsayılan Maarif.
+function adaylar(ders: string, program: KonuProgrami = "maarif"): KonuAdayi[] {
+  return MUFREDAT_KONULARI.filter((k) => k.ders === ders && konuProgramdaMi(k, program)).map((k) => ({ konu: k.konu, etiket: k.konu }));
 }
 
 describe("kazanimDersiniKanoniklestir", () => {
@@ -40,6 +41,9 @@ describe("konuOnerisi (gerçek müfredat adaylarıyla)", () => {
   });
   test("yalnızca bir kelimesi tutan ilgisiz konu önerilmez (Rasyonel Sayılar ≠ Rasyonel Fonksiyonlar)", () => {
     expect(konuOnerisi("RASYONEL SAYILAR", adaylar("Matematik"))).toBeNull();
+  });
+  test("12'nin TYT listesinde aynı metin doğru konuya önerilir", () => {
+    expect(konuOnerisi("RASYONEL SAYILAR", adaylar("Matematik", "yks"))?.konu).toBe("Rasyonel ve Ondalık Sayılar");
   });
   test("uzun kazanım cümlesi (Orbital) alt başlığa önerilir", () => {
     const altBaslik = { konu: "Periyodik sistem ve periyodik özellikler", etiket: "Kimya Bilimine Giriş, Atom Teorileri ve Periyodik Sistem › Periyodik sistem ve periyodik özellikler" };

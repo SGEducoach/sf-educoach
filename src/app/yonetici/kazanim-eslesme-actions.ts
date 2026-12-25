@@ -9,7 +9,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MUFREDAT_KONULARI } from "@/lib/mufredat-konulari";
+import { MUFREDAT_KONULARI, havuzKonusu, konuProgramdaMi, ogrenciProgrami, type KonuProgrami } from "@/lib/mufredat-konulari";
+import { havuzHedefleri, programKonuCozucuOlustur, type ProgramKonuCozucu } from "@/lib/program-konu-eslesme";
+import { programAciktaMi, programaUygunAdaylar, type KonuAdEslesmesi } from "@/lib/konu-ad-eslesmesi";
 import { kazanimDersiniKanoniklestir, konuOnerileri, konuOnerisi, type KonuAdayi } from "@/lib/kazanim-konu-oneri";
 import { kazanimSorulariniCikar, type OgrenciKarneVerisi } from "@/lib/kazanim-soru-cikarimi";
 import type { KarneDersOrtalamasi, KarneTestCevaplari } from "@/lib/karne-birinci-sayfa";
@@ -43,6 +45,9 @@ export interface KazanimEslesmeSatiri {
   // yalnızca seçiciye yazılır.
   zayifOneriler: { konu: string; puan: number }[];
   mevcutKonu: string | null;
+  // Metnin geldiği öğrencilerin programı (25.12.2026): "yks" 12/mezun, "maarif"
+  // 9-11. konu = ekranlarda gerçekten kullanılan karşılık; null = açıkta.
+  programlar: { program: KonuProgrami; konu: string | null }[];
   // Karnedeki soru soru cevaplardan çıkarılan soru numaraları (kullanıcı
   // isteği 25.09.2026) — bkz. kazanim-soru-cikarimi.ts.
   sorular: KazanimSoruBilgisi[];
@@ -52,23 +57,36 @@ export interface KazanimEslesmeSatiri {
   denemeler: { etiket: string; tarih: string; ogrenci: number }[];
 }
 
+export interface ProgramliAday extends KonuAdayi { programlar: KonuProgrami[] }
+
 export interface KazanimEslesmeVerisi {
   error: string | null;
   satirlar: KazanimEslesmeSatiri[];
-  adaylar: Record<string, KonuAdayi[]>;
+  adaylar: Record<string, ProgramliAday[]>;
 }
 
-async function mufredatAdaylari(admin: ReturnType<typeof createAdminClient>): Promise<Record<string, KonuAdayi[]>> {
+// Kayıtlı eşleştirme + hazır program tablosu: metnin her programdaki karşılığı.
+async function cozucuGetir(admin: ReturnType<typeof createAdminClient>) {
+  const [{ data: altKonular }, { data: adEslesmeleri }] = await Promise.all([
+    admin.from("mufredat_alt_konular").select("ders, ust_konu, alt_baslik").order("sira"),
+    admin.from("konu_ad_eslesmeleri").select("ders, kaynak_konu, hedef_konu"),
+  ]);
+  return programKonuCozucuOlustur(havuzHedefleri(altKonular ?? []), (adEslesmeleri as KonuAdEslesmesi[] | null) ?? []);
+}
+
+async function mufredatAdaylari(admin: ReturnType<typeof createAdminClient>): Promise<Record<string, ProgramliAday[]>> {
   const { data: altKonular } = await admin.from("mufredat_alt_konular").select("ders, ust_konu, alt_baslik").order("sira");
-  const adaylar: Record<string, KonuAdayi[]> = {};
-  const ekle = (ders: string, aday: KonuAdayi) => {
+  const adaylar: Record<string, ProgramliAday[]> = {};
+  const ekle = (ders: string, aday: KonuAdayi, ustKonu: string) => {
     const liste = (adaylar[ders] ??= []);
-    if (!liste.some((a) => a.konu === aday.konu)) liste.push(aday);
+    const ust = havuzKonusu(ders, ustKonu);
+    const programlar = (["yks", "maarif"] as const).filter((p) => !ust || konuProgramdaMi(ust, p));
+    if (programlar.length > 0 && !liste.some((a) => a.konu === aday.konu)) liste.push({ ...aday, programlar });
   };
-  for (const k of MUFREDAT_KONULARI) ekle(k.ders, { konu: k.konu, etiket: k.konu });
+  for (const k of MUFREDAT_KONULARI) ekle(k.ders, { konu: k.konu, etiket: k.konu }, k.konu);
   for (const a of (altKonular as { ders: string; ust_konu: string; alt_baslik: string }[]) ?? []) {
     if (a.ders === "Türkçe (Maarif)") continue; // Eski taslak eşleştirme listesinde görünmez.
-    ekle(a.ders, { konu: a.alt_baslik, etiket: `${a.ust_konu} › ${a.alt_baslik}` });
+    ekle(a.ders, { konu: a.alt_baslik, etiket: `${a.ust_konu} › ${a.alt_baslik}` }, a.ust_konu);
   }
   return adaylar;
 }
@@ -98,7 +116,8 @@ async function sayfaSayfaCek<T>(sorgu: (bas: number, son: number) => PromiseLike
 
 // Karnesi (deneme_karne_ozetleri) olan denemelerde her konunun hangi soru(lar)
 // olduğunu çıkarır. Anahtar: "<müfredat dersi>|<kazanım metni>".
-type DenemeBilgisi = { student_id: string; tarih: string; tur: string; yayinevi: string | null };
+type DenemeBilgisi = { student_id: string; tarih: string; tur: string; yayinevi: string | null; program: KonuProgrami };
+type DenemeSatiri = Omit<DenemeBilgisi, "program"> & { id: string; students: { classes: { seviye: string } | null } | null };
 
 async function denemeBilgileriniGetir(admin: ReturnType<typeof createAdminClient>, denemeIdleri: string[]): Promise<Map<string, DenemeBilgisi>> {
   const denemeBilgisi = new Map<string, DenemeBilgisi>();
@@ -106,9 +125,11 @@ async function denemeBilgileriniGetir(admin: ReturnType<typeof createAdminClient
   for (let i = 0; i < denemeIdleri.length; i += 150) parcalar.push(denemeIdleri.slice(i, i + 150));
   for (let i = 0; i < parcalar.length; i += PARALEL_SAYFA) {
     const sonuclar = await Promise.all(parcalar.slice(i, i + PARALEL_SAYFA).map((parca) =>
-      admin.from("denemeler").select("id, student_id, tarih, tur, yayinevi").in("id", parca)));
+      admin.from("denemeler").select("id, student_id, tarih, tur, yayinevi, students(classes(seviye))").in("id", parca)));
     for (const { data } of sonuclar) {
-      for (const d of (data as (DenemeBilgisi & { id: string })[]) ?? []) denemeBilgisi.set(d.id, d);
+      for (const { id, students, ...d } of (data as unknown as DenemeSatiri[]) ?? []) {
+        denemeBilgisi.set(id, { ...d, program: ogrenciProgrami(students?.classes?.seviye) });
+      }
     }
   }
   return denemeBilgisi;
@@ -186,33 +207,63 @@ export async function kazanimEslesmeVerisiGetir(): Promise<KazanimEslesmeVerisi>
     kaynakDenemeler.set(anahtar, denemeler);
   }
 
-  const [{ data: eslesmeler, error: eslesmeHatasi }, adaylar] = await Promise.all([
+  // Metin hangi programda (ve o programda TYT mi AYT mi) geçiyor.
+  const metinProgramlari = new Map<string, Map<KonuProgrami, Set<string>>>();
+  for (const r of kazanimlar) {
+    const ders = kazanimDersiniKanoniklestir(r.ders);
+    const d = denemeBilgisi.get(r.deneme_id);
+    if (!ders || !d) continue;
+    const programlar = metinProgramlari.get(`${ders}|${r.kazanim_metni}`) ?? new Map<KonuProgrami, Set<string>>();
+    programlar.set(d.program, (programlar.get(d.program) ?? new Set<string>()).add(d.tur));
+    metinProgramlari.set(`${ders}|${r.kazanim_metni}`, programlar);
+  }
+
+  const [{ data: eslesmeler, error: eslesmeHatasi }, adaylar, cozucu] = await Promise.all([
     admin.from("kazanim_konu_eslesmeleri").select("ders, kazanim_metni, konu"),
     mufredatAdaylari(admin),
+    cozucuGetir(admin),
   ]);
   if (eslesmeHatasi) return { error: eslesmeHatasi.message, satirlar: [], adaylar: {} };
   const eslesmeMap = new Map(((eslesmeler as { ders: string; kazanim_metni: string; konu: string }[]) ?? [])
     .map((e) => [`${e.ders}|${e.kazanim_metni}`, e.konu]));
 
-  const satirlar = [...sayac.entries()].map(([anahtar, s]) => ({
-    ...s,
-    mevcutKonu: eslesmeMap.get(anahtar) ?? null,
-    oneri: konuOnerisi(s.kazanimMetni, adaylar[s.ders] ?? []),
-    zayifOneriler: konuOnerileri(s.kazanimMetni, adaylar[s.ders] ?? []),
-    sorular: soruBilgileri.get(anahtar) ?? [],
-    denemeler: [...(kaynakDenemeler.get(anahtar)?.values() ?? [])]
-      .map((g) => ({ etiket: g.etiket, tarih: g.tarih, ogrenci: g.ogrenciler.size }))
-      .sort((a, b) => b.tarih.localeCompare(a.tarih)),
-  }))
+  const programKonulari = (anahtar: string, s: { ders: string; kazanimMetni: string }) =>
+    (["yks", "maarif"] as const).flatMap((program) => {
+      const turler = metinProgramlari.get(anahtar)?.get(program);
+      if (!turler) return [];
+      const sinav = turler.size === 1 && turler.has("AYT") ? "AYT" : null;
+      return [{ program, konu: cozucu.kazanim(program, s.ders, s.kazanimMetni, eslesmeMap.get(anahtar), sinav)?.konu ?? null }];
+    });
+  const satirlar = [...sayac.entries()].map(([anahtar, s]) => {
+    const programlar = programKonulari(anahtar, s);
+    const uygunAdaylar = programaUygunAdaylar(adaylar[s.ders] ?? [], programlar);
+    return {
+      ...s,
+      mevcutKonu: eslesmeMap.get(anahtar) ?? null,
+      programlar,
+      oneri: konuOnerisi(s.kazanimMetni, uygunAdaylar),
+      zayifOneriler: konuOnerileri(s.kazanimMetni, uygunAdaylar),
+      sorular: soruBilgileri.get(anahtar) ?? [],
+      denemeler: [...(kaynakDenemeler.get(anahtar)?.values() ?? [])]
+        .map((g) => ({ etiket: g.etiket, tarih: g.tarih, ogrenci: g.ogrenciler.size }))
+        .sort((a, b) => b.tarih.localeCompare(a.tarih)),
+    };
+  })
     // Önce eşleştirilmemişler, sonra ders ve sık geçen önce.
-    .sort((a, b) => Number(a.mevcutKonu !== null) - Number(b.mevcutKonu !== null)
+    .sort((a, b) => Number(!programAciktaMi(a.programlar)) - Number(!programAciktaMi(b.programlar))
       || a.ders.localeCompare(b.ders, "tr") || b.satirSayisi - a.satirSayisi);
   return { error: null, satirlar, adaylar };
 }
 
+type ProgramKarsiligi = Record<KonuProgrami, string | null>;
+function karsiliklariBul(cozucu: ProgramKonuCozucu, ders: string, metin: string, kayitli: string | null): ProgramKarsiligi {
+  const bul = (program: KonuProgrami) => cozucu.kazanim(program, ders, metin, kayitli)?.konu ?? null;
+  return { yks: bul("yks"), maarif: bul("maarif") };
+}
+
 export async function kazanimEslesmeKaydet(
   kayitlar: { ders: string; kazanimMetni: string; konu: string }[],
-): Promise<{ error: string | null; kaydedilen: number; kaydedilenler: { ders: string; kazanimMetni: string; konu: string }[] }> {
+): Promise<{ error: string | null; kaydedilen: number; kaydedilenler: { ders: string; kazanimMetni: string; konu: string; karsiliklar: ProgramKarsiligi }[] }> {
   const { user, admin } = await requireAdmin();
   const adaylar = await mufredatAdaylari(admin);
   // Yalnızca müfredatta gerçekten olan konular kaydedilir.
@@ -226,13 +277,17 @@ export async function kazanimEslesmeKaydet(
   await admin.from("admin_audit_log").insert({ actor_id: user.id, eylem: "kazanim_konu_eslesme_kaydet", detay: { adet: gecerli.length } });
   // Sayfa yeniden doğrulanmaz (revalidatePath yok): liste kendi durumunu
   // yerelde günceller; /dashboard eşleşmeleri her istekte okur.
-  return { error: null, kaydedilen: gecerli.length, kaydedilenler: gecerli };
+  const cozucu = await cozucuGetir(admin);
+  return {
+    error: null, kaydedilen: gecerli.length,
+    kaydedilenler: gecerli.map((k) => ({ ...k, karsiliklar: karsiliklariBul(cozucu, k.ders, k.kazanimMetni, k.konu) })),
+  };
 }
 
-export async function kazanimEslesmeSil(ders: string, kazanimMetni: string): Promise<{ error: string | null }> {
+export async function kazanimEslesmeSil(ders: string, kazanimMetni: string): Promise<{ error: string | null; karsiliklar?: ProgramKarsiligi }> {
   const { user, admin } = await requireAdmin();
   const { error } = await admin.from("kazanim_konu_eslesmeleri").delete().eq("ders", ders).eq("kazanim_metni", kazanimMetni);
   if (error) return { error: error.message };
   await admin.from("admin_audit_log").insert({ actor_id: user.id, eylem: "kazanim_konu_eslesme_sil", detay: { ders, kazanim_metni: kazanimMetni } });
-  return { error: null };
+  return { error: null, karsiliklar: karsiliklariBul(await cozucuGetir(admin), ders, kazanimMetni, null) };
 }

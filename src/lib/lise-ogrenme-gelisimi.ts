@@ -1,8 +1,8 @@
 // Konu Durumu'nun salt okunur öğretmen görünümü. Yeni bir hâkimiyet puanı
 // üretmez; mevcut kaynakları ayrı gösterir ve öğretmenin kendi ödevlerini
 // aynı öğrencinin, aynı konu ve deneme türündeki ölçümleriyle izler.
-import { denemeKonusu, serbestKonuCozucu, tabanDers } from "./konu-durumu";
-import type { KdAdlandirma, KdBeyanSatiri, KdDenemeSatiri, KdOgrenci, KdOturumSatiri, KdSoruSatiri } from "./konu-durumu";
+import { denemeKonusu, denemeSinavi, serbestKonu, sinifProgrami, tabanDers } from "./konu-durumu";
+import type { KdAdlandirma, KdBeyanSatiri, KdCozulenKonu, KdDenemeSatiri, KdOgrenci, KdOturumSatiri, KdSoruSatiri } from "./konu-durumu";
 import { konuAdAnahtari } from "./konu-ad-eslesmesi";
 import type { GorevDurumu, HedefeYakinlik } from "./types";
 
@@ -89,20 +89,16 @@ export function liseOgrenmeGelisimiHesapla(girdi: {
     const o = ogrenciMap.get(id);
     return !!o && ders !== "Türkçe (Maarif)" && (o.dersler === null || o.dersler.includes(tabanDers(ders)));
   };
-  const coz = serbestKonuCozucu(girdi.adlandirma);
-  const ustKonular = new Map<string, string>();
-  for (const h of girdi.adlandirma.hedefler) {
-    const key = konuAdAnahtari(h.ders, h.konu);
-    if (!ustKonular.has(key)) ustKonular.set(key, h.ustKonu);
-  }
+  const programi = (id: string) => sinifProgrami(ogrenciMap.get(id)?.sinif);
+  const coz = (r: { studentId: string; ders: string }, konuAdi: string) => serbestKonu(r.ders, konuAdi, girdi.adlandirma, programi(r.studentId));
   const konular = new Map<string, Map<string, GelisimKonusu>>();
   const olcumler = new Map<string, Map<string, GelisimOlcumu>>();
-  function konu(id: string, k: { ders: string; konu: string; mufredat: boolean }) {
+  function konu(id: string, k: KdCozulenKonu) {
     const key = konuAdAnahtari(k.ders, k.konu);
     const liste = konular.get(id) ?? new Map<string, GelisimKonusu>();
     let satir = liste.get(key);
     if (!satir) {
-      satir = { ders: k.ders, konu: k.konu, ustKonu: k.mufredat ? ustKonular.get(key) ?? null : null,
+      satir = { ders: k.ders, konu: k.konu, ustKonu: k.ustKonu ?? null,
         deneme: null, soru: null, beyan: null, oturum: 0 };
       liste.set(key, satir); konular.set(id, liste);
     }
@@ -110,7 +106,7 @@ export function liseOgrenmeGelisimiHesapla(girdi: {
   }
   for (const d of girdi.denemeler) {
     if (d.tarih > girdi.bugun) continue;
-    const k = denemeKonusu(d.ders, d.kazanimMetni, girdi.adlandirma);
+    const k = denemeKonusu(d.ders, d.kazanimMetni, girdi.adlandirma, programi(d.studentId), denemeSinavi(d.denemeAnahtari));
     if (!gorunur(d.studentId, k.ders) || (/\(Se[çc]meli\)$/.test(d.ders.trim()) && d.dogru + d.yanlis === 0)) continue;
     const satir = konu(d.studentId, k);
     const o = satir.deneme ?? bosOlcum();
@@ -126,19 +122,19 @@ export function liseOgrenmeGelisimiHesapla(girdi: {
     olcumler.set(key, liste); satir.deneme = o;
   }
   for (const s of girdi.sorular) {
-    const k = coz(s.ders, s.konu);
+    const k = coz(s, s.konu);
     if (!gorunur(s.studentId, k.ders) || s.dogru + s.yanlis === 0) continue;
     const satir = konu(s.studentId, k), once = satir.soru;
     satir.soru = { dogru: (once?.dogru ?? 0) + s.dogru, yanlis: (once?.yanlis ?? 0) + s.yanlis };
   }
   for (const b of girdi.beyanlar) {
-    const k = coz(b.ders, b.konu);
+    const k = coz(b, b.konu);
     if (!gorunur(b.studentId, k.ders)) continue;
     const satir = konu(b.studentId, k);
     if (!satir.beyan || (b.guncellenme ?? "") >= (satir.beyan.tarih ?? "")) satir.beyan = { seviye: b.seviye, tarih: b.guncellenme };
   }
   for (const o of girdi.oturumlar) {
-    const k = coz(o.ders, o.konu);
+    const k = coz(o, o.konu);
     if (gorunur(o.studentId, k.ders)) konu(o.studentId, k).oturum++;
   }
   const takipler: GelisimTakibi[] = [];
@@ -150,7 +146,7 @@ export function liseOgrenmeGelisimiHesapla(girdi: {
     // Atama sonradan yapıldıysa geçmiş görev tarihi, henüz verilmemiş
     // ödevin önceki denemelerini yanlışlıkla "sonraki" yapmasın.
     const referansTarihi = g.atamaTarihi > g.tarih ? g.atamaTarihi : g.tarih;
-    const k = g.konu ? coz(g.ders, g.konu) : null;
+    const k = g.konu ? coz(g, g.konu) : null;
     const liste = k ? olcumler.get(`${g.studentId}|${konuAdAnahtari(k.ders, k.konu)}`) : null;
     takipler.push({ ...g, ogrenciAdi: ogrenci.ad, sinif: ogrenci.sinif, referansTarihi,
       gecikti: g.durum !== "tamamlandi" && g.sonTarih < girdi.bugun,

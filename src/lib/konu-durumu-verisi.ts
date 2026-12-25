@@ -7,14 +7,15 @@
 // veri service-role istemcisiyle çekilir (RLS'nin konu_calismalar /
 // soru_cozumleri için öğretmene tanıdığı kapsam sınıf bazlı değil).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MUFREDAT_KONULARI } from "@/lib/mufredat-konulari";
+import type { KonuProgrami } from "@/lib/mufredat-konulari";
 import { sinifSiraKarsilastir } from "@/lib/types";
 import type { HedefeYakinlik } from "@/lib/types";
 import {
-  bransinMufredatDersleri, konuDurumuHesapla,
+  bransinMufredatDersleri, konuDurumuHesapla, sinifProgrami,
   type KdBeyanSatiri, type KdDenemeSatiri, type KdOgrenci, type KdOturumSatiri, type KdSoruBilgisi, type KdSoruSatiri, type KonuDurumuVerisi,
 } from "@/lib/konu-durumu";
-import type { KonuAdEslesmesi, KonuHedefi } from "@/lib/konu-ad-eslesmesi";
+import type { KonuAdEslesmesi } from "@/lib/konu-ad-eslesmesi";
+import { havuzHedefleri, programKonuCozucuOlustur } from "@/lib/program-konu-eslesme";
 import { bransKazanimBasligi, bransKazanimBasligiMi } from "@/lib/kazanim-konu-oneri";
 import { kazanimSorulariniCikar, type OgrenciKarneVerisi } from "@/lib/kazanim-soru-cikarimi";
 import type { KarneDersOrtalamasi, KarneTestCevaplari } from "@/lib/karne-birinci-sayfa";
@@ -137,7 +138,8 @@ const SORU_OGRENCI_SAYISI = 40;
 
 async function sonDenemelerinSorulari(
   admin: SupabaseClient,
-  denemeSatirlari: { id: string; tarih: string; tur: string; yayinevi: string | null }[],
+  denemeSatirlari: { id: string; student_id: string; tarih: string; tur: string; yayinevi: string | null }[],
+  programi: (studentId: string) => KonuProgrami,
   kazanimSatirlari: { deneme_id: string; ders: string; kazanim_metni: string; soru: number; dogru: number; yanlis: number }[],
 ): Promise<KdSoruBilgisi[]> {
   try {
@@ -146,14 +148,19 @@ async function sonDenemelerinSorulari(
     const kazanimliIdler = [...new Set(kazanimSatirlari.map((k) => k.deneme_id))];
     const cevapliDenemeler = new Set((await parcaParcaCek<{ deneme_id: string }>(kazanimliIdler, (p, bas, son) => admin.from("deneme_karne_ozetleri")
       .select("deneme_id").in("deneme_id", p).neq("cevaplar", "[]").order("deneme_id").range(bas, son))).map((k) => k.deneme_id));
-    const gruplar = new Map<string, { tarih: string; etiket: string; idler: string[] }>();
+    const gruplar = new Map<string, { tarih: string; etiket: string; tur: string; program: KonuProgrami; idler: string[] }>();
+    const denemeler = new Set<string>();
     for (const d of [...denemeSatirlari].sort((a, c) => c.tarih.localeCompare(a.tarih))) {
       if (!cevapliDenemeler.has(d.id)) continue;
       const yayinevi = (d.yayinevi ?? "").trim();
-      const anahtar = `${d.tarih}|${d.tur}|${yayinevi.toLocaleUpperCase("tr-TR")}`;
+      const deneme = `${d.tarih}|${d.tur}|${yayinevi.toLocaleUpperCase("tr-TR")}`;
+      // Aynı karne metni 12'de TYT, 9-11'de Maarif konusuna düşer: ayrı grup.
+      const program = programi(d.student_id);
+      const anahtar = `${deneme}|${program}`;
       if (!gruplar.has(anahtar)) {
-        if (gruplar.size >= SORU_DENEME_SAYISI) continue;
-        gruplar.set(anahtar, { tarih: d.tarih, etiket: `${tarihGoster(d.tarih)} · ${d.tur === "BRANS" ? "Branş" : d.tur} · ${yayinevi}`, idler: [] });
+        if (!denemeler.has(deneme) && denemeler.size >= SORU_DENEME_SAYISI) continue;
+        denemeler.add(deneme);
+        gruplar.set(anahtar, { tur: d.tur, program, tarih: d.tarih, etiket: `${tarihGoster(d.tarih)} · ${d.tur === "BRANS" ? "Branş" : d.tur} · ${yayinevi}`, idler: [] });
       }
       const g = gruplar.get(anahtar)!;
       if (g.idler.length < SORU_OGRENCI_SAYISI) g.idler.push(d.id);
@@ -190,7 +197,7 @@ async function sonDenemelerinSorulari(
       for (const s of kazanimSorulariniCikar(ogrenciler)) {
         if (s.sorular.length === 0) continue;
         sonuc.push({
-          denemeEtiketi: g.etiket, tarih: g.tarih, ders: kayitAdi.get(s.ders) ?? s.ders, kazanimMetni: s.kazanimMetni,
+          denemeEtiketi: g.etiket, tarih: g.tarih, program: g.program, sinav: g.tur === "TYT" || g.tur === "AYT" ? g.tur : null, ders: kayitAdi.get(s.ders) ?? s.ders, kazanimMetni: s.kazanimMetni,
           test: s.test, kitapcik: s.kitapcik, sorular: s.sorular, kesin: s.kesin,
         });
       }
@@ -263,10 +270,8 @@ export async function konuDurumuGetir(
       });
     }
 
-    const hedefler: KonuHedefi[] = MUFREDAT_KONULARI.map((k) => ({ ders: k.ders, konu: k.konu, ustKonu: k.konu }));
-    for (const a of [...altKonular, ...kurumAltKonulari]) hedefler.push({ ders: a.ders, konu: a.alt_baslik, ustKonu: a.ust_konu });
-
-    const soruBilgileri = await sonDenemelerinSorulari(admin, denemeSatirlari, kazanimSatirlari);
+    const programlar = new Map(ogrenciler.map((o) => [o.id, sinifProgrami(o.sinif)]));
+    const soruBilgileri = await sonDenemelerinSorulari(admin, denemeSatirlari, (id) => programlar.get(id) ?? "yks", kazanimSatirlari);
 
     const ortakVeri = {
       ogrenciler,
@@ -276,8 +281,7 @@ export async function konuDurumuGetir(
       oturumlar: oturumSatirlari.map((r): KdOturumSatiri => ({ studentId: r.student_id, ders: r.ders, konu: r.konu, seviye: r.hedefe_yakinlik })),
       adlandirma: {
         kazanimKonusu: new Map(kazanimEslesmeleri.map((e) => [`${e.ders}|${e.kazanim_metni}`, e.konu])),
-        hedefler,
-        adEslesmeleri,
+        cozucu: programKonuCozucuOlustur(havuzHedefleri([...altKonular, ...kurumAltKonulari]), adEslesmeleri),
       },
     };
     const veri = konuDurumuHesapla({ ...ortakVeri, soruBilgileri });

@@ -13,7 +13,8 @@ export async function KazanimEslesmeYonetimi() {
       <p style={{ color: TEXT_MUTED }} className="text-xs mb-4">
         Karneli deneme PDF&apos;lerindeki yayınevi konularını müfredat konularına bağlayın. Eşleşen konulardaki deneme
         doğru/yanlışları öğrencilerin konu hakimiyeti puanına &quot;ölçüm&quot; olarak eklenir. Bir kez eşleştirilen konu
-        sonraki denemelerde de kullanılır.
+        sonraki denemelerde de kullanılır. 12. sınıf ve mezunların sonuçları TYT/AYT konularına, 9-10-11&apos;inkiler Maarif
+        konularına yazılır; bilinen başlıklar hazır listeden kendiliğinden bağlanır.
       </p>
       {veri.error
         ? <p style={{ color: BLUSH }} className="text-sm font-semibold">Veri alınamadı: {veri.error}</p>

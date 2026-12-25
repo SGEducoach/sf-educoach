@@ -3,14 +3,15 @@
 // (hedefe_yakinlik, bir oturumun o anki değerlendirmesi) ile karıştırılmasın
 // diye ayrı bir tablodan (ogrenci_konu_hakimiyeti, migration 0055) besleniyor.
 import type { createClient } from "@/lib/supabase/server";
-import { MUFREDAT_KONULARI, konuOgrenciyeUygunMu, konuSeviyesi, konuSinavi } from "@/lib/mufredat-konulari";
-import { AYT_MUFREDAT_DERSLERI, dokuzOnSinifMi } from "@/lib/types";
+import { konuGosterimSeviyesi, ogrenciProgrami, ogrencininAnaKonulari, type KonuProgrami } from "@/lib/mufredat-konulari";
+import { dokuzOnSinifMi } from "@/lib/types";
 import type { AytAlan, HedefeYakinlik, OgrenmeSekli, TekrarDurumu } from "@/lib/types";
 import { oturumOrtalamasiHesapla, dogrulukOraniHesapla, bilesikMasterySkoruHesapla } from "@/lib/analiz-motoru";
 import type { MasteryKaynagi } from "@/lib/analiz-motoru";
 import { kazanimDersiniKanoniklestir } from "@/lib/kazanim-konu-oneri";
-import { beyanOlcumOnerisi, konuHedefiniBul, konuOlcumuYeterliMi } from "@/lib/konu-ad-eslesmesi";
+import { beyanOlcumOnerisi, konuOlcumuYeterliMi } from "@/lib/konu-ad-eslesmesi";
 import type { KonuAdEslesmesi } from "@/lib/konu-ad-eslesmesi";
+import { havuzHedefleri, programKonuCozucuOlustur, type ProgramKonuCozucu } from "@/lib/program-konu-eslesme";
 
 type SupabaseC = Awaited<ReturnType<typeof createClient>>;
 
@@ -60,42 +61,33 @@ export function tamGorunumMu(sinifSeviyesi: string | null, dershaneMi: boolean):
   return ogrenciSinifNumarasi(sinifSeviyesi) >= 12;
 }
 
-// TYT ve AYT listeleri ayrıdır: 9-10 TYT, 11-12 AYT.
-export function satirTytdeGosterilsinMi(satir: KonuHakimiyetiSatiri): boolean {
-  return konuSinavi(satir) === "TYT";
-}
-// Kullanıcı geri bildirimi (24.08.2026): "bir SAY öğrencisi AYT İnkılap
-// Tarihi görmesin" — AYT sekmesi öğrencinin GERÇEK alanına (SAY/EA/SÖZ)
-// göre daraltılmalı, sadece Türkçe'yi dışlamak yetmiyordu (TYT_DERSLERI
-// unconditional dahil edildiğinden Tarih/Coğrafya/Felsefe/Din Kültürü/
-// Edebiyat alan fark etmeksizin sızıyordu). AYT_MUFREDAT_DERSLERI ile
-// (bkz. types.ts) dersin bu alanın GERÇEK AYT kapsamında olup olmadığı
-// kontrol ediliyor.
-export function satirAytdeGosterilsinMi(satir: KonuHakimiyetiSatiri, aytAlan: AytAlan): boolean {
-  return konuSinavi(satir) === "AYT" && (AYT_MUFREDAT_DERSLERI[aytAlan] ?? []).includes(satir.ders);
-}
+interface KonuOlcumu { ders: string; konu: string; dogru: number; yanlis: number }
 
-// Deneme konu sonuçlarını (deneme_kazanim_sonuclari) yönetici onaylı
-// eşleşmeyle (kazanim_konu_eslesmeleri) müfredat konusuna çevirir —
-// kullanıcı isteği 25.09.2026. Eşleşmesi olmayan kazanımlar atlanır.
+// Deneme konu sonuçlarını (deneme_kazanim_sonuclari) yönetici eşleştirmesi ve
+// hazır program tablosuyla öğrencinin programındaki konuya çevirir. Karşılığı
+// bulunmayan kazanımlar atlanır.
 async function denemeKonuOlcumleriGetir(
-  supabase: SupabaseC, studentId: string,
-): Promise<{ ders: string; konu: string; dogru: number; yanlis: number }[]> {
+  supabase: SupabaseC, studentId: string, program: KonuProgrami, cozucuPromise: Promise<ProgramKonuCozucu>,
+): Promise<KonuOlcumu[]> {
+  const cozucu = await cozucuPromise;
   const { data: eslesmelerHam } = await supabase.from("kazanim_konu_eslesmeleri").select("ders, kazanim_metni, konu");
   const eslesmeler = new Map(((eslesmelerHam as { ders: string; kazanim_metni: string; konu: string }[]) ?? [])
     .map((e) => [`${e.ders}|${e.kazanim_metni}`, e.konu]));
-  if (eslesmeler.size === 0) return [];
 
-  const sonuc: { ders: string; konu: string; dogru: number; yanlis: number }[] = [];
+  const sonuc: KonuOlcumu[] = [];
   for (let bas = 0; ; bas += 1000) {
     const { data, error } = await supabase.from("deneme_kazanim_sonuclari")
-      .select("ders, kazanim_metni, dogru, yanlis, denemeler!inner(student_id)")
+      .select("ders, kazanim_metni, dogru, yanlis, denemeler!inner(student_id, tur)")
       .eq("denemeler.student_id", studentId).order("id").range(bas, bas + 999);
     if (error) return sonuc;
-    for (const r of (data as { ders: string; kazanim_metni: string; dogru: number; yanlis: number }[]) ?? []) {
+    type Row = { ders: string; kazanim_metni: string; dogru: number; yanlis: number; denemeler: { tur: string } | { tur: string }[] };
+    for (const r of (data as unknown as Row[]) ?? []) {
       const ders = kazanimDersiniKanoniklestir(r.ders);
-      const konu = ders ? eslesmeler.get(`${ders}|${r.kazanim_metni}`) : undefined;
-      if (ders && konu) sonuc.push({ ders, konu, dogru: r.dogru, yanlis: r.yanlis });
+      if (!ders) continue;
+      const tur = (Array.isArray(r.denemeler) ? r.denemeler[0] : r.denemeler)?.tur;
+      const hedef = cozucu.kazanim(program, ders, r.kazanim_metni, eslesmeler.get(`${ders}|${r.kazanim_metni}`),
+        tur === "TYT" || tur === "AYT" ? tur : null);
+      if (hedef) sonuc.push({ ders: hedef.ders, konu: hedef.konu, dogru: r.dogru, yanlis: r.yanlis });
     }
     if ((data ?? []).length < 1000) return sonuc;
   }
@@ -123,6 +115,29 @@ async function soruCozumleriniGetir(supabase: SupabaseC, studentId: string) {
   }
 }
 
+interface TasinabilirBeyan { hakimiyet_seviyesi: HedefeYakinlik; tekrar_durumu: TekrarDurumu | null; guncellenme_tarihi: string }
+
+// Öğrencinin listesinden çıkan adla verilmiş beyanları (12. sınıfın Maarif
+// adları) bugünkü konusuna taşır; veritabanı değişmez. Birkaç eski başlık tek
+// konuya düşerse en düşük beyan, eşitlikte en yenisi geçerlidir: parçanın
+// "hakimim"i bütünü hakim göstermesin. Aynı nedenle "gerek yok" onayı taşınmaz.
+export function tasinanBeyanlar<T extends TasinabilirBeyan>(
+  satirlar: readonly T[], hedefBul: (satir: T) => { ders: string; konu: string } | null,
+): Map<string, T> {
+  const sira: Record<HedefeYakinlik, number> = { uzak: 0, belirsiz: 1, yakin: 2 };
+  const sonuc = new Map<string, T>();
+  for (const r of satirlar) {
+    const hedef = hedefBul(r);
+    if (!hedef) continue;
+    const anahtar = `${hedef.ders}|${hedef.konu}`;
+    const once = sonuc.get(anahtar);
+    const fark = once ? sira[r.hakimiyet_seviyesi] - sira[once.hakimiyet_seviyesi] : -1;
+    if (fark > 0 || (once && fark === 0 && r.guncellenme_tarihi <= once.guncellenme_tarihi)) continue;
+    sonuc.set(anahtar, { ...r, tekrar_durumu: r.tekrar_durumu === "gerek_yok" ? null : r.tekrar_durumu });
+  }
+  return sonuc;
+}
+
 export async function konuHakimiyetiGetir(
   supabase: SupabaseC,
   studentId: string,
@@ -144,23 +159,28 @@ export async function konuHakimiyetiGetir(
       .select("ders, ust_konu, alt_baslik").eq("school_id", ogrenci.school_id);
     return data ?? [];
   })();
-  const [
-    { data: altKonularHam }, kurumAltKonularHam, { data: hakimiyetHam },
-    oturumHam, olcumHam, denemeOlcumleri, { data: adEslesmeleriHam },
-  ] = await Promise.all([
+  type AltKonuRow = { ders: string; ust_konu: string; alt_baslik: string };
+  const program = ogrenciProgrami(sinifSeviyesi);
+  const altKonularPromise = Promise.all([
     supabase.from("mufredat_alt_konular").select("ders, ust_konu, alt_baslik").order("sira"),
     kurumAltKonulariPromise,
+  ]).then(([{ data }, kurum]) => [...(data ?? []), ...kurum] as AltKonuRow[]);
+  const cozucuPromise = Promise.all([
+    altKonularPromise,
+    supabase.from("konu_ad_eslesmeleri").select("ders, kaynak_konu, hedef_konu"),
+  ]).then(([altlar, { data }]) => programKonuCozucuOlustur(havuzHedefleri(altlar), (data as KonuAdEslesmesi[] | null) ?? []));
+  const [altKonular, cozucu, { data: hakimiyetHam }, oturumHam, olcumHam, denemeOlcumleri] = await Promise.all([
+    altKonularPromise,
+    cozucuPromise,
     supabase.from("ogrenci_konu_hakimiyeti")
       .select("ders, konu, hakimiyet_seviyesi, ogrenme_sekli, tekrar_durumu, guncellenme_tarihi")
       .eq("student_id", studentId),
     konuCalismalariniGetir(supabase, studentId),
     soruCozumleriniGetir(supabase, studentId),
-    denemeKonuOlcumleriGetir(supabase, studentId),
-    supabase.from("konu_ad_eslesmeleri").select("ders, kaynak_konu, hedef_konu"),
+    denemeKonuOlcumleriGetir(supabase, studentId, program, cozucuPromise),
   ]);
-  type AltKonuRow = { ders: string; ust_konu: string; alt_baslik: string };
   const altKonularMap = new Map<string, string[]>();
-  for (const r of ([...(altKonularHam ?? []), ...(kurumAltKonularHam ?? [])] as AltKonuRow[])) {
+  for (const r of altKonular) {
     const anahtar = `${r.ders}|${r.ust_konu}`;
     const liste = altKonularMap.get(anahtar) ?? [];
     if (!liste.includes(r.alt_baslik)) liste.push(r.alt_baslik);
@@ -168,13 +188,15 @@ export async function konuHakimiyetiGetir(
   }
 
   const yaprakListesi: { ders: string; ustKonu: string; konu: string; seviye: string }[] = [];
-  for (const k of MUFREDAT_KONULARI) {
-    if (!konuOgrenciyeUygunMu(k, sinifSeviyesi, aytAlan)) continue;
-    const seviye = konuSeviyesi(k.seviye);
+  const anaKonular = ogrencininAnaKonulari(sinifSeviyesi, aytAlan);
+  const anaAnahtarlar = new Set(anaKonular.map((k) => `${k.ders}|${k.konu}`));
+  for (const k of anaKonular) {
+    const seviye = konuGosterimSeviyesi(k, sinifSeviyesi);
     yaprakListesi.push({ ders: k.ders, ustKonu: k.konu, konu: k.konu, seviye });
     const altBasliklar = altKonularMap.get(`${k.ders}|${k.konu}`);
     for (const alt of altBasliklar ?? []) {
-      if (alt !== k.konu) yaprakListesi.push({ ders: k.ders, ustKonu: k.konu, konu: alt, seviye });
+      // Kendisi de ana konu olan alt başlık ikinci kez yazılmaz (kayıt anahtarı ders+konu).
+      if (!anaAnahtarlar.has(`${k.ders}|${alt}`)) yaprakListesi.push({ ders: k.ders, ustKonu: k.konu, konu: alt, seviye });
     }
   }
 
@@ -184,16 +206,25 @@ export async function konuHakimiyetiGetir(
   };
   const hakimiyetMap = new Map<string, HakimiyetRow>();
   for (const r of (hakimiyetHam as HakimiyetRow[]) ?? []) hakimiyetMap.set(`${r.ders}|${r.konu}`, r);
+  const yaprakAnahtarlari = new Set(yaprakListesi.map((l) => `${l.ders}|${l.konu}`));
+  for (const [anahtar, r] of tasinanBeyanlar(
+    ((hakimiyetHam as HakimiyetRow[]) ?? []).filter((r) => !yaprakAnahtarlari.has(`${r.ders}|${r.konu}`)),
+    (r) => cozucu.konu(program, r.ders, r.konu),
+  )) if (!hakimiyetMap.has(anahtar)) hakimiyetMap.set(anahtar, r);
 
   // Analiz Motoru Faz A1 (Katman 2) — bileşik skor için iki EK sinyal:
   // "oturum" (konu_calismalar'daki tüm hedefe_yakinlik'lerin ortalaması)
   // ve "ölçüm" (soru_cozumleri'ndeki gerçek dogru/yanlis oranı). İkisi de
   // TARİH SINIRI OLMADAN, öğrencinin o konudaki tüm geçmişini kapsar —
   // bkz. analiz-motoru.ts'teki formül gerekçesi.
-  const adEslesmeleri = (adEslesmeleriHam as KonuAdEslesmesi[] | null) ?? [];
+  // Hedef, öğrencinin kendi listesinde (sınıf + alan) yoksa kayıt sayılmaz.
+  const hedefBul = (ders: string, konu: string) => {
+    const hedef = cozucu.konu(program, ders, konu);
+    return hedef && yaprakAnahtarlari.has(`${hedef.ders}|${hedef.konu}`) ? hedef : null;
+  };
   const oturumSeviyeleriMap = new Map<string, HedefeYakinlik[]>();
   for (const r of oturumHam) {
-    const hedef = konuHedefiniBul(r.ders, r.konu, yaprakListesi, adEslesmeleri).hedef;
+    const hedef = hedefBul(r.ders, r.konu);
     if (!hedef) continue;
     const anahtar = `${hedef.ders}|${hedef.konu}`;
     const liste = oturumSeviyeleriMap.get(anahtar) ?? [];
@@ -203,7 +234,7 @@ export async function konuHakimiyetiGetir(
   const olcumToplamMap = new Map<string, { dogru: number; yanlis: number; kayitSayisi: number }>();
   for (const r of olcumHam) {
     if (!r.konu) continue; // soru_cozumleri'nde konu zorunlu değil — boşsa katkı veremez
-    const hedef = konuHedefiniBul(r.ders, r.konu, yaprakListesi, adEslesmeleri).hedef;
+    const hedef = hedefBul(r.ders, r.konu);
     if (!hedef) continue;
     const anahtar = `${hedef.ders}|${hedef.konu}`;
     const mevcut = olcumToplamMap.get(anahtar) ?? { dogru: 0, yanlis: 0, kayitSayisi: 0 };
@@ -215,7 +246,6 @@ export async function konuHakimiyetiGetir(
   // Üst konu kazanımını bütün alt başlıklara dağıtmak, ölçülmemiş alt
   // başlıklarda sahte bir hâkimiyet üretir. Yalnız doğrudan yaprak konuya
   // eşlenen deneme sonuçları bu öneriye kanıt sayılır.
-  const yaprakAnahtarlari = new Set(yaprakListesi.map((l) => `${l.ders}|${l.konu}`));
   for (const o of denemeOlcumleri) {
     const anahtar = `${o.ders}|${o.konu}`;
     if (!yaprakAnahtarlari.has(anahtar)) continue;

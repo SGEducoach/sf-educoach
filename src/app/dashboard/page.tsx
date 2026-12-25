@@ -36,7 +36,8 @@ import { KonuDurumuBolumu } from "@/components/dashboard/KonuDurumuBolumu";
 import { konuHakimiyetiGetir, konuHakimiyetiOzetiGetir, tamGorunumMu, gerekYokHaritasiGetir } from "@/lib/konu-hakimiyeti";
 import { KonuHakimiyetiEkrani } from "@/components/dashboard/KonuHakimiyetiEkrani";
 import { AYT_ALAN_ETIKET, sinifSiraKarsilastir, dokuzOnSinifMi, TYT_DERSLERI, AYT_DERSLERI } from "@/lib/types";
-import { MUFREDAT_KONULARI, konuOgrenciyeUygunMu, konuSeviyesi } from "@/lib/mufredat-konulari";
+import { MUFREDAT_KONULARI, ogrenciKonuListesi, ogrenciProgrami, type OgrenciKonusu } from "@/lib/mufredat-konulari";
+import { konuSayaclariHesapla } from "@/lib/konu-sayaclari";
 import { kurumAltKonulariGetir, kurumHiyerarsiKonulari, kurumKonuOnerileri } from "@/lib/kurum-alt-konulari";
 import type { AytAlan, KurumTuru, UserRole } from "@/lib/types";
 import { BG1, BG1_ALT, BORDER, BORDER_STRONG, TEXT, TEXT_MUTED, MINT, MINT_BG, MINT_ON, BUTTER, BUTTER_BG } from "@/lib/theme";
@@ -593,10 +594,8 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
     (aktifBolum === "ozet" || aktifBolum === "analiz")
       ? analizVerisiGetir(supabase, userId, donem)
       : Promise.resolve(null),
-    // Konu tamamlama sayacı (§1, yenilikler_1.txt): payda = müfredattaki
-    // ders başına konu sayısı (MUFREDAT_KONULARI), pay = öğrencinin
-    // "hakimim" (hedefe_yakinlik='yakin') işaretlediği FARKLI konu sayısı
-    // — aynı konuyu birden fazla kez çalışmış olsa bile bir kez sayılır.
+    // Konu tamamlama sayacı (§1, yenilikler_1.txt): öğrencinin "hakimim"
+    // (hedefe_yakinlik='yakin') işaretlediği konular; bkz. konu-sayaclari.ts.
     konuSecimiGerekli
       ? supabase.from("konu_calismalar").select("ders, konu").eq("student_id", userId).eq("hedefe_yakinlik", "yakin")
       : Promise.resolve({ data: [] }),
@@ -674,19 +673,6 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
 
   const kurumKonulari = konuSecimiGerekli ? await kurumAltKonulariGetir(supabase, s.school_id) : [];
 
-  const tamamlananSet = new Set<string>();
-  for (const r of (tamamlananKonularHam as { ders: string; konu: string }[] | null) ?? []) {
-    tamamlananSet.add(`${r.ders}|${r.konu}`);
-  }
-  const dersMufredatToplam = new Map<string, number>();
-  for (const k of MUFREDAT_KONULARI) dersMufredatToplam.set(k.ders, (dersMufredatToplam.get(k.ders) ?? 0) + 1);
-  const konuSayaclari: Record<string, { tamamlanan: number; toplam: number }> = {};
-  for (const [ders, toplam] of dersMufredatToplam.entries()) {
-    let tamamlanan = 0;
-    for (const anahtar of tamamlananSet) if (anahtar.startsWith(`${ders}|`)) tamamlanan++;
-    konuSayaclari[ders] = { tamamlanan, toplam };
-  }
-
   // Faz K4 — 9-10-11. sınıf müfredat üst başlık/alt başlık hiyerarşisi:
   // konu seçimi gereken bölümlerde ve sadece ilgili sınıf seviyesinde
   // gerekiyor. Öğrencinin sınıf seviyesi yukarıdaki Promise.all'daki
@@ -694,26 +680,19 @@ async function OgrenciIcerik({ userId, ad, donem, haftaBaslangic, aktifBolum, ge
   // kalıyor — ama küçük ve dar kapsamlı bir sorgu, toplam süreye
   // önceki haliyle kıyasla ihmal edilebilir bir katkısı var.
   let mufredatAltKonulari: { ders: string; ustKonu: string; altBaslik: string }[] = [];
-  if (konuSecimiGerekli && ["9", "10", "11", "12"].includes(s.classes?.seviye ?? "")) {
+  // Sınıfı olmayan mezun da 12 gibi TYT/AYT listesini görür.
+  if (konuSecimiGerekli && ["9", "10", "11", "12"].includes(s.classes?.seviye ?? "12")) {
     const { data: altKonularHam } = await supabase.from("mufredat_alt_konular").select("ders, ust_konu, alt_baslik").order("sira");
     mufredatAltKonulari = ((altKonularHam as { ders: string; ust_konu: string; alt_baslik: string }[]) ?? [])
       .map((r) => ({ ders: r.ders, ustKonu: r.ust_konu, altBaslik: r.alt_baslik }))
       .concat(kurumHiyerarsiKonulari(kurumKonulari));
   }
 
-  const anaKonular = MUFREDAT_KONULARI.filter((k) => konuOgrenciyeUygunMu(k, s.classes?.seviye ?? null, s.ayt_alan))
-    .map((k) => ({ ...k, seviye: konuSeviyesi(k.seviye) }));
-  const anaKonuMap = new Map(MUFREDAT_KONULARI.map((k) => [`${k.ders}|${k.konu}`, k]));
-  const konuOnerileri: { ders: string; konu: string; seviye: string; ustKonu?: string }[] = [...anaKonular];
-  const gorulenKonular = new Set(konuOnerileri.map((k) => `${k.ders}|${k.konu}`));
-  for (const alt of mufredatAltKonulari) {
-    const ust = anaKonuMap.get(`${alt.ders}|${alt.ustKonu}`);
-    if (!ust || !konuOgrenciyeUygunMu(ust, s.classes?.seviye ?? null, s.ayt_alan)) continue;
-    const anahtar = `${alt.ders}|${alt.altBaslik}`;
-    if (gorulenKonular.has(anahtar)) continue;
-    konuOnerileri.push({ ders: alt.ders, konu: alt.altBaslik, seviye: konuSeviyesi(ust.seviye), ustKonu: alt.ustKonu });
-    gorulenKonular.add(anahtar);
-  }
+  const konuOnerileri = ogrenciKonuListesi(s.classes?.seviye ?? null, s.ayt_alan, mufredatAltKonulari);
+  const konuSayaclari = konuSecimiGerekli
+    ? konuSayaclariHesapla(ogrenciProgrami(s.classes?.seviye ?? null), konuOnerileri,
+      (tamamlananKonularHam as { ders: string; konu: string }[] | null) ?? [], mufredatAltKonulari)
+    : {};
 
   const dokuzOnMu = dokuzOnSinifMi(s.classes?.seviye ?? null);
   const dersListesi = dokuzOnMu
@@ -1139,22 +1118,9 @@ async function OgretmenIcerik({ userId, role, kurumTuru, brans, secilenSinifId, 
       );
     }
     const { ogrenciler, secilen } = await rehberOgrenciTakibiVerisiGetir(teacher.school_id, secilenOgrenciId);
-    const konuOnerileri: { ders: string; konu: string; seviye: string; ustKonu?: string }[] = secilen
-      ? MUFREDAT_KONULARI.filter((k) => konuOgrenciyeUygunMu(k, secilen.sinifSeviyesi, secilen.aytAlan))
-        .map((k) => ({ ...k, seviye: konuSeviyesi(k.seviye) }))
+    const konuOnerileri: OgrenciKonusu[] = secilen
+      ? ogrenciKonuListesi(secilen.sinifSeviyesi, secilen.aytAlan, secilen.mufredatAltKonulari)
       : [];
-    if (secilen) {
-      const anaKonular = new Map(MUFREDAT_KONULARI.map((k) => [`${k.ders}|${k.konu}`, k]));
-      const gorulen = new Set(konuOnerileri.map((k) => `${k.ders}|${k.konu}`));
-      for (const alt of secilen.mufredatAltKonulari) {
-        const ust = anaKonular.get(`${alt.ders}|${alt.ustKonu}`);
-        if (!ust || !konuOgrenciyeUygunMu(ust, secilen.sinifSeviyesi, secilen.aytAlan)) continue;
-        const anahtar = `${alt.ders}|${alt.altBaslik}`;
-        if (gorulen.has(anahtar)) continue;
-        konuOnerileri.push({ ders: alt.ders, konu: alt.altBaslik, seviye: konuSeviyesi(ust.seviye), ustKonu: alt.ustKonu });
-        gorulen.add(anahtar);
-      }
-    }
     return <RehberOgrenciTakibi ogrenciler={ogrenciler} secilen={secilen} konuOnerileri={konuOnerileri} grupMu={grupMu} />;
   }
 

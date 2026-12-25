@@ -4,7 +4,8 @@ import { konuHakimiyetiGetir } from "@/lib/konu-hakimiyeti";
 import { oncelikSiralamasiOlustur } from "@/lib/analiz-motoru";
 import { TYT_DERSLERI, AYT_DERSLERI, dokuzOnSinifMi } from "@/lib/types";
 import { kademeBul } from "@/lib/kademe";
-import { konuSinifi, konuSinifiSecenekleri } from "@/lib/mufredat-konulari";
+import { konuSinifi, konuSinifiSecenekleri, ogrenciProgrami } from "@/lib/mufredat-konulari";
+import { programdakiKonu } from "@/lib/program-konu-eslesme";
 import type { AytAlan, GorevDurumu } from "@/lib/types";
 import { bugununTarihiTR } from "@/lib/tarih";
 import { gunEkle } from "@/lib/oto-program";
@@ -130,9 +131,12 @@ export async function otoProgramVerisiGetir(
     for (const r of (yarimHam ?? []) as unknown as YarimSatir[]) {
       if (tek(r.gorev_atamalari)?.durum === "tamamlandi") continue;
       if (!(r.tarih < bugun || (r.tarih >= baslangicTarihi && r.tarih <= donemSonu))) continue;
-      if (gerekYok.has(`${r.ders}|${r.konu}`)) continue;
-      const kuyruk = (konuKuyruklari[r.ders] ??= []).filter((k) => k !== r.konu);
-      konuKuyruklari[r.ders] = [r.konu, ...kuyruk];
+      // Önceki programın konu adı artık listede yoksa bugünkü karşılığı yazılır.
+      const konu = `${r.ders}|${r.konu}` in konuSiniflari ? r.konu
+        : programdakiKonu(ogrenciProgrami(seviye), r.ders, r.konu)?.konu ?? r.konu;
+      if (gerekYok.has(`${r.ders}|${konu}`)) continue;
+      const kuyruk = (konuKuyruklari[r.ders] ??= []).filter((k) => k !== konu);
+      konuKuyruklari[r.ders] = [konu, ...kuyruk];
     }
   }
 

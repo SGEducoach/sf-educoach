@@ -14,7 +14,9 @@ import { bilesikMasterySkoruHesapla, dogrulukOraniHesapla, oturumOrtalamasiHesap
 import { BRANS_KAZANIM_EKI, bransKazanimBasligiMi, kazanimDersiniKanoniklestir } from "@/lib/kazanim-konu-oneri";
 import { dersGosterimAdi, konuGosterimAdi } from "@/lib/deneme-konu-analizi";
 import { MAARIF_EDEBIYAT, bransGosterimDersi } from "@/lib/maarif-edebiyat";
-import { konuAdAnahtari, type KonuAdEslesmesi, type KonuHedefi } from "@/lib/konu-ad-eslesmesi";
+import { ogrenciProgrami, type KonuProgrami } from "@/lib/mufredat-konulari";
+// Yalnız tip: eşleştirme tablosu istemci paketine girmesin.
+import type { ProgramKonuCozucu } from "@/lib/program-konu-eslesme";
 import type { HedefeYakinlik } from "@/lib/types";
 import type { LiseOgrenmeGelisimi } from "./lise-ogrenme-gelisimi";
 
@@ -53,9 +55,11 @@ export interface KdOturumSatiri extends KdKonuSatiri { seviye: HedefeYakinlik }
 export interface KdAdlandirma {
   // "<müfredat dersi>|<kazanım metni>" → müfredat konusu (yönetici eşleştirmesi)
   kazanimKonusu: Map<string, string>;
-  hedefler: readonly KonuHedefi[];
-  adEslesmeleri: readonly KonuAdEslesmesi[];
+  // Sınıfın programına (Maarif / TYT-AYT) göre konu bulur.
+  cozucu: ProgramKonuCozucu;
 }
+
+export interface KdCozulenKonu { ders: string; konu: string; mufredat: boolean; ustKonu?: string }
 
 // Karnenin soru soru cevaplarından çıkarılan "bu kazanım hangi sorular"
 // bilgisi (kazanim-soru-cikarimi.ts). ders: deneme_kazanim_sonuclari'ndeki
@@ -63,6 +67,8 @@ export interface KdAdlandirma {
 export interface KdSoruBilgisi {
   denemeEtiketi: string;
   tarih: string;
+  sinav?: "TYT" | "AYT" | null;
+  program?: KonuProgrami; // Denemeye giren sınıfların programı; yoksa Maarif.
   ders: string;
   kazanimMetni: string;
   test: string;
@@ -134,42 +140,33 @@ export function tabanDers(ders: string): string {
   return taban === MAARIF_EDEBIYAT ? "Edebiyat" : taban;
 }
 
-export function denemeKonusu(ders: string, metin: string, ad: KdAdlandirma): { ders: string; konu: string; mufredat: boolean } {
+// "12-A" → "12" → program (sınıfı olmayan mezun TYT/AYT'de).
+export function sinifProgrami(sinif: string | null | undefined): KonuProgrami {
+  return ogrenciProgrami(sinif?.split("-")[0]);
+}
+
+// Deneme anahtarı "tarih|TYT/AYT/BRANS|yayınevi".
+export function denemeSinavi(anahtar: string): "TYT" | "AYT" | null {
+  const tur = anahtar.split("|")[1];
+  return tur === "TYT" || tur === "AYT" ? tur : null;
+}
+
+export function denemeKonusu(ders: string, metin: string, ad: KdAdlandirma, program: KonuProgrami, sinav: "TYT" | "AYT" | null = null): KdCozulenKonu {
   if (bransKazanimBasligiMi(ders)) {
     const taban = ders.trim().slice(0, -BRANS_KAZANIM_EKI.length);
     return { ders: `${bransGosterimDersi(taban, metin)} (Branş)`, konu: konuGosterimAdi(metin), mufredat: false };
   }
   const kanonik = kazanimDersiniKanoniklestir(ders);
   if (!kanonik) return { ders: dersGosterimAdi(ders), konu: konuGosterimAdi(metin), mufredat: false };
-  const eslesen = ad.kazanimKonusu.get(`${kanonik}|${metin}`);
-  return eslesen ? { ders: kanonik, konu: eslesen, mufredat: true } : { ders: kanonik, konu: konuGosterimAdi(metin), mufredat: false };
+  const hedef = ad.cozucu.kazanim(program, kanonik, metin, ad.kazanimKonusu.get(`${kanonik}|${metin}`), sinav);
+  return hedef ? { ders: hedef.ders, konu: hedef.konu, mufredat: true, ustKonu: hedef.ustKonu }
+    : { ders: kanonik, konu: konuGosterimAdi(metin), mufredat: false };
 }
 
-// konuHedefiniBul ile aynı kural (önce doğrudan ad, sonra yönetici ad
-// eşleştirmesi), ama sözlükle: okul genelinde binlerce satır × yüzlerce
-// müfredat yaprağını her satırda yeniden taramak saniyeler sürüyordu.
-export function serbestKonuCozucu(ad: KdAdlandirma) {
-  const hedefMap = new Map<string, KonuHedefi>();
-  for (const h of ad.hedefler) {
-    const anahtar = konuAdAnahtari(h.ders, h.konu);
-    if (!hedefMap.has(anahtar)) hedefMap.set(anahtar, h);
-  }
-  const adMap = new Map<string, KonuAdEslesmesi>();
-  for (const e of ad.adEslesmeleri) {
-    const anahtar = konuAdAnahtari(e.ders, e.kaynak_konu);
-    if (!adMap.has(anahtar)) adMap.set(anahtar, e);
-  }
-  const onbellek = new Map<string, { ders: string; konu: string; mufredat: boolean }>();
-  return (ders: string, konu: string) => {
-    const anahtar = konuAdAnahtari(ders, konu);
-    const hazir = onbellek.get(anahtar);
-    if (hazir) return hazir;
-    const eslesme = adMap.get(anahtar);
-    const hedef = hedefMap.get(anahtar) ?? (eslesme ? hedefMap.get(konuAdAnahtari(ders, eslesme.hedef_konu)) : undefined);
-    const sonuc = hedef ? { ders: hedef.ders, konu: hedef.konu, mufredat: true } : { ders, konu: konu.trim(), mufredat: false };
-    onbellek.set(anahtar, sonuc);
-    return sonuc;
-  };
+// Çalışma, soru çözümü ve beyandaki konu adı; programda karşılığı yoksa olduğu gibi kalır.
+export function serbestKonu(ders: string, konu: string, ad: KdAdlandirma, program: KonuProgrami): KdCozulenKonu {
+  const hedef = ad.cozucu.konu(program, ders, konu);
+  return hedef ? { ders: hedef.ders, konu: hedef.konu, mufredat: true, ustKonu: hedef.ustKonu } : { ders, konu: konu.trim(), mufredat: false };
 }
 
 // Artık kullanılmayan taslak ders (öğrencinin Konu Hakimiyeti'nde de yok).
@@ -205,7 +202,8 @@ export function konuDurumuHesapla(girdi: {
   const ogrenciMap = new Map(girdi.ogrenciler.map((o) => [o.id, o]));
   const simdi = girdi.simdi ?? Date.now();
   const konular = new Map<string, KonuBirikimi>();
-  const cozucu = serbestKonuCozucu(girdi.adlandirma);
+  const programi = (studentId: string) => sinifProgrami(ogrenciMap.get(studentId)?.sinif);
+  const cozucu = (r: KdKonuSatiri) => serbestKonu(r.ders, r.konu, girdi.adlandirma, programi(r.studentId));
 
   const dersGorunurMu = (studentId: string, ders: string) => {
     const o = ogrenciMap.get(studentId);
@@ -233,7 +231,7 @@ export function konuDurumuHesapla(girdi: {
 
   let sonDeneme: KonuDurumuVerisi["sonDeneme"] = null;
   for (const r of girdi.denemeler) {
-    const k = denemeKonusu(r.ders, r.kazanimMetni, girdi.adlandirma);
+    const k = denemeKonusu(r.ders, r.kazanimMetni, girdi.adlandirma, programi(r.studentId), denemeSinavi(r.denemeAnahtari));
     if (!dersGorunurMu(r.studentId, k.ders)) continue;
     // Hiç çözülmemiş seçmeli test ("Felsefe (Seçmeli)" 0 D / 0 Y) başarıyı yapay düşürmesin.
     if (/\(Se[çc]meli\)$/.test(r.ders.trim()) && r.dogru + r.yanlis === 0) continue;
@@ -246,21 +244,21 @@ export function konuDurumuHesapla(girdi: {
     if (!sonDeneme || r.tarih > sonDeneme.tarih) sonDeneme = { tarih: r.tarih, etiket: r.denemeEtiketi };
   }
   for (const r of girdi.sorular) {
-    const k = cozucu(r.ders, r.konu);
+    const k = cozucu(r);
     if (!dersGorunurMu(r.studentId, k.ders) || r.dogru + r.yanlis === 0) continue;
     const { b, o } = birikim(k, r.studentId);
     o.olcumD += r.dogru; o.olcumY += r.yanlis;
     b.soru.dogru += r.dogru; b.soru.yanlis += r.yanlis;
   }
   for (const r of girdi.beyanlar) {
-    const k = cozucu(r.ders, r.konu);
+    const k = cozucu(r);
     if (!dersGorunurMu(r.studentId, k.ders)) continue;
     const { b, o } = birikim(k, r.studentId);
     if (o.beyanTarih === null || (r.guncellenme ?? "") > o.beyanTarih) { o.beyan = r.seviye; o.beyanTarih = r.guncellenme ?? ""; }
     b.beyan[r.seviye]++;
   }
   for (const r of girdi.oturumlar) {
-    const k = cozucu(r.ders, r.konu);
+    const k = cozucu(r);
     if (!dersGorunurMu(r.studentId, k.ders)) continue;
     const { b, o } = birikim(k, r.studentId);
     o.oturum.push(r.seviye);
@@ -269,7 +267,7 @@ export function konuDurumuHesapla(girdi: {
 
   const konuSorulari = new Map<string, KdKonuSorusu[]>();
   for (const s of girdi.soruBilgileri ?? []) {
-    const k = denemeKonusu(s.ders, s.kazanimMetni, girdi.adlandirma);
+    const k = denemeKonusu(s.ders, s.kazanimMetni, girdi.adlandirma, s.program ?? "maarif", s.sinav ?? null);
     const anahtar = konuAnahtari(k.ders, k.konu);
     if (!konular.has(anahtar)) continue;
     const liste = konuSorulari.get(anahtar) ?? [];

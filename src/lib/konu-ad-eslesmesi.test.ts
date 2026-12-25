@@ -1,33 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { beyanOlcumOnerisi, konuHedefiniBul, konuOlcumuYeterliMi } from "./konu-ad-eslesmesi";
+import { beyanOlcumOnerisi, konuOlcumuYeterliMi, programAciktaMi, programaUygunAdaylar } from "./konu-ad-eslesmesi";
 
-const hedefler = [
-  { ders: "Türkçe", konu: "Sözcükte Anlam", ustKonu: "Sözcükte Anlam" },
-  { ders: "Türkçe", konu: "Paragrafta Anlam", ustKonu: "Paragraf" },
-  { ders: "Türkçe", konu: "Paragrafta Yapı", ustKonu: "Paragraf" },
-];
-
-describe("serbest konu adı eşleştirme", () => {
-  it("Türkçe büyük/küçük harf ve boşluk farkını doğrudan eşler", () => {
-    expect(konuHedefiniBul("Türkçe", "  SÖZCÜKTE   ANLAM ", hedefler, [])).toEqual({
-      hedef: hedefler[0], yol: "dogrudan",
-    });
+describe("yönetici eşleştirme listesi", () => {
+  it("geçtiği programlardan birinde karşılığı olmayan metin açıkta sayılır", () => {
+    expect(programAciktaMi([{ konu: "A" }, { konu: null }])).toBe(true);
+    expect(programAciktaMi([{ konu: "A" }])).toBe(false);
   });
-
-  it("belirsiz üst konuyu kendi kendine alt konuya bağlamaz", () => {
-    expect(konuHedefiniBul("Türkçe", "Paragraf", hedefler, [])).toEqual({ hedef: null, yol: "yok" });
-  });
-
-  it("yalnız adminin açık eşleştirmesini uygular", () => {
-    expect(konuHedefiniBul("Türkçe", "Paragraf", hedefler, [{
-      ders: "Türkçe", kaynak_konu: "Paragraf", hedef_konu: "Paragrafta Anlam",
-    }])).toEqual({ hedef: hedefler[1], yol: "yonetici" });
-  });
-
-  it("farklı dersin eşleştirmesini kullanmaz", () => {
-    expect(konuHedefiniBul("Matematik", "Paragraf", hedefler, [{
-      ders: "Türkçe", kaynak_konu: "Paragraf", hedef_konu: "Paragrafta Anlam",
-    }]).hedef).toBeNull();
+  it("adaylar metnin programına göre süzülür; iki programda geçende Maarif listesi gelir", () => {
+    const adaylar = [{ konu: "T", programlar: ["yks"] as const }, { konu: "M", programlar: ["maarif"] as const }];
+    expect(programaUygunAdaylar(adaylar, [{ program: "yks" }]).map((a) => a.konu)).toEqual(["T"]);
+    expect(programaUygunAdaylar(adaylar, [{ program: "yks" }, { program: "maarif" }]).map((a) => a.konu)).toEqual(["M"]);
+    expect(programaUygunAdaylar(adaylar, [])).toHaveLength(2);
   });
 });
 

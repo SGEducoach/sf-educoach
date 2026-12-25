@@ -273,8 +273,10 @@ export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuS
   const [verimlilikSor, setVerimlilikSor] = useState(false);
   const [basari, setBasari] = useState<string | null>(null);
 
-  const sinifNo = Number(sinifSeviyesi);
-  const sinifFiltresiAktif = Number.isInteger(sinifNo) && sinifNo >= 9 && sinifNo <= 12;
+  // Sınıfı olmayan mezun 12 gibi TYT ve AYT konularını seçer.
+  const sinifNo = sinifSeviyesi ? Number(sinifSeviyesi) : 12;
+  const sinifSecenekleri = konuSinifiSecenekleri(sinifNo, null);
+  const sinifFiltresiAktif = sinifSecenekleri.length > 0;
   const [konuSinifiSecimi, setKonuSinifiSecimi] = useState("tum");
   const [konuSinaviSecimi, setKonuSinaviSecimi] = useState<"TYT" | "AYT">("TYT");
   const filtreliKonuOnerileri = sinifFiltresiAktif
@@ -338,7 +340,7 @@ export function OgrenciVeriGirisi({ aytAlan, konuOnerileri, sinifSeviyesi, konuS
           </button>)}
         </div>}
         {sekme === "konu" && sinifNo < 11 && <p className="mb-4 text-xs font-bold" style={{ color: MINT }}>TYT · Ortak konular</p>}
-        {sinifFiltresiAktif && sekme !== "deneme" && (sekme !== "konu" || sinifNo < 12) && <label className="mb-4 flex flex-col gap-1 sm:max-w-xs">
+        {sinifFiltresiAktif && sekme !== "deneme" && <label className="mb-4 flex flex-col gap-1 sm:max-w-xs">
           <Etiket>Konu sınıfı</Etiket>
           <Secim value={konuSinifiSecimi} onChange={(e) => setKonuSinifiSecimi(e.target.value)}>
             <option value="tum">Tüm uygun sınıflar</option>
@@ -516,11 +518,12 @@ export function KonuCalismaForm({ dersListesi, konuOnerileri, konuSayaclari, sin
 
   function submit(formData: FormData) {
     setHata(null);
-    const gecerliSecim = hiyerarsiAktif
+    const gorevinKonusu = !!gorevAtamaId && ders === prefillDers && konu === prefillKonu && aramaMetni === konu;
+    const gecerliSecim = gorevinKonusu || (hiyerarsiAktif
       ? ustBasliklar.some((u) => u.konu === ustBaslik) && (altBasliklar.length > 0
         ? altBasliklar.some((a) => a.altBaslik === konu)
         : konu === ustBaslik)
-      : konuOnerileri.some((o) => o.ders === ders && o.konu === konu) && aramaMetni === konu;
+      : konuOnerileri.some((o) => o.ders === ders && o.konu === konu) && aramaMetni === konu);
     if (!gecerliSecim) return setHata("Listeden bir konu seçin.");
     if (!yayinevi.trim()) return setHata("Yayınevi girin (MEB veya okul kitabıysa öyle yazabilirsin).");
     formData.set("ders", ders);

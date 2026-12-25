@@ -1,12 +1,15 @@
 import { describe, expect, test } from "vitest";
+import { programKonuCozucuOlustur } from "./program-konu-eslesme";
 import { gelisimTakipOzeti, gorevOlcumunuBul, liseOgrenmeGelisimiHesapla } from "./lise-ogrenme-gelisimi";
 import type { GelisimGorevi, GelisimOlcumu } from "./lise-ogrenme-gelisimi";
 import type { KdAdlandirma, KdDenemeSatiri, KdOgrenci } from "./konu-durumu";
 
+// 11. sınıfın Maarif konusu; düz "Trigonometri" artık 12'nin AYT konusu.
+const UST = "Trigonometri (Dik Üçgen, Alan, Sinüs-Kosinüs Teoremi)";
 const ad: KdAdlandirma = {
-  hedefler: [{ ders: "Matematik", konu: "Oranlar", ustKonu: "Trigonometri" }],
   kazanimKonusu: new Map([["Matematik|Trigonometrik oranlar", "Oranlar"]]),
-  adEslesmeleri: [{ ders: "Matematik", kaynak_konu: "Trig. oran", hedef_konu: "Oranlar" }],
+  cozucu: programKonuCozucuOlustur([{ ders: "Matematik", konu: "Oranlar", ustKonu: UST }],
+    [{ ders: "Matematik", kaynak_konu: "Trig. oran", hedef_konu: "Oranlar" }]),
 };
 const ogrenci: KdOgrenci = { id: "a", ad: "Örnek Öğrenci", sinif: "11-A", classId: "c1", dersler: ["Matematik"] };
 const gorev: GelisimGorevi = { id: "atama1", studentId: "a", ders: "Matematik", konu: "Oranlar", tur: "soru", durum: "tamamlandi",
@@ -28,7 +31,7 @@ describe("lise öğrenme gelişimi — kaynak ve kapsam", () => {
       beyanlar: [{ studentId: "a", ders: "Matematik", konu: "Oranlar", seviye: "yakin", guncellenme: "2026-10-10" }],
       oturumlar: [{ studentId: "a", ders: "Matematik", konu: "Oranlar", seviye: "uzak" }],
     });
-    expect(v.ogrenciler[0].konular).toEqual([{ ders: "Matematik", konu: "Oranlar", ustKonu: "Trigonometri",
+    expect(v.ogrenciler[0].konular).toEqual([{ ders: "Matematik", konu: "Oranlar", ustKonu: UST,
       deneme: { dogru: 3, yanlis: 2, bos: 1, kayit: 1 }, soru: { dogru: 8, yanlis: 2 },
       beyan: { seviye: "yakin", tarih: "2026-10-10" }, oturum: 1 }]);
   });

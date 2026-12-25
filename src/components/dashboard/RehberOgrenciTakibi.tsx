@@ -8,7 +8,7 @@ import { GOREV_DURUMU_ETIKET, GOREV_TURU_ETIKET } from "@/lib/types";
 import type { GorevDurumu, GorevTuru } from "@/lib/types";
 import { bugununTarihiTR } from "@/lib/tarih";
 import { REHBER_GERIYE_DONUK_GUN } from "@/lib/rehberlik";
-import { konuSinavi, konuSinifi } from "@/lib/mufredat-konulari";
+import { konuSinavi, konuSinifi, konuSinifiSecenekleri } from "@/lib/mufredat-konulari";
 import { GorevVerBolumu } from "@/components/dashboard/OgretmenPanel";
 import { DenemeForm, KonuCalismaForm, SoruCozumuForm } from "@/components/dashboard/OgrenciVeriGirisi";
 import { PlanEkleModal } from "@/components/dashboard/Gorevlerim";
@@ -63,7 +63,8 @@ export function RehberOgrenciTakibi({ ogrenciler, secilen, konuOnerileri, grupMu
   const [pending, startTransition] = useTransition();
 
   const gorevOgrencileri = ogrenciler.map((o) => ({ id: o.id, ad: `${o.ad} · ${o.sinifAdi}`, okul_no: o.okulNo, yurtOgrencisi: false }));
-  const secilenSinif = Number(secilen?.sinifSeviyesi);
+  // Sınıfı olmayan mezun 12 gibi TYT ve AYT konularını seçer.
+  const secilenSinif = secilen?.sinifSeviyesi ? Number(secilen.sinifSeviyesi) : 12;
   const etkinSinav = secilenSinif < 11 ? "TYT" : konuSinaviSecimi;
   const calismaKonulari = konuOnerileri.filter((k) =>
     konuSinavi({ ders: k.ders, seviye: k.seviye ?? "9. Sınıf" }) === etkinSinav
@@ -181,11 +182,11 @@ export function RehberOgrenciTakibi({ ogrenciler, secilen, konuOnerileri, grupMu
                   {sinav}{sinav === "AYT" ? ` · ${secilen.aytAlan}` : " · Ortak"}
                 </button>)}
               </div>}
-              {veriSekmesi === "konu" && secilenSinif < 12 && <select aria-label="Konu sınıfı"
+              {veriSekmesi === "konu" && konuSinifiSecenekleri(secilenSinif, null).length > 0 && <select aria-label="Konu sınıfı"
                 value={konuSinifiSecimi} onChange={(e) => setKonuSinifiSecimi(e.target.value)}
                 className="rounded-xl px-3 py-2 text-xs" style={{ background: BG0, color: TEXT, border: `2px solid ${BORDER}` }}>
                 <option value="tum">Tüm uygun sınıflar</option>
-                {Array.from({ length: Math.max(0, secilenSinif - 8) }, (_, i) => String(i + 9))
+                {konuSinifiSecenekleri(secilenSinif, null).map(String)
                   .map((sinif) => <option key={sinif} value={sinif}>{sinif}. sınıf</option>)}
               </select>}
               {veriSekmesi === "konu" && (

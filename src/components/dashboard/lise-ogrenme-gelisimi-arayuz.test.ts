@@ -5,10 +5,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock("@/app/dashboard/gorev-actions", () => ({ gorevVer: vi.fn() }));
 import { KonuDurumuEkrani } from "./KonuDurumuEkrani";
 import { LiseOgrenmeGelisimiPaneli } from "./LiseOgrenmeGelisimiPaneli";
+import { programKonuCozucuOlustur } from "@/lib/program-konu-eslesme";
 import { konuDurumuHesapla } from "@/lib/konu-durumu";
 import { liseOgrenmeGelisimiHesapla } from "@/lib/lise-ogrenme-gelisimi";
 
-const temel = { ogrenciler: [], denemeler: [], sorular: [], oturumlar: [], beyanlar: [], adlandirma: { hedefler: [], adEslesmeleri: [], kazanimKonusu: new Map<string, string>() } };
+const temel = { ogrenciler: [], denemeler: [], sorular: [], oturumlar: [], beyanlar: [], adlandirma: { cozucu: programKonuCozucuOlustur([], []), kazanimKonusu: new Map<string, string>() } };
 const gelisim = liseOgrenmeGelisimiHesapla({ ...temel, gorevler: [], bugun: "2026-10-27" });
 
 describe("lise öğrenme gelişimi arayüzü", () => {

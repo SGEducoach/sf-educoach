@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MUFREDAT_KONULARI } from "@/lib/mufredat-konulari";
-import { konuHedefiniBul } from "@/lib/konu-ad-eslesmesi";
+import { ogrenciProgrami, type KonuProgrami } from "@/lib/mufredat-konulari";
+import { havuzHedefleri, programKonuCozucuOlustur } from "@/lib/program-konu-eslesme";
 import type { KonuAdEslesmesi, KonuHedefi } from "@/lib/konu-ad-eslesmesi";
 import { konuOnerileri } from "@/lib/kazanim-konu-oneri";
 import { BRANS_DENEMESI_KONUSU } from "@/lib/types";
@@ -20,36 +20,33 @@ async function adminGerekli() {
 }
 
 type AdminClient = ReturnType<typeof createAdminClient>;
-type KaynakSatiri = { ders: string; konu: string | null };
+type KaynakSatiri = { ders: string; konu: string | null; students: { classes: { seviye: string } | null } | null };
 
 async function tumKaynaklariGetir(
   admin: AdminClient, tablo: "konu_calismalar" | "soru_cozumleri",
 ): Promise<{ satirlar: KaynakSatiri[]; error: string | null }> {
   const satirlar: KaynakSatiri[] = [];
   for (let bas = 0; ; bas += 1000) {
-    const { data, error } = await admin.from(tablo).select("ders, konu").order("id").range(bas, bas + 999);
+    const { data, error } = await admin.from(tablo).select("ders, konu, students(classes(seviye))").order("id").range(bas, bas + 999);
     if (error) return { satirlar: [], error: error.message };
-    satirlar.push(...((data as KaynakSatiri[]) ?? []));
+    satirlar.push(...((data as unknown as KaynakSatiri[]) ?? []));
     if ((data ?? []).length < 1000) return { satirlar, error: null };
   }
 }
 
-async function hedefleriGetir(admin: AdminClient): Promise<{ hedefler: KonuHedefi[]; error: string | null }> {
+async function hedefleriGetir(admin: AdminClient): Promise<{ hedefler: KonuHedefi[]; tumHedefler: KonuHedefi[]; error: string | null }> {
   const { data, error } = await admin.from("mufredat_alt_konular").select("ders, ust_konu, alt_baslik").order("sira");
-  if (error) return { hedefler: [], error: error.message };
-  const altMap = new Map<string, string[]>();
-  for (const r of (data as { ders: string; ust_konu: string; alt_baslik: string }[]) ?? []) {
-    const anahtar = `${r.ders}|${r.ust_konu}`;
-    altMap.set(anahtar, [...(altMap.get(anahtar) ?? []), r.alt_baslik]);
-  }
-  const hedefler: KonuHedefi[] = [];
-  for (const k of MUFREDAT_KONULARI) {
-    for (const konu of altMap.get(`${k.ders}|${k.konu}`) ?? [k.konu]) {
-      if (!hedefler.some((h) => h.ders === k.ders && h.konu === konu))
-        hedefler.push({ ders: k.ders, konu, ustKonu: k.konu });
-    }
-  }
-  return { hedefler, error: null };
+  if (error) return { hedefler: [], tumHedefler: [], error: error.message };
+  // Ana konular da hedeftir: 12. sınıfın TYT/AYT konularının çoğunda alt başlık yok.
+  const gorulen = new Set<string>();
+  const tumHedefler = havuzHedefleri(data ?? []);
+  const hedefler = tumHedefler.filter((h) => {
+    const anahtar = `${h.ders}|${h.konu}`;
+    if (gorulen.has(anahtar)) return false;
+    gorulen.add(anahtar);
+    return true;
+  });
+  return { hedefler, tumHedefler, error: null };
 }
 
 export interface KonuAdIncelemeSatiri {
@@ -58,7 +55,8 @@ export interface KonuAdIncelemeSatiri {
   calismaSayisi: number;
   soruSayisi: number;
   hedefKonu: string | null;
-  durum: "dogrudan" | "yonetici" | "belirsiz" | "yok";
+  // Adı kullanan öğrencilerin programına göre karşılıklar; null = açıkta.
+  programlar: { program: KonuProgrami; konu: string | null }[];
   oneriler: { konu: string; etiket: string }[];
 }
 
@@ -78,6 +76,7 @@ export async function konuAdIncelemeVerisiGetir(): Promise<{
   if (error) return { error, satirlar: [], hedefler: [] };
   const hedefler = hedefSonucu.hedefler;
   const eslesmeler = (eslesmeSonucu.data as KonuAdEslesmesi[]) ?? [];
+  const cozucu = programKonuCozucuOlustur(hedefSonucu.tumHedefler, eslesmeler);
   const sayac = new Map<string, KonuAdIncelemeSatiri>();
   for (const [tur, liste] of [["calisma", calismalar.satirlar], ["soru", sorular.satirlar]] as const) {
     for (const r of liste) {
@@ -85,20 +84,23 @@ export async function konuAdIncelemeVerisiGetir(): Promise<{
       const anahtar = `${r.ders}|${r.konu}`;
       const s = sayac.get(anahtar) ?? {
         ders: r.ders, kaynakKonu: r.konu, calismaSayisi: 0, soruSayisi: 0,
-        hedefKonu: null, durum: "yok" as const, oneriler: [],
+        hedefKonu: null, programlar: [], oneriler: [],
       };
+      const program = ogrenciProgrami(r.students?.classes?.seviye);
+      if (!s.programlar.some((p) => p.program === program))
+        s.programlar.push({ program, konu: cozucu.konu(program, r.ders, r.konu)?.konu ?? null });
       if (tur === "calisma") s.calismaSayisi++;
       else s.soruSayisi++;
       sayac.set(anahtar, s);
     }
   }
   const satirlar = [...sayac.values()].map((s) => {
-    const eslesme = konuHedefiniBul(s.ders, s.kaynakKonu, hedefler, eslesmeler);
+    const acik = s.programlar.some((p) => p.konu === null);
     const adaylar = hedefler.filter((h) => h.ders === s.ders).map((h) => ({ konu: h.konu, etiket: h.ustKonu === h.konu ? h.konu : `${h.ustKonu} › ${h.konu}` }));
-    const oneriler = eslesme.hedef ? [] : konuOnerileri(s.kaynakKonu, adaylar, 3, 0.35)
+    const oneriler = !acik ? [] : konuOnerileri(s.kaynakKonu, adaylar, 3, 0.35)
       .map((o) => adaylar.find((a) => a.konu === o.konu))
       .filter((a): a is { konu: string; etiket: string } => Boolean(a));
-    return { ...s, hedefKonu: eslesme.hedef?.konu ?? null, durum: eslesme.yol, oneriler };
+    return { ...s, hedefKonu: acik ? null : [...new Set(s.programlar.map((p) => p.konu))].join(" / "), oneriler };
   }).sort((a, b) => Number(a.hedefKonu !== null) - Number(b.hedefKonu !== null)
     || b.calismaSayisi + b.soruSayisi - a.calismaSayisi - a.soruSayisi);
   return { error: null, satirlar, hedefler };

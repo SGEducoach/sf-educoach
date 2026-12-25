@@ -146,6 +146,17 @@ async function gorevAtamasiDogrula(
   return data ? atamaId : null;
 }
 
+// Ödevin kendi konusu öğrencinin listesinde olmasa da (karma sınıfa verilen
+// ödev, eski program adı) o ödevin karşılığı olarak kaydedilebilir.
+async function gorevinKonusuMu(
+  supabase: Awaited<ReturnType<typeof createClient>>, atamaId: string | null, ders: string, konu: string,
+): Promise<boolean> {
+  if (!atamaId) return false;
+  const { data } = await supabase.from("gorev_atamalari").select("gorevler(ders, konu)").eq("id", atamaId).maybeSingle();
+  const gorev = (data as unknown as { gorevler: { ders: string; konu: string | null } | null } | null)?.gorevler;
+  return gorev?.ders === ders && gorev.konu === konu;
+}
+
 // Görev karşılığı girişlerde geriye dönük sınır (bkz. GOREV_GERIYE_DONUK_GUN).
 function geriyeSinir(kategori: "konu" | "soru" | "deneme", gorevAtamaId: string | null): number {
   return gorevAtamaId ? Math.max(KATEGORI_GERIYE_DONUK_SINIR[kategori], GOREV_GERIYE_DONUK_GUN) : KATEGORI_GERIYE_DONUK_SINIR[kategori];
@@ -195,7 +206,8 @@ export async function konuCalismaEkle(formData: FormData) {
   }
 
   const { data: ogrenci } = await supabase.from("students").select("school_id").eq("id", user.id).maybeSingle();
-  if (!ogrenci?.school_id || !await konuCalismaKonusuGecerliMi(supabase, ogrenci.school_id, ders, konu, user.id)) {
+  if (!ogrenci?.school_id || !(await konuCalismaKonusuGecerliMi(supabase, ogrenci.school_id, ders, konu, user.id)
+    || await gorevinKonusuMu(supabase, gorevAtamaId, ders, konu))) {
     return { error: "Lütfen konu listesinden geçerli bir konu seçin.", verimlilikSorulsunMu: false };
   }
 

@@ -101,8 +101,39 @@
  },
  {
   "ders": "Matematik",
+  "konu": "Trigonometri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Doğrunun Analitik İncelenmesi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlarda Uygulamalar",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler ve Parabol",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Denklem ve Eşitsizlik Sistemleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Koşullu ve Bileşik Olayların Olasılığı",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
   "konu": "Üstel ve Logaritmik Fonksiyonlar",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
@@ -111,8 +142,14 @@
  },
  {
   "ders": "Matematik",
+  "konu": "Üçgenler (AYT Geometri)",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
   "konu": "Dörtgenler ve Çokgenler",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
@@ -122,42 +159,260 @@
  {
   "ders": "Matematik",
   "konu": "Diziler (Aritmetik ve Geometrik)",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
   "konu": "Polinomlar",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
   "konu": "Limit ve Süreklilik",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
   "konu": "Türev",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Matematik",
   "konu": "Türev Uygulamaları",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İntegral",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Dönüşümler",
+  "seviye": "AYT"
  },
  {
   "ders": "Matematik",
   "konu": "Çemberde Açı ve Uzunluk",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çemberin Analitik İncelenmesi",
+  "seviye": "AYT"
  },
  {
   "ders": "Matematik",
   "konu": "Katı Cisimler (Prizma, Silindir, Piramit, Koni, Küre)",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true,
+  "maarifSinifi": 11
  },
  {
   "ders": "Matematik",
   "konu": "İstatistiksel Problemler (Betimleme-Karşılaştırma-İlişki)",
   "seviye": "12. Sınıf"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar ve Sayı Kümeleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel ve Ondalık Sayılar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma ve Özdeşlikler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Birinci Dereceden Denklemler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı ve Kesir Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Yaş Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Yüzde ve Kâr-Zarar Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Karışım Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Hareket Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İşçi ve Havuz Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Grafik ve Tablo Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rutin Olmayan Problemler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mantık",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon, Kombinasyon ve Binom",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Doğruda Açılar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üçgende Açılar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Dik Üçgen ve Trigonometri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkizkenar, Eşkenar ve Özel Üçgenler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üçgende Açı-Kenar Bağıntıları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üçgende Açıortay ve Kenarortay",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üçgende Eşlik ve Benzerlik",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üçgende Alan",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çokgenler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Dörtgenler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çember ve Daire",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Analitik Geometrinin Temelleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Katı Cisimler",
+  "seviye": "TYT"
  },
  {
   "ders": "Fizik",
@@ -240,14 +495,165 @@
   "seviye": "12. Sınıf"
  },
  {
+  "ders": "Fizik",
+  "konu": "Fizik Bilimine Giriş",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Madde ve Özellikleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Hareket ve Kuvvet",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş, Güç ve Enerji",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı ve Sıcaklık",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrostatik",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik ve Manyetizma",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Basınç ve Kaldırma Kuvveti",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Dalgalar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Optik",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Vektörler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Bağıl Hareket",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Newton'un Hareket Yasaları",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Bir Boyutta Sabit İvmeli Hareket",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İki Boyutta Hareket (Atışlar)",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Enerji ve Hareket",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İtme ve Çizgisel Momentum",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Tork, Denge ve Basit Makineler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektriksel Kuvvet, Alan ve Potansiyel",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Manyetizma ve Elektromanyetik İndüklenme",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Alternatif Akım ve Transformatörler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Çembersel Hareket",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Kütle Çekim ve Kepler Kanunları",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Basit Harmonik Hareket",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Dalga Mekaniği",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Atom Fiziğine Giriş ve Radyoaktivite",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Modern Fizik",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Modern Fiziğin Teknolojideki Uygulamaları",
+  "seviye": "AYT"
+ },
+ {
   "ders": "Kimya",
   "konu": "Kimya Bilimine Giriş, Atom Teorileri ve Periyodik Sistem",
   "seviye": "9. Sınıf"
  },
  {
   "ders": "Kimya",
+  "konu": "Kimya Bilimi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
   "konu": "Kimyasal Türler Arası Etkileşimler",
-  "seviye": "9. Sınıf"
+  "seviye": "9. Sınıf",
+  "yks": true
  },
  {
   "ders": "Kimya",
@@ -298,6 +704,86 @@
   "ders": "Kimya",
   "konu": "Nanobilim ve Yeşil Kimya Uygulamaları",
   "seviye": "12. Sınıf"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Maddenin Hâlleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Doğa ve Kimya",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyanın Temel Kanunları ve Kimyasal Hesaplamalar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Asitler, Bazlar ve Tuzlar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimya Her Yerde",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Modern Atom Teorisi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Gazlar",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Sıvı Çözeltiler ve Çözünürlük",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Tepkimelerde Enerji",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Tepkimelerde Hız",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Tepkimelerde Denge",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimya ve Elektrik",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karbon Kimyasına Giriş",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Organik Bileşikler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Enerji Kaynakları ve Bilimsel Gelişmeler",
+  "seviye": "AYT"
  },
  {
   "ders": "Biyoloji",
@@ -353,6 +839,111 @@
   "ders": "Biyoloji",
   "konu": "Biyoteknoloji ve Gen Mühendisliği",
   "seviye": "12. Sınıf"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Canlıların Ortak Özellikleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Canlıların Yapısındaki Temel Bileşenler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Hücre",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Canlılar Dünyası ve Sınıflandırma",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Hücre Bölünmeleri (Mitoz ve Mayoz)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Kalıtımın Genel İlkeleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Ekosistem Ekolojisi ve Güncel Çevre Sorunları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Sinir Sistemi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Endokrin Sistem",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Duyu Organları",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Destek ve Hareket Sistemi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Sindirim Sistemi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Dolaşım ve Bağışıklık Sistemi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Solunum Sistemi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Üriner Sistem",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Üreme Sistemi ve Embriyonik Gelişim",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Komünite ve Popülasyon Ekolojisi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Genden Proteine",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Canlılarda Enerji Dönüşümleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Bitki Biyolojisi",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Biyoloji",
+  "konu": "Canlılar ve Çevre",
+  "seviye": "AYT"
  },
  {
   "ders": "Coğrafya",
@@ -460,9 +1051,140 @@
   "seviye": "12. Sınıf"
  },
  {
+  "ders": "Coğrafya",
+  "konu": "Doğa ve İnsan",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Doğal Sistemler (Genel)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Dünya'nın Şekli ve Hareketleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Coğrafi Konum",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Harita Bilgisi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Atmosfer ve İklim",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "İç ve Dış Kuvvetler, Yer Şekilleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Su, Toprak ve Bitki Varlığı",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Beşerî Sistemler (Genel)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Nüfus ve Göç",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Yerleşme",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Ekonomik Faaliyetler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Bölgeler, Ülkeler ve Ulaşım Hatları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Çevre ve Toplum",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Doğal Afetler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Ekosistemler ve Biyoçeşitlilik",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Ekstrem Doğa Olayları ve Küresel İklim",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Nüfus Politikaları",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Şehirlerin Fonksiyonları ve Etki Alanları",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Türkiye Ekonomisi (Tarım, Maden, Enerji, Sanayi)",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Bölgesel Kalkınma Projeleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Küresel Ticaret, Turizm ve Ulaşım",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Kültür Bölgeleri ve İlk Medeniyetler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Jeopolitik Konum ve Çatışma Bölgeleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Ülkeler Arası Etkileşim ve Uluslararası Örgütler",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Coğrafya",
+  "konu": "Çevre Sorunları ve Doğal Kaynak Kullanımı",
+  "seviye": "AYT"
+ },
+ {
   "ders": "Tarih",
   "konu": "Tarih Bilimine Giriş",
-  "seviye": "9. Sınıf"
+  "seviye": "9. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
@@ -471,103 +1193,183 @@
  },
  {
   "ders": "Tarih",
+  "konu": "İnsanlığın İlk Dönemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
   "konu": "Orta Çağ'da Dünya (Göçler, Devletler, Ticaret Yolları)",
-  "seviye": "9. Sınıf"
+  "seviye": "9. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Tarih",
+  "konu": "İlk ve Orta Çağlarda Türk Dünyası",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "İslam Medeniyetinin Doğuşu",
+  "seviye": "TYT"
  },
  {
   "ders": "Tarih",
   "konu": "Türklerin İslamiyeti Kabulü ve İlk Türk-İslam Devletleri",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Selçuklu Türkiyesi",
+  "seviye": "TYT"
  },
  {
   "ders": "Tarih",
   "konu": "Beylikten Devlete Osmanlı (Kuruluş Dönemi)",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Dünya Gücü Osmanlı (1453-1683)",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Değişen Dünya Dengeleri Karşısında Osmanlı (1683-1789)",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Devrimler Çağında Osmanlı (1789-1908)",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "XX. Yüzyıl Başlarında Osmanlı ve I. Dünya Savaşı (1908-1918)",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Mustafa Kemal'in Yetiştiği Ortam ve Millî Mücadele'nin Hazırlık Süreci",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Millî Mücadele Muharebeleri ve Diplomatik Zaferler",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk Dönemi İç ve Dış Siyasi Gelişmeler",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk Dönemi Siyasi İnkılaplar",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk Dönemi Toplumsal, Hukuk ve Sağlık Alanı İnkılapları",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk Dönemi Ekonomi Alanında İnkılaplar",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk Dönemi Eğitim, Bilim ve Kültür Alanında İnkılaplar",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Atatürk İlkeleri",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "II. Dünya Savaşı'nın Nedenleri ve Sonuçları, Türkiye'nin Tutumu",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Soğuk Savaş Döneminde Türkiye'nin Dış Politikası",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Soğuk Savaş Döneminde Türkiye'de Demokratikleşme Süreci",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Soğuk Savaş Döneminde Türkiye'nin Sosyal ve Ekonomik Gelişmeleri",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Tarih",
   "konu": "Soğuk Savaş Döneminde Türkiye'de Bilim, Teknoloji, Kültür, Eğitim ve Spor",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Osmanlı Devlet Teşkilatı ve Toplum Düzeni",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Değişim Çağında Osmanlı (1683-1914)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "20. Yüzyıl Başlarında Osmanlı Devleti ve Dünya",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Millî Mücadele",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Atatürkçülük ve Türk İnkılabı",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "İki Savaş Arasında Türkiye ve Dünya",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "Toplumsal Devrim Çağında Dünya ve Türkiye",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Tarih",
+  "konu": "21. Yüzyılın Eşiğinde Türkiye ve Dünya",
+  "seviye": "AYT"
  },
  {
   "ders": "Felsefe",
@@ -581,38 +1383,55 @@
  },
  {
   "ders": "Felsefe",
+  "konu": "Felsefeyi Tanıma",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Felsefe ile Düşünme",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
   "konu": "Varlık Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Bilgi Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Ahlak Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Estetik ve Sanat Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Siyaset Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Din Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
   "konu": "Bilim Felsefesi",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Felsefe",
@@ -643,6 +1462,106 @@
   "ders": "Felsefe",
   "konu": "Hukuk Felsefesi",
   "seviye": "11. Sınıf"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Felsefenin Temel Konuları ve Problemleri",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Felsefi Okuma ve Yazma",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "MÖ 6. Yüzyıl - MS 2. Yüzyıl Felsefesi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "MS 2. Yüzyıl - MS 15. Yüzyıl Felsefesi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "15. Yüzyıl - 17. Yüzyıl Felsefesi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "18. Yüzyıl - 19. Yüzyıl Felsefesi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "20. Yüzyıl Felsefesi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Mantık: Mantığa Giriş",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Mantık: Klasik Mantık",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Mantık: Sembolik Mantık",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Psikoloji: Psikoloji Bilimini Tanıma",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Psikoloji: Psikolojinin Temel Süreçleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Psikoloji: Öğrenme, Bellek ve Düşünme",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Psikoloji: Ruh Sağlığının Temelleri",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Sosyolojiye Giriş",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Birey ve Toplum",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Toplumsal Yapı",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Toplumsal Değişme ve Gelişme",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Toplum ve Kültür",
+  "seviye": "AYT"
+ },
+ {
+  "ders": "Felsefe",
+  "konu": "Sosyoloji: Toplumsal Kurumlar",
+  "seviye": "AYT"
  },
  {
   "ders": "Din Kültürü",
@@ -692,7 +1611,8 @@
  {
   "ders": "Din Kültürü",
   "konu": "İslam Düşüncesinde Yorum Farklılıkları (Mezhepler)",
-  "seviye": "10. Sınıf"
+  "seviye": "10. Sınıf",
+  "yks": true
  },
  {
   "ders": "Din Kültürü",
@@ -717,7 +1637,8 @@
  {
   "ders": "Din Kültürü",
   "konu": "Diğer Dinler: Yahudilik ve Hristiyanlık",
-  "seviye": "11. Sınıf"
+  "seviye": "11. Sınıf",
+  "yks": true
  },
  {
   "ders": "Din Kültürü",
@@ -732,17 +1653,95 @@
  {
   "ders": "Din Kültürü",
   "konu": "Güncel Dinî Meseleler",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Din Kültürü",
   "konu": "Tasavvuf, Alevilik-Bektaşilik",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
  },
  {
   "ders": "Din Kültürü",
   "konu": "Diğer Dinler: Hint ve Çin Kaynaklı Dinler",
-  "seviye": "12. Sınıf"
+  "seviye": "12. Sınıf",
+  "yks": true
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Bilgi ve İnanç",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Din ve İslam",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "İslam ve İbadet",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Gençlik ve Değerler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Gönül Coğrafyamız",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Allah-İnsan İlişkisi",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Hz. Muhammed ve Gençlik",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Din ve Hayat",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Ahlaki Tutum ve Davranışlar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Dünya ve Ahiret",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Kur'an'a Göre Hz. Muhammed",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Kur'an'da Bazı Kavramlar",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "İnançla İlgili Meseleler",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "İslam ve Bilim",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Din Kültürü",
+  "konu": "Anadolu'da İslam",
+  "seviye": "AYT"
  },
  {
   "ders": "Türkçe",
@@ -843,6 +1842,50 @@
   "ders": "Türkçe",
   "konu": "Anlatım Bozukluğu",
   "seviye": "TYT"
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Söz Öbeklerinde Anlam (Deyim, Atasözü, İkileme)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Anlatım Biçimleri ve Düşünceyi Geliştirme Yolları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "İsim ve Sıfat Tamlamaları",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Dil Bilgisi (Karma)",
+  "seviye": "TYT"
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Metinden Çıkarım ve Yorumlama",
+  "seviye": "TYT",
+  "yalnizMaarif": true
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Metnin Yapısı, Dili ve Anlatımı",
+  "seviye": "TYT",
+  "yalnizMaarif": true
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Metinleri Karşılaştırma",
+  "seviye": "TYT",
+  "yalnizMaarif": true
+ },
+ {
+  "ders": "Türkçe",
+  "konu": "Metin Türleri ve Edebî Metin İnceleme",
+  "seviye": "TYT",
+  "yalnizMaarif": true
  },
  {
   "ders": "Edebiyat",

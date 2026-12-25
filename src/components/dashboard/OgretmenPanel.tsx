@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { kademeBul, kurumSeviyeleri, panelBransListesi, seviyeEtiketi } from "@/lib/kademe";
-import { ogretmenOdevKonuAdayi } from "@/lib/mufredat-konulari";
+import { ogretmenOdevKonulari } from "@/lib/mufredat-konulari";
 import { odevKonuGruplari } from "@/lib/odev-konu-secimi";
 import { ortaokulDersKarsilastir } from "@/lib/ortaokul-ders-sirasi";
 import type { KurumKademesi } from "@/lib/types";
@@ -1300,7 +1300,8 @@ export function GorevVerBolumu({ ogrenciler, kayitsizOgrenciler = [], konuOneril
   // seviye gösteriliyordu: 10-D sınıf öğretmeni "açıortay-kenarortay" (9. sınıf
   // konusu) alt başlığını göremiyordu (öğretmen bildirimi 24.10.2026).
   const enUstHedefSinifi = Math.max(0, ...[...hedefSeviyeler].map(Number).filter(Number.isFinite));
-  const dersKonulari = konuOnerileri.filter((k) => dersAdlari.has(k.ders) && ogretmenOdevKonuAdayi(k.seviye, [...hedefSeviyeler], ortaokulMu));
+  // 12. sınıfa TYT/AYT, 9-11'e Maarif konuları gelir (bkz. ogretmenOdevKonulari).
+  const dersKonulari = ogretmenOdevKonulari(konuOnerileri.filter((k) => dersAdlari.has(k.ders)), [...hedefSeviyeler], ortaokulMu);
   const konuGruplari = odevKonuGruplari(dersKonulari, enUstHedefSinifi);
   const seciliAnaKonu = konuGruplari.flatMap((g) => g.konular).find((k) => k.konu === anaKonu) ?? null;
 

@@ -34,6 +34,7 @@ Her oturumun ilk adımı, kod ya da analiz işine geçmeden önce:
 | Alan | Değer |
 | --- | --- |
 | Depodaki son commit (bu kayıt anı) | `main` `826ae1eb` ([PR #22](https://github.com/SGEducoach/sf-educoach/pull/22)). Yönetici listesine dönüş canlıda. |
+| Konu havuzu ve eşleştirme | 25.12.2026 · dal `claude/konu-havuzu-revizyon`, **canlıda değil**. 12 ve mezun TYT/AYT, 9-10-11 Maarif konularıyla çalışır (ayrıntı M3). |
 | Son giriş bilgisi | #20 (`cea81709`) canlıda. 0198 uygulandı. |
 | Kullanıcı araması | #18 (`c2e89261`) canlıda. |
 | Önceki işlevsel commit | 21 Ekim 2026 — Ana sayfa rol kartları giriş ekranlarına bağlandı (1eb2488) |
@@ -93,7 +94,8 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 | Amaç | Konu bazlı hakimiyet yüzdesi, dönem trendi, ek çalışmanın net etkisi simülasyonu |
 | Çalışan AI | — |
 | Durum | **Kısmen mevcut** (koddan doğrulandı, 23.10): öğrencinin konu hakimiyeti beyanı (`ogrenci_konu_hakimiyeti`, `KonuHakimiyetiEkrani`; canlıda 2774 satır / 51 öğrenci), deneme konu/kazanım analizi (`deneme_kazanim_sonuclari` 0063, `DenemeKonuAnalizi.tsx`; yalnız karne kazanım dökümü olan denemelerde), Konu Durumu ekranı. **Yok:** dönem trendi içeren tek matris ve "ek çalışmanın net etkisi" simülasyonu (kodda bulunamadı) |
-| Son ilgili commit | Doğrulanmadı (konu hakimiyeti ve kazanım işleri önceki oturumlarda yapıldı) |
+| Konu programı kuralı | 25.12.2026 · `ogrenciProgrami` (`src/lib/mufredat-konulari.ts`): 9-10-11 → Maarif, 12/mezun/sınıfı bilinmeyen → TYT/AYT. Karne metni ve elle yazılan konu adı öğrencinin programına göre `src/lib/program-konu-eslesme.ts` üzerinden konuya bağlanır; hazır tablo `program-konu-eslesme-verisi.json`. 2027-28'de 12. sınıf Maarif'e geçince `MAARIF_SON_SINIF` 12 yapılır. Konu adı kayıt anahtarıdır, değiştirilmez. |
+| Son ilgili commit | `claude/konu-havuzu-revizyon` (25.12.2026, canlıda değil) |
 | Engel / açık soru | Kazanım verisi yalnız karneli PDF'ten geliyor; TG Fen Lisesi karnelerinde kazanım dökümü (2. sayfa) henüz **okunmuyor** (M8). Matris için hangi veri kaynağı esas alınacak — karar gerekli |
 | Sonraki adım | Veri modelini doğrula, matris bileşeni taslağı |
 
@@ -254,6 +256,7 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 
 | Tarih | Araç / Oturum | Modül | Yapılan | Kontrol sonucu | Son commit |
 | --- | --- | --- | --- | --- | --- |
+| 25 Aralık 2026 (Europe/Istanbul) | Claude Code (SeFu Koç Müstakil PC) | M3 / Konu havuzu ve konu eşleştirmeleri | Kullanıcı isteği: 12'ler TYT/AYT, diğer sınıflar Maarif, açıkta konu kalmasın; Türkçe eski TYT anlayışı + Maarif denemelerinin karne başlıkları. Havuza TYT/AYT konuları eklendi (389 konu). Karne metni ve elle yazılan ad artık öğrencinin programındaki konuya düşer. Konu Hakimiyeti, veri girişi, konu sayacı, Ödev Ver, Oto Program, Konu Durumu, Öğrenme Gelişimi ve rehber takibi bağlandı. 12'ye geçen öğrencinin eski konu beyanı yeni konuya taşınır. Yönetici ekranı iki programın karşılığını gösterir; yalnız gerçekten açıkta kalanı bekletir. Mezunda TYT/AYT düğmeleri açıldı. | tsc temiz, eslint 0 hata, vitest 124 dosya / 1314 test, üretim derlemesi geçti. Canlı veriyle salt okunur tarama: karne metinlerinde açık 0 (Maarif 355, TYT/AYT 413 farklı metin). Kurgusal veriyle Konu Hakimiyeti (11, 12), veri girişi (11, mezun), Ödev Ver (10, 12) ve yönetici listesi tarayıcıda denendi. **Doğrulanmadı:** gerçek hesaplarla ekranlar. | `claude/konu-havuzu-revizyon` (canlıda değil) |
 | 25 Aralık 2026 (Europe/Istanbul) | Claude Code (SeFu Koç Müstakil PC) | M8 / Deneme Karşılaştırması: AYT grafikleri | Rehberlik servisi isteği: AYT de TYT gibi kendine, sınıfına ve okuluna göre görünsün. AYT hesabı vardı ama kart hep TYT ile açılıyor, AYT tür düğmesinin arkasında kalıyordu. `DenemeKarsilastirmaKarti.tsx`: tür düğmeleri kaldırıldı; TYT, AYT ve Branş kendi üç grafiği, deneme listesi ve dökümüyle alt alta. 12. sınıfta AYT kaydı yoksa kısa not çıkar. Hesaplama ve veritabanı değişmedi. | tsc ve eslint temiz, vitest 123 dosya / 1295 test geçti. Kurgusal veriyle masaüstü ve telefon görünümü denendi. **Doğrulanmadı:** gerçek rehber hesabıyla ekran. **Devir notu:** AYT sırası alan ayırmıyor; bugünkü AYT kayıtlarının hepsi SAY, EA/SÖZ denemesi girilirse alan bazında karşılaştırma gerekir. Kullanıcı onayıyla canlıya alındı, Vercel production READY. | `439db070` (`claude/ayt-grafik`) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / Profil dönüşünde kullanıcı listesi | Yönetici oturumunda liste ve konum korunur. Düzenleme veya eklemede yenileme, kurum değişimi ve çıkışta temizleme eklendi. | Dört test Node ile geçti. Simülasyonda 20 dönüşte tek ilk yükleme, süre dolumu, değişiklik, kurum ve oturum değişimi, büyük kurum sayfası doğrulandı. Vercel önizleme ve canlı yayın başarılı. | `45d70c53` → `826ae1eb` (#22) |
 | 19 Aralık 2026 (Europe/Istanbul) | ChatGPT (Codex) · Talimat veren Furkan | M7 / M8 · Son giriş canlı yayını | Supabase 0198 uygulandı, #20 ana dala birleştirildi. | Vercel canlı dağıtımı başarılı. 409 tekil geçmiş kayıt doğrulandı. RLS etkin, anon ve authenticated tabloya erişemiyor, service_role okuma ve yazma yetkisine sahip. Gerçek hesaplarla ekran testi yapılmadı. | `bf8fb184` → `cea81709` (#20) |
@@ -368,6 +371,15 @@ Alan açıklamaları: **Çalışan AI** = modülde son işi yapan araç/oturum �
 ---
 
 ## 4. DEVİR NOTU
+
+### Konu havuzu ve eşleştirme revizyonu (M3) — Claude Code (SeFu Koç Müstakil PC), 25 Aralık 2026
+
+- Dal `claude/konu-havuzu-revizyon`; canlıya alınmadı. Veritabanı değişikliği yok.
+- Elle yazılmış 44 ad karşılıksız; çoğu konu değil ("Branş Denemesi", "Karışık"). Yöneticinin konu adı eşleştirme ekranında beklerler. İleride gelecek yeni karne metni de kendiliğinden tahmin edilmez, yönetici listesine düşer.
+- TYT/AYT listesinin Matematik 9 ve 12 ile Coğrafya 9-10 bölümleri MEB'in 2027 YKS konu belgesinden doğrulandı. **Doğrulanmadı:** Fizik, Kimya, Biyoloji, Felsefe, Tarih, Din Kültürü ve Matematik 10-11; branş öğretmenlerinin gözden geçirmesi gerekir.
+- 12. sınıf Maarif konularından bir bölümü bugün hiçbir sınıfta görünmez; 2027-28 için havuzda bekler.
+- Branş denemesi kazanımları 17.10.2026 kararı gereği ayrı durur, müfredat konusuna bağlanmaz.
+- **Karar bekliyor:** bir kurumun 97 özel alt başlığı yanlış Maarif ana konusunun altında (`kurum_mufredat_alt_konulari`). 12'de görünmez, o okulun 9-11 listesini kirletir. Silme ya da taşıma için kullanıcı onayı gerekir.
 
 ### M7 kullanıcı listesine dönüş — Furkan / ChatGPT (Codex), 19 Aralık 2026
 

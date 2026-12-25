@@ -8,6 +8,8 @@ import { useState, useTransition } from "react";
 import { Check, Sparkles, X } from "lucide-react";
 import { kazanimEslesmeKaydet, kazanimEslesmeSil, type KazanimEslesmeVerisi, type KazanimEslesmeSatiri } from "@/app/yonetici/kazanim-eslesme-actions";
 import { GUCLU_ONERI_ESIGI } from "@/lib/kazanim-konu-oneri";
+import { programAciktaMi, programaUygunAdaylar } from "@/lib/konu-ad-eslesmesi";
+import { ProgramKarsiliklari } from "./ProgramKarsiliklari";
 import { BG0, BG1_ALT, BORDER, BORDER_STRONG, BLUSH, MINT, MINT_ON, SKY, TEXT, TEXT_MUTED } from "@/lib/theme";
 
 const TUMU = "";
@@ -52,22 +54,24 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
   // Kullanıcı bulgusu (10.12.2026): kaydettikten sonra sayfanın tamamı (~71 bin
   // konu satırı) yeniden okunduğu için çok bekleniyordu. Kaydedilen/kaldırılan
   // eşleşmeler artık yerelde tutulur; sayfa yenilenmez.
-  const [yerelEslesmeler, setYerelEslesmeler] = useState<Record<string, string | null>>({});
+  const [yerelEslesmeler, setYerelEslesmeler] = useState<Record<string, Pick<KazanimEslesmeSatiri, "mevcutKonu"> & { karsiliklar: Record<"yks" | "maarif", string | null> }>>({});
   const [mesaj, setMesaj] = useState<string | null>(null);
   const [yalnizBekleyen, setYalnizBekleyen] = useState(true);
   const [ders, setDers] = useState(TUMU);
   const [secimler, setSecimler] = useState<Record<string, string>>(() =>
-    Object.fromEntries(veri.satirlar.map((s) => [satirAnahtari(s), s.mevcutKonu ?? s.oneri?.konu ?? ""])));
+    Object.fromEntries(veri.satirlar.map((s) => [satirAnahtari(s), s.mevcutKonu ?? (programAciktaMi(s.programlar) ? s.oneri?.konu : null) ?? ""])));
 
   const satirlar = veri.satirlar.map((s) => {
-    const anahtar = satirAnahtari(s);
-    return anahtar in yerelEslesmeler ? { ...s, mevcutKonu: yerelEslesmeler[anahtar] } : s;
+    const yerel = yerelEslesmeler[satirAnahtari(s)];
+    return yerel
+      ? { ...s, mevcutKonu: yerel.mevcutKonu, programlar: s.programlar.map((p) => ({ ...p, konu: yerel.karsiliklar[p.program] })) }
+      : s;
   });
   const dersler = [...new Set(satirlar.map((s) => s.ders))].sort((a, b) => a.localeCompare(b, "tr"));
-  const gosterilen = satirlar.filter((s) => (!yalnizBekleyen || s.mevcutKonu === null) && (ders === TUMU || s.ders === ders));
-  const bekleyenSayisi = satirlar.filter((s) => s.mevcutKonu === null).length;
+  const gosterilen = satirlar.filter((s) => (!yalnizBekleyen || programAciktaMi(s.programlar)) && (ders === TUMU || s.ders === ders));
+  const bekleyenSayisi = satirlar.filter((s) => programAciktaMi(s.programlar)).length;
   // Toplu kaydetme yalnızca güçlü önerilere açık — zayıf öneriler tek tek onaylanır.
-  const topluKaydedilecekler = gosterilen.filter((s) => s.mevcutKonu === null && s.oneri
+  const topluKaydedilecekler = gosterilen.filter((s) => programAciktaMi(s.programlar) && s.oneri
     && s.oneri.puan >= GUCLU_ONERI_ESIGI && secimler[satirAnahtari(s)] === s.oneri.konu);
 
   function kaydet(satirlar: KazanimEslesmeSatiri[]) {
@@ -79,7 +83,7 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
       const r = await kazanimEslesmeKaydet(kayitlar);
       setMesaj(r.error ? `Hata: ${r.error}` : `${r.kaydedilen} eşleşme kaydedildi.`);
       if (!r.error) {
-        setYerelEslesmeler((m) => ({ ...m, ...Object.fromEntries(r.kaydedilenler.map((k) => [satirAnahtari(k), k.konu])) }));
+        setYerelEslesmeler((m) => ({ ...m, ...Object.fromEntries(r.kaydedilenler.map((k) => [satirAnahtari(k), { mevcutKonu: k.konu, karsiliklar: k.karsiliklar }])) }));
       }
     });
   }
@@ -88,7 +92,8 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
     startTransition(async () => {
       const r = await kazanimEslesmeSil(s.ders, s.kazanimMetni);
       setMesaj(r.error ? `Hata: ${r.error}` : "Eşleşme kaldırıldı.");
-      if (!r.error) setYerelEslesmeler((m) => ({ ...m, [satirAnahtari(s)]: null }));
+      const { karsiliklar } = r;
+      if (karsiliklar) setYerelEslesmeler((m) => ({ ...m, [satirAnahtari(s)]: { mevcutKonu: null, karsiliklar } }));
     });
   }
 
@@ -104,7 +109,7 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
         </select>
         <label className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: TEXT_MUTED }}>
           <input type="checkbox" checked={yalnizBekleyen} onChange={(e) => setYalnizBekleyen(e.target.checked)} />
-          Yalnızca eşleşmemişler ({bekleyenSayisi})
+          Yalnızca açıkta kalanlar ({bekleyenSayisi})
         </label>
         <button type="button" disabled={pending || topluKaydedilecekler.length === 0} onClick={() => kaydet(topluKaydedilecekler)}
           className="sfec-btn ml-auto flex items-center gap-1 rounded-lg px-3 py-2 text-[11px] font-bold disabled:opacity-50"
@@ -115,11 +120,12 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
       {mesaj && <div style={{ color: mesaj.startsWith("Hata") ? BLUSH : MINT }} className="text-[11px] font-semibold">{mesaj}</div>}
 
       {gosterilen.length === 0 ? (
-        <p style={{ color: TEXT_MUTED }} className="text-sm">{yalnizBekleyen ? "Eşleşmemiş konu kalmadı." : "Gösterilecek konu yok."}</p>
+        <p style={{ color: TEXT_MUTED }} className="text-sm">{yalnizBekleyen ? "Açıkta konu kalmadı." : "Gösterilecek konu yok."}</p>
       ) : gosterilen.map((s) => {
         const anahtar = satirAnahtari(s);
         const secili = secimler[anahtar] ?? "";
-        const adaylar = veri.adaylar[s.ders] ?? [];
+        const acikta = programAciktaMi(s.programlar);
+        const adaylar = programaUygunAdaylar(veri.adaylar[s.ders] ?? [], s.programlar);
         return (
           <div key={anahtar} className="rounded-2xl p-3" style={{ background: BG1_ALT, border: `2px solid ${BORDER}` }}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -140,6 +146,7 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
                 aria-label={`${s.kazanimMetni} için müfredat konusu`}
                 className="text-xs px-3 py-2 rounded-xl outline-none flex-1 min-w-[220px]" style={girdiStili}>
                 <option value="">Müfredat konusu seçin…</option>
+                {secili && !adaylar.some((a) => a.konu === secili) && <option value={secili}>{secili}</option>}
                 {adaylar.map((a) => <option key={a.konu} value={a.konu}>{a.etiket}</option>)}
               </select>
               <button type="button" disabled={pending || !secili || secili === s.mevcutKonu} onClick={() => kaydet([s])}
@@ -155,10 +162,9 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
                 </button>
               )}
             </div>
-            <div className="mt-1 text-[11px]" style={{ color: TEXT_MUTED }}>
-              {s.mevcutKonu
-                ? <>Eşleşmiş: <span style={{ color: MINT }} className="font-semibold">{s.mevcutKonu}</span></>
-                : s.oneri
+            <ProgramKarsiliklari programlar={s.programlar} />
+            {acikta && <div className="mt-1 text-[11px]" style={{ color: TEXT_MUTED }}>
+              {s.oneri
                   ? <>Öneri: <span style={{ color: SKY }} className="font-semibold">{s.oneri.konu}</span> (benzerlik %{Math.round(s.oneri.puan * 100)}{s.oneri.puan < GUCLU_ONERI_ESIGI ? " — zayıf, kontrol edin" : ""})</>
                   : s.zayifOneriler.length > 0
                     // Kullanıcı isteği (25.09.2026): eşik altındaki adaylar da
@@ -175,7 +181,7 @@ export function KazanimEslesmeListesi({ veri }: { veri: KazanimEslesmeVerisi }) 
                         <span>— doğruysa seçip kaydedin.</span>
                       </span>
                     : "Öneri yok — elle seçin."}
-            </div>
+            </div>}
             <SoruBilgisi sorular={s.sorular} />
           </div>
         );

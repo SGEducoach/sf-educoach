@@ -12,7 +12,7 @@ import {
 import type { AytAlan, HedefeYakinlik, OgrenmeSekli, TekrarDurumu } from "@/lib/types";
 import { Etiket, SecenekSecici } from "@/components/dashboard/OgrenciVeriGirisi";
 import { konuHakimiyetiKaydet, konuHakimiyetiKapsamKaydet } from "@/app/dashboard/konu-hakimiyeti-actions";
-import { satirTytdeGosterilsinMi, satirAytdeGosterilsinMi } from "@/lib/konu-hakimiyeti";
+import { satirTytdeGosterilsinMi, satirAytdeGosterilsinMi } from "@/lib/konu-sinav-suzgeci";
 import type { KonuHakimiyetiSatiri } from "@/lib/konu-hakimiyeti";
 import { BG0, BG1, BG1_ALT, BLUSH, BORDER, BORDER_STRONG, MINT, MINT_BG, MINT_ON, BUTTER, BUTTER_BG, PEACH, PEACH_BG, SKY, SKY_BG, TEXT, TEXT_MUTED } from "@/lib/theme";
 
@@ -38,6 +38,9 @@ export function KonuHakimiyetiEkrani({ satirlar, tamGorunum, aytAlan }: { satirl
   const [seciliSeviye, setSeciliSeviye] = useState("tum");
   const seviyeler = [...new Set(sinavaGoreSatirlar.filter((s) => seciliDers === "tum" || s.ders === seciliDers).map((s) => s.seviye))];
 
+  // 12/mezunda konular sınıfa bölünmez (tek etiket: TYT ya da AYT); süzgeç gizlenir.
+  const etkinSeviye = seviyeler.length === 1 ? seviyeler[0] : seciliSeviye;
+
   function sinavDegistir(s: "TYT" | "AYT") {
     setSeciliSinav(s);
     setSeciliDers("tum"); // önceki dersin seçimi yeni sınav kapsamında geçersiz olabilir
@@ -45,7 +48,7 @@ export function KonuHakimiyetiEkrani({ satirlar, tamGorunum, aytAlan }: { satirl
   }
 
   const gorunenSatirlar = sinavaGoreSatirlar.filter((s) => (seciliDers === "tum" || s.ders === seciliDers)
-    && (seciliSeviye === "tum" || s.seviye === seciliSeviye));
+    && (etkinSeviye === "tum" || s.seviye === etkinSeviye));
 
   const ustBasliklar = useMemo(() => {
     const map = new Map<string, { ders: string; ustKonu: string; satirlar: KonuHakimiyetiSatiri[] }>();
@@ -99,16 +102,16 @@ export function KonuHakimiyetiEkrani({ satirlar, tamGorunum, aytAlan }: { satirl
           <option value="tum">Tüm dersler</option>
           {dersler.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
-        <select aria-label="Konu sınıfı" value={seciliSeviye} onChange={(e) => setSeciliSeviye(e.target.value)}
+        {seviyeler.length > 1 && <select aria-label="Konu sınıfı" value={seciliSeviye} onChange={(e) => setSeciliSeviye(e.target.value)}
           className="mb-4 w-full rounded-xl px-3 py-2 text-sm outline-none sm:ml-2 sm:w-auto"
           style={{ border: `2px solid ${BORDER_STRONG}`, background: BG0, color: TEXT }}>
           <option value="tum">Tüm sınıflar</option>
           {seviyeler.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        {seciliDers !== "tum" && seciliSeviye !== "tum" ? (
-          <KapsamOnayi key={`${seciliDers}|${seciliSeviye}|${seciliSinav}`} ders={seciliDers} seviye={seciliSeviye}
-            satirlar={sinavaGoreSatirlar.filter((s) => s.ders === seciliDers && s.seviye === seciliSeviye)} eksikSecimi />
-        ) : <p className="mb-4 text-xs" style={{ color: TEXT_MUTED }}>“Eksik konularımı seç” için önce bir ders ve sınıf seçin. Üst başlıkları ayrıca onaylayabilirsiniz.</p>}
+        </select>}
+        {seciliDers !== "tum" && etkinSeviye !== "tum" ? (
+          <KapsamOnayi key={`${seciliDers}|${etkinSeviye}|${seciliSinav}`} ders={seciliDers} seviye={etkinSeviye}
+            satirlar={sinavaGoreSatirlar.filter((s) => s.ders === seciliDers && s.seviye === etkinSeviye)} eksikSecimi />
+        ) : <p className="mb-4 text-xs" style={{ color: TEXT_MUTED }}>“Eksik konularımı seç” için önce bir ders{seviyeler.length > 1 ? " ve sınıf" : ""} seçin. Üst başlıkları ayrıca onaylayabilirsiniz.</p>}
 
       </div>
 
