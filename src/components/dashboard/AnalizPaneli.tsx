@@ -6,7 +6,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
   ResponsiveContainer, BarChart, Bar, Legend, LabelList,
 } from "recharts";
-import { netEkseni } from "@/lib/deneme-ders-ozeti";
+import { dersGrafigiHazirla, netEkseni } from "@/lib/deneme-ders-ozeti";
 import { Clock, Target, TrendingUp, TrendingDown, Minus, Printer, Gauge, Lightbulb, Flag, ShieldAlert, CalendarPlus, Timer } from "lucide-react";
 import type { AnalizVerisi, RaporDonemi } from "@/lib/analiz";
 import { RAPOR_DONEMI_ETIKET } from "@/lib/analiz";
@@ -18,6 +18,7 @@ import type { GrafikTuru, TrendSonucu, HizDogrulukKategorisi, MakasTeshisi, Once
 import type { KohortKarsilastirmaSatiri } from "@/lib/analiz-kohort";
 import type { DenemeKarsilastirmasi } from "@/lib/deneme-karsilastirma";
 import { DenemeKarsilastirmaKarti } from "@/components/dashboard/DenemeKarsilastirmaKarti";
+import { DersGrubuCizgileri, dersCubukRengi, grupCizgisiUstBosluk } from "@/components/dashboard/DersGrubuCizgileri";
 import { hedefNetGuncelle } from "@/app/dashboard/veri-actions";
 import {
   BG0, BG1, BG1_ALT, BORDER, BORDER_STRONG, TEXT, TEXT_MUTED, MINT, MINT_BG, MINT_ON,
@@ -152,7 +153,15 @@ export function AnalizPaneli({
   const [secilenDers, setSecilenDers] = useState<string | null>(null);
   const seciliDers = secilenDers && dersSecenekleri.includes(secilenDers) ? secilenDers : null;
   const dersTrendChartData = seciliDers ? dersGunlukVerisi[seciliDers].map((d) => ({ gun: tarihFormat(d.tarih), net: d.net })) : [];
-  const dersEkseni = netEkseni(seciliDers ? dersTrendChartData.map((d) => d.net) : dersOrtalamaVerisi.map((d) => d.net));
+  // Soru çözümünde Fen/Sosyal toplamı yok: kayıtlar tek tek ders oturumlarıdır,
+  // aynı denemenin parçaları değildir.
+  const { cubuklar, cizgiler: grupCizgileri } = dersGrafigiHazirla({
+    ortalama: dersOrtalamaVerisi,
+    gruplar: dersKaynagi === null || dersKaynagi === "SORU" ? [] : veri.denemeDersOzeti[dersKaynagi]!.gruplar,
+  });
+  const dersCubuklari = cubuklar.map((d) => ({ ...d, fill: dersCubukRengi(d.ders) }));
+  const birlesikGruplar = grupCizgileri.filter((c) => c.birlesikDeneme > 0);
+  const dersEkseni = netEkseni(seciliDers ? dersTrendChartData.map((d) => d.net) : cubuklar.map((d) => d.net));
   const dersDonemEki = dersKaynagi === "SORU" ? (veri.donem !== "tum" ? ` — ${RAPOR_DONEMI_ETIKET[veri.donem]}` : "") : (veri.donem !== "tum" ? " — tüm denemeler" : "");
 
   // Kullanıcı bulgusu (27.08.2026): "dersi seçince sayfa yukarıdan
@@ -319,8 +328,9 @@ export function AnalizPaneli({
           ) : dersOrtalamaVerisi.length === 0 ? (
             <BosDurum />
           ) : (
+            <>
             <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={dersOrtalamaVerisi} margin={{ left: -20, right: 10, top: 18 }}>
+              <BarChart data={dersCubuklari} margin={{ left: -20, right: 10, top: grupCizgileri.length > 0 ? grupCizgisiUstBosluk(Math.max(...grupCizgileri.map((c) => c.enYuksek)), dersEkseni.ust) : 18 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
                 <XAxis dataKey="ders" tick={{ fontSize: 10, fill: TEXT_MUTED }} axisLine={{ stroke: BORDER }} tickLine={false} interval={0} angle={-25} textAnchor="end" height={50} />
                 <YAxis {...netYEkseniAyarlari(dersEkseni)} />
@@ -329,8 +339,15 @@ export function AnalizPaneli({
                   {/* Ortalama çubuğun üstünde yazılı: dokunmatik ekranda tooltip açmadan okunur. */}
                   <LabelList dataKey="net" position="top" formatter={(v: unknown) => (typeof v === "number" ? v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "")} style={{ fontSize: 10, fontWeight: 700, fill: TEXT }} />
                 </Bar>
+                <DersGrubuCizgileri cizgiler={grupCizgileri} />
               </BarChart>
             </ResponsiveContainer>
+            {birlesikGruplar.length > 0 && (
+              <p className="mt-2 text-[11px]" style={{ color: TEXT_MUTED }}>
+                {birlesikGruplar.map((c) => c.ad).join(" ve ")} toplamına, neti derslere ayrılmadan gelen {Math.max(...birlesikGruplar.map((c) => c.birlesikDeneme))} deneme de dahildir.
+              </p>
+            )}
+            </>
           )}
         </div>
 

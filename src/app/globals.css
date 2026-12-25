@@ -697,6 +697,7 @@ input[type="file"]:active::-webkit-file-upload-button {
   #rapor-icerigi {
     padding: 0 !important;
   }
+  .sfec-ders-toplami text { fill: #111 !important; stroke: #fff !important; }
 }
 
 /* Grup Koçluk (denetim 27.09.2026): toplu eklemede oluşan giriş bilgisi
