@@ -287,6 +287,8 @@ const ADMIN_MENU_YAPISI: DashboardMenuKalemi[] = [
     baslik: "Kurumlar", ikon: "okul", ogeler: [
       { bolum: "okullar", href: "/yonetici/okullar", etiket: "Kurumları Yönet", ikon: "okul" },
       { bolum: "grup-kocluk", href: "/yonetici/grup-kocluk", etiket: "Grup Koçluk", ikon: "grup" },
+      // Kullanıcı isteği (1.1.2027): admin yurt yoklamasında müdür yetkisiyle işlem yapar.
+      { bolum: "yurt-yoklamasi", href: "/yonetici/yurt-yoklamasi", etiket: "Yurt Yoklaması", ikon: "onay" },
       // Kullanıcı isteği (02.11.2026): kurumların SMS gönderimleri, alıcı numaralarıyla.
       { bolum: "kurum-sms-gecmisi", href: "/yonetici/kurum-sms-gecmisi", etiket: "Kurum SMS Geçmişi", ikon: "sms" },
     ],
@@ -626,5 +628,5 @@ export const YONETICI_ROUTE_BOLUMLERI = new Set<DashboardBolumu>([
   "iletisim", "mesajlar",
   "kullanicilar", "kullanici-yonetimi", "talepler", "deneme-yukle", "pdf-eslesme", "okullar", "grup-kocluk", "moderatorler", "icerik", "blog", "kurallar", "profil", "hata-bildirimleri",
   "duyuru-gecmisi", "islem-gecmisi", "ogrenci-aktivitesi", "site-ayarlari", "adminler", "whatsapp-yonetimi", "belletmen-basvurulari",
-  "kurum-sms-gecmisi",
+  "kurum-sms-gecmisi", "yurt-yoklamasi",
 ]);

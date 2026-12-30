@@ -563,6 +563,7 @@ describe("müdür yardımcısı (İdare paneli)", () => {
     expect(menu("Matematik", { yurt: true }, true)[1]).toBe("yurt-yoklamasi");
     expect(menu("Matematik", { yurt: true, yalnizYurt: true }, true)[0]).toBe("yurt-yoklamasi");
     expect(menu("", null, true, "mudur")).toContain("yurt-yoklamasi");
+    expect(dashboardMenusu("admin").find((o) => o.bolum === "yurt-yoklamasi")?.href).toBe("/yonetici/yurt-yoklamasi");
     expect(menu("Kurum Dışı Belletmen", null, true)).toEqual(["yurt-yoklamasi", "yoklama", "nobetlerim"]);
     expect(dashboardMenusu("ogrenci", "okul", undefined, false, "lise", false, null, undefined, false, false, true).map((o) => o.bolum)).not.toContain("yurt-yoklamasi");
   });

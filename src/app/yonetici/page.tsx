@@ -47,6 +47,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { WhatsappYonetimi } from "@/components/yonetici/WhatsappYonetimi";
 import { MudurYardimcisiAtamalari } from "@/components/yonetici/MudurYardimcisiAtamalari";
 import type { KurumModulYetkileri } from "@/lib/kurum-yetkileri";
+import { YurtYoklamasiBolumu } from "@/components/dashboard/YurtYoklamasiBolumu";
 import { BelletmenBasvurulari } from "@/components/yonetici/BelletmenBasvurulari";
 import { sablonAyarlariGetir } from "@/lib/whatsapp-sablon-ayarlari-verisi";
 import { TUM_SABLONLAR } from "@/lib/whatsapp-sablon-ayarlari";
@@ -188,6 +189,20 @@ export default async function YoneticiPage({
               {iletisimSekmesi === "gecmis" && <DuyuruGecmisi />}
             </section>
           )}
+          {aktifBolum === "yurt-yoklamasi" && (() => {
+            const yurtlular = okulListesi.filter((o) => o.yurtlu === true);
+            const secili = yurtlular.find((o) => o.id === params.okul) ?? yurtlular[0];
+            return (
+              <section className="sfec-section flex flex-col gap-4">
+                {yurtlular.length > 1 && (
+                  <div className="print:hidden"><YoneticiSekmeleri etiket="Kurum" secili={secili.id}
+                    sekmeler={yurtlular.map((o) => ({ deger: o.id, etiket: o.ad, href: `/yonetici/yurt-yoklamasi?okul=${o.id}` }))} /></div>
+                )}
+                {secili ? <YurtYoklamasiBolumu userId={user.id} okulId={secili.id} />
+                  : <p className="text-sm" style={{ color: TEXT_MUTED }}>Yurtlu kurum yok. Kurumları Yönet bölümünden bir kurumu Yurtlu yapın.</p>}
+              </section>
+            );
+          })()}
           {aktifBolum === "belletmen-basvurulari" && <section className="sfec-section"><BelletmenBasvurulari /></section>}
           {aktifBolum === "kullanici-yonetimi" && <section className="sfec-section flex flex-col gap-5">
             <div>

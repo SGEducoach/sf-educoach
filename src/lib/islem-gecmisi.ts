@@ -66,5 +66,9 @@ export const EYLEM_ETIKET: Record<string, string> = {
   moderator_hesap_pasiflestir: "Hesap pasifleştirildi (moderatör)",
   moderator_hesap_sil: "Kullanıcı silindi (moderatör)",
   moderator_yurt_ogrencisi_isaretle: "Yurt öğrencisi işaretlendi (moderatör)",
+  yurt_yoklama_al: "Yurt yoklaması alındı (admin)",
+  yurt_yoklama_duzelt: "Yurt yoklaması düzeltildi (admin)",
+  yurt_yoklama_arsivle: "Yurt yoklaması günü arşivlendi / yurt kapalı işaretlendi",
+  yurt_yoklama_arsiv_ac: "Yurt yoklaması arşivi açıldı",
   moderator_yurt_ogrencisi_kaldir: "Yurt öğrencisi işareti kaldırıldı (moderatör)",
 };

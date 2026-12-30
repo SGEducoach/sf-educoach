@@ -12,17 +12,25 @@ import { tarihEkle } from "@/lib/tarih";
 export interface YurtErisimi {
   schoolId: string;
   ad: string;
-  /** Müdür ya da yurt sorumlusu müdür yardımcısı: her günü görür, düzeltir, arşivler. */
+  /** Müdür, yurt sorumlusu müdür yardımcısı ya da admin: her günü görür, düzeltir, arşivler. */
   yonetici: boolean;
   /** Yoklamasını alabildiği gruplar: kadın öğretmen kız, erkek öğretmen erkek. */
   gruplar: OgrenciCinsiyeti[];
+  /** Admin seçtiği kurumda işlem yapar (kullanıcı isteği 1.1.2027). */
+  adminMi?: boolean;
 }
 
-export async function yurtErisimiGetir(admin: SupabaseClient, userId: string): Promise<YurtErisimi | null> {
+/** okulId yalnız adminde geçerlidir; diğer rollerde yok sayılır, kendi kurumu kullanılır. */
+export async function yurtErisimiGetir(admin: SupabaseClient, userId: string, okulId?: string): Promise<YurtErisimi | null> {
   const [{ data: profil }, { data: ogretmen }] = await Promise.all([
     admin.from("profiles").select("role, ad, aktif").eq("id", userId).maybeSingle(),
     admin.from("teachers").select("school_id, cinsiyet, schools(yurtlu)").eq("id", userId).maybeSingle(),
   ]);
+  if (profil?.role === "admin") {
+    if (profil.aktif === false || !okulId || !/^[0-9a-f-]{36}$/i.test(okulId)) return null;
+    const { data: okul } = await admin.from("schools").select("yurtlu").eq("id", okulId).maybeSingle();
+    return okul?.yurtlu === true ? { schoolId: okulId, ad: "Yönetici", yonetici: true, gruplar: [...GRUPLAR], adminMi: true } : null;
+  }
   const t = ogretmen as unknown as { school_id: string | null; cinsiyet: string | null; schools: { yurtlu: boolean | null } | null } | null;
   if (!t?.school_id || !t.schools?.yurtlu || profil?.aktif === false || (profil?.role !== "ogretmen" && profil?.role !== "mudur")) return null;
   const [uyelik, ikiGrup] = await Promise.all([

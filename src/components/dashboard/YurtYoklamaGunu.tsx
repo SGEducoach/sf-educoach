@@ -3,7 +3,7 @@
 // Günün tek sayfası: kız ve erkek yan yana, satırlar oda sırasıyla öğrenci,
 // sütunlar o günün yoklamaları. Yazdır, yalnız bu sayfayı tek A4'e basar.
 import { useState } from "react";
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Lock, Printer, RefreshCw } from "lucide-react";
+import { Archive, ArchiveRestore, CalendarOff, ChevronLeft, ChevronRight, Lock, Printer, RefreshCw } from "lucide-react";
 import type { AyGunu } from "@/lib/yurt-yoklamasi-verisi";
 import { grupEtiketi, type OgrenciCinsiyeti } from "@/lib/yurt-listesi";
 import { tarihEkle } from "@/lib/tarih";
@@ -28,6 +28,8 @@ export function YurtYoklamaGunu({ gun, bugun, ay, ayGunleri, kurumAdi, pending, 
   const [onayTarihi, setOnayTarihi] = useState<string | null>(null);
   const [hucre, setHucre] = useState<(Hedef & { anahtar: string }) | null>(null);
   const oturumlar = gununOturumlari(gun.tarih);
+  // Yoklama hiç gelmeden kapatılan gün: yurt kapalı (tatil).
+  const bosGun = gun.yoklamalar.length === 0;
   const eksik = eksikYoklamalar(gun);
   const eksikMetni = GRUPLAR.map((g) => ({ g, l: eksik.filter((e) => e.grup === g) })).filter((x) => x.l.length > 0)
     .map((x) => `${x.g === "kiz" ? "Kız" : "Erkek"}: ${x.l.map((e) => OTURUM_BILGISI[e.oturum].ad).join(", ")}`).join(" · ");
@@ -65,13 +67,15 @@ export function YurtYoklamaGunu({ gun, bugun, ay, ayGunleri, kurumAdi, pending, 
         </div>
         {gun.arsiv ? (
           <p className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold" style={{ background: BG0, color: TEXT }}>
-            <Lock size={15} aria-hidden="true" /> Arşivlendi: {gun.arsiv.adi}, {an(gun.arsiv.an, true)}</p>
+            <Lock size={15} aria-hidden="true" /> {bosGun ? "Yurt Kapalı (Tatil)" : "Arşivlendi"}: {gun.arsiv.adi}, {an(gun.arsiv.an, true)}</p>
         ) : eksik.length > 0 && (
           <p className="rounded-2xl px-3 py-2 text-sm" style={{ background: BUTTER_BG, color: TEXT }}><b>Gelmeyen yoklama:</b> {eksikMetni}</p>
         )}
         <div className="flex flex-wrap gap-2">
           {gun.arsiv ? (
-            <button type="button" disabled={pending} onClick={() => arsivle(false)} className={dugmeSinifi} style={dugme}><ArchiveRestore size={15} aria-hidden="true" /> Arşivi Aç</button>
+            <button type="button" disabled={pending} onClick={() => arsivle(false)} className={dugmeSinifi} style={dugme}><ArchiveRestore size={15} aria-hidden="true" /> {bosGun ? "Yurt Kapalı İşaretini Kaldır" : "Arşivi Aç"}</button>
+          ) : bosGun ? (
+            <button type="button" disabled={pending} onClick={() => arsivle(true)} className={dugmeSinifi} style={dugme}><CalendarOff size={15} aria-hidden="true" /> Yurt Kapalı (Tatil)</button>
           ) : onayTarihi === gun.tarih ? (
             <>
               <button type="button" disabled={pending} onClick={() => { setOnayTarihi(null); arsivle(true); }} className={dugmeSinifi} style={{ background: BLUSH, color: "#fff" }}>
@@ -79,7 +83,7 @@ export function YurtYoklamaGunu({ gun, bugun, ay, ayGunleri, kurumAdi, pending, 
               <button type="button" onClick={() => setOnayTarihi(null)} className={dugmeSinifi} style={dugme}>Vazgeç</button>
             </>
           ) : (
-            <button type="button" disabled={pending || gun.yoklamalar.length === 0} onClick={() => { if (eksik.length > 0) setOnayTarihi(gun.tarih); else arsivle(true); }}
+            <button type="button" disabled={pending} onClick={() => { if (eksik.length > 0) setOnayTarihi(gun.tarih); else arsivle(true); }}
               className={dugmeSinifi} style={{ background: MINT, color: MINT_ON }}><Archive size={15} aria-hidden="true" /> Günü Arşivle</button>
           )}
           <button type="button" onClick={() => window.print()} className={dugmeSinifi} style={{ background: SKY, color: "#fff" }}><Printer size={15} aria-hidden="true" /> Yazdır</button>
@@ -189,7 +193,7 @@ export function YurtYoklamaGunu({ gun, bugun, ay, ayGunleri, kurumAdi, pending, 
                 <button type="button" disabled={pending} aria-current={g.tarih === gun.tarih ? "date" : undefined} onClick={() => tarihAc(g.tarih)} className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold"
                   style={{ background: BG0, color: TEXT, border: `1px solid ${g.tarih === gun.tarih ? MINT : BORDER}` }}>
                   <span className="flex items-center justify-between gap-1">{tarihYaz(g.tarih, { day: "numeric", month: "short", weekday: "short" })}{g.arsiv && <Lock size={13} aria-label="Arşivlendi" />}</span>
-                  <span className="block text-xs font-normal" style={{ color: TEXT_MUTED }}>{g.gelen}/{g.beklenen} yoklama · {g.yok} yok</span>
+                  <span className="block text-xs font-normal" style={{ color: TEXT_MUTED }}>{g.gelen === 0 && g.arsiv ? "Yurt kapalı" : `${g.gelen}/${g.beklenen} yoklama · ${g.yok} yok`}</span>
                 </button>
               </li>
             ))}

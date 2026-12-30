@@ -21,8 +21,10 @@ export const saat = (an: string) => new Date(an).toLocaleTimeString("tr-TR", { h
 type Mesaj = { tur: "ok" | "hata"; metin: string } | null;
 type Hedef = { grup: OgrenciCinsiyeti; oturum: YoklamaOturumu };
 
-export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, kurumAdi }: {
+export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, kurumAdi, okulId }: {
   yonetici: boolean; gruplar: OgrenciCinsiyeti[]; bugun: string; ilkGun: YurtGunu; ilkAyGunleri: AyGunu[]; kurumAdi: string;
+  /** Yalnız adminde: işlem yaptığı kurum. */
+  okulId?: string;
 }) {
   const [gun, setGun] = useState(ilkGun);
   const [ay, setAy] = useState(bugun.slice(0, 7));
@@ -46,16 +48,16 @@ export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, 
         if (basari) setMesaj({ tur: "ok", metin: basari });
         sonra?.();
         if (yonetici && r.gun) {
-          const a = await yurtAyiAc(ay);
+          const a = await yurtAyiAc(ay, okulId);
           if (!a.error) setAyGunleri(a.gunler);
         }
       } catch { setMesaj({ tur: "hata", metin: "Bağlantı kurulamadı. İşaretleriniz duruyor; yeniden deneyin." }); }
     });
   };
-  const tarihAc = (tarih: string) => { setHedef(yonetici ? null : hedef); calistir(() => yurtGunuAc(tarih), null); };
+  const tarihAc = (tarih: string) => { setHedef(yonetici ? null : hedef); calistir(() => yurtGunuAc(tarih, okulId), null); };
   const ayAc = (yeni: string) => baslat(async () => {
     try {
-      const a = await yurtAyiAc(yeni);
+      const a = await yurtAyiAc(yeni, okulId);
       if (a.error) { setMesaj({ tur: "hata", metin: a.error }); return; }
       setAy(yeni); setAyGunleri(a.gunler);
     } catch { setMesaj({ tur: "hata", metin: "Bağlantı kurulamadı. Yeniden deneyin." }); }
@@ -66,8 +68,8 @@ export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, 
   const baslangic = (): Isaretler => (!hedef ? {} : kayit
     ? Object.fromEntries(kayit.kayitlar.map((k) => [k.anahtar, { durum: k.durum, not: k.not }]))
     : izinliOnIsaretleri(gun, hedef.grup));
-  const kilit = gun.arsiv ? `Bu gün arşivlendi (${gun.arsiv.adi}).`
-    : !yonetici && kayit?.duzeltenAdi ? `Müdür yardımcısı düzeltti (${kayit.duzeltenAdi}); artık değiştirilemez.` : null;
+  const kilit = gun.arsiv ? `Bu gün kapatıldı (${gun.arsiv.adi}); yoklama alınmaz.`
+    : !yonetici && kayit?.duzeltenAdi ? `Bu yoklamayı ${kayit.duzeltenAdi} düzeltti; artık değiştiremezsiniz.` : null;
 
   const mesajKutusu = mesaj && (
     <p role="status" className="rounded-2xl px-3 py-2 text-sm font-semibold print:hidden"
@@ -79,7 +81,7 @@ export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, 
       isaretler={taslaklar[taslakAnahtari] ?? baslangic()}
       degistir={(yeni) => setTaslaklar((t) => ({ ...t, [taslakAnahtari]: yeni }))}
       kaydet={(isaretler) => calistir(
-        () => yurtYoklamasiKaydet({ tarih: gun.tarih, ...hedef, surum: kayit?.surum ?? null, isaretler: Object.entries(isaretler).map(([anahtar, i]) => ({ anahtar, ...i })) }),
+        () => yurtYoklamasiKaydet({ tarih: gun.tarih, ...hedef, surum: kayit?.surum ?? null, isaretler: Object.entries(isaretler).map(([anahtar, i]) => ({ anahtar, ...i })) }, okulId),
         `${grupEtiketi(hedef.grup)}, ${OTURUM_BILGISI[hedef.oturum].ad} ${kayit ? "güncellendi" : "kaydedildi"}.`,
         () => { if (yonetici) setHedef(null); })} />
   );
@@ -90,8 +92,8 @@ export function YurtYoklamasi({ yonetici, gruplar, bugun, ilkGun, ilkAyGunleri, 
         <YurtYoklamaGunu gun={gun} bugun={bugun} ay={ay} ayGunleri={ayGunleri} kurumAdi={kurumAdi} pending={pending} mesaj={mesajKutusu}
           form={form} hedef={hedef} hedefSec={(h) => { setMesaj(null); setHedef(h); }} tarihAc={tarihAc} ayAc={ayAc}
           duzelt={(h: Hedef, surum: number, anahtar: string, durum: YoklamaDurumu, not: string) =>
-            calistir(() => yurtKaydiDuzelt({ tarih: gun.tarih, ...h, surum, anahtar, durum, not }), "Düzeltme kaydedildi.")}
-          arsivle={(a) => calistir(() => yurtGunuArsivle(gun.tarih, a), a ? "Gün arşivlendi." : "Arşiv açıldı; düzeltme yapabilirsiniz.")} />
+            calistir(() => yurtKaydiDuzelt({ tarih: gun.tarih, ...h, surum, anahtar, durum, not }, okulId), "Düzeltme kaydedildi.")}
+          arsivle={(a) => calistir(() => yurtGunuArsivle(gun.tarih, a, okulId), gun.yoklamalar.length === 0 ? (a ? "Gün yurt kapalı olarak işaretlendi." : "Yurt kapalı işareti kaldırıldı.") : a ? "Gün arşivlendi." : "Arşiv açıldı; düzeltme yapabilirsiniz.")} />
       </div>
     );
   }

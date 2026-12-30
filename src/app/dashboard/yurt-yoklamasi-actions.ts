@@ -2,7 +2,9 @@
 
 // Yurt dijital yoklaması eylemleri (kullanıcı isteği 31.12.2026, migration
 // 0199). Öğretmen kendi grubunun bugünkü yoklamasını alır; müdür ve yurt
-// sorumlusu müdür yardımcısı her günü görür, düzeltir, arşivler.
+// sorumlusu müdür yardımcısı her günü görür, düzeltir, arşivler. Admin aynı
+// yetkiyi seçtiği kurumda kullanır (1.1.2027): okulId'yi admin verir, diğer
+// rollerde yok sayılır. Adminin her değişikliği işlem geçmişine yazılır.
 //
 // revalidatePath çağrılmıyor: her eylem günün son halini döndürür; sayfa
 // yeniden çizilirse yarım kalmış işaretler silinirdi (bkz. oturma-plani-actions).
@@ -23,20 +25,20 @@ const hata = (error: string, gun: YurtGunu | null = null): GunSonucu => ({ error
 const ESKI_SURUM = "Bu yoklama siz açtıktan sonra değişti. Son hali getirildi; değişikliğinizi yeniden yapın.";
 const KAPALI = "Bu gün arşivlendi. Değişiklik için önce arşivi açın.";
 
-async function baglam() {
+async function baglam(okulId?: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Oturumunuz bulunamadı. Yeniden giriş yapın." } as const;
   const admin = createAdminClient();
-  const erisim = await yurtErisimiGetir(admin, user.id);
+  const erisim = await yurtErisimiGetir(admin, user.id, okulId);
   if (!erisim) return { error: "Yurt yoklamasına erişiminiz yok." } as const;
   const gruplar = erisim.yonetici ? GRUPLAR : erisim.gruplar;
   const getir = (tarih: string) => yurtGunuGetir(admin, erisim.schoolId, user.id, tarih, gruplar);
   return { error: null, admin, userId: user.id, erisim, getir } as const;
 }
 
-export async function yurtGunuAc(tarih: string): Promise<GunSonucu> {
-  const b = await baglam();
+export async function yurtGunuAc(tarih: string, okulId?: string): Promise<GunSonucu> {
+  const b = await baglam(okulId);
   if (b.error !== null) return hata(b.error);
   if (!tarihGecerliMi(tarih) || tarih > yurtGunu()) return hata("Geçersiz tarih.");
   if (!b.erisim.yonetici && tarih !== yurtGunu()) return hata("Geçmiş günleri yurt sorumlusu müdür yardımcısı açabilir.");
@@ -44,8 +46,8 @@ export async function yurtGunuAc(tarih: string): Promise<GunSonucu> {
   return gun ? { error: null, gun } : hata("Yoklama okunamadı.");
 }
 
-export async function yurtAyiAc(ay: string): Promise<{ error: string | null; gunler: AyGunu[] }> {
-  const b = await baglam();
+export async function yurtAyiAc(ay: string, okulId?: string): Promise<{ error: string | null; gunler: AyGunu[] }> {
+  const b = await baglam(okulId);
   if (b.error !== null) return { error: b.error, gunler: [] };
   if (!b.erisim.yonetici) return { error: "Arşivi yurt sorumlusu müdür yardımcısı açabilir.", gunler: [] };
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ay)) return { error: "Geçersiz ay.", gunler: [] };
@@ -54,8 +56,8 @@ export async function yurtAyiAc(ay: string): Promise<{ error: string | null; gun
 }
 
 /** surum: düzeltilen kaydın sürümü; yeni yoklamada null. */
-export async function yurtYoklamasiKaydet(girdi: { tarih: string; grup: OgrenciCinsiyeti; oturum: YoklamaOturumu; surum: number | null; isaretler: IsaretGirdisi[] }): Promise<GunSonucu> {
-  const b = await baglam();
+export async function yurtYoklamasiKaydet(girdi: { tarih: string; grup: OgrenciCinsiyeti; oturum: YoklamaOturumu; surum: number | null; isaretler: IsaretGirdisi[] }, okulId?: string): Promise<GunSonucu> {
+  const b = await baglam(okulId);
   if (b.error !== null) return hata(b.error);
   const { admin, erisim, userId } = b;
   const { tarih, grup, oturum, surum } = girdi;
@@ -69,7 +71,7 @@ export async function yurtYoklamasiKaydet(girdi: { tarih: string; grup: OgrenciC
   if (gun.arsiv) return hata(erisim.yonetici ? KAPALI : "Bu gün arşivlendi; değiştirilemez.", gun);
   const eski = gun.yoklamalar.find((y) => y.grup === grup && y.oturum === oturum) ?? null;
   if ((eski?.surum ?? null) !== surum) return hata(eski && surum === null ? `Bu yoklamayı ${eski.alanAdi} az önce aldı.` : ESKI_SURUM, gun);
-  if (eski?.duzeltenAdi && !erisim.yonetici) return hata("Bu yoklamayı müdür yardımcısı düzeltti; değişikliği ona bildirin.", gun);
+  if (eski?.duzeltenAdi && !erisim.yonetici) return hata(`Bu yoklamayı ${eski.duzeltenAdi} düzeltti; değişikliği ona bildirin.`, gun);
 
   const sonuc = kayitlariKur(gun.ogrenciler[grup], eski?.kayitlar ?? [], girdi.isaretler);
   if (sonuc.error !== null) return hata(sonuc.error);
@@ -82,12 +84,13 @@ export async function yurtYoklamasiKaydet(girdi: { tarih: string; grup: OgrenciC
     const r = await guncelle(b, satir, eski, sonuc.kayitlar);
     if (r) return hata(r, await b.getir(tarih));
   }
+  await adminIzi(b, eski ? "yurt_yoklama_duzelt" : "yurt_yoklama_al", satir);
   return { error: null, gun: await b.getir(tarih) };
 }
 
 /** Müdür yardımcısı tablodan tek öğrencinin tek yoklamasını düzeltir. */
-export async function yurtKaydiDuzelt(girdi: { tarih: string; grup: OgrenciCinsiyeti; oturum: YoklamaOturumu; surum: number; anahtar: string; durum: string; not: string }): Promise<GunSonucu> {
-  const b = await baglam();
+export async function yurtKaydiDuzelt(girdi: { tarih: string; grup: OgrenciCinsiyeti; oturum: YoklamaOturumu; surum: number; anahtar: string; durum: string; not: string }, okulId?: string): Promise<GunSonucu> {
+  const b = await baglam(okulId);
   if (b.error !== null) return hata(b.error);
   if (!b.erisim.yonetici) return hata("Düzeltmeyi yurt sorumlusu müdür yardımcısı yapabilir.");
   if (!tarihGecerliMi(girdi.tarih) || !(girdi.durum in DURUM_BILGISI)) return hata("Geçersiz düzeltme.");
@@ -99,22 +102,22 @@ export async function yurtKaydiDuzelt(girdi: { tarih: string; grup: OgrenciCinsi
   if (eski.surum !== girdi.surum) return hata(ESKI_SURUM, gun);
   const durum = girdi.durum as YoklamaKaydi["durum"];
   const kayitlar = eski.kayitlar.map((k) => (k.anahtar === girdi.anahtar ? { ...k, durum, not: durum === "var" ? "" : String(girdi.not ?? "").trim().slice(0, NOT_SINIRI) } : k));
-  const r = await guncelle(b, { school_id: b.erisim.schoolId, tarih: girdi.tarih, grup: girdi.grup, oturum: girdi.oturum }, eski, kayitlar);
+  const satir = { school_id: b.erisim.schoolId, tarih: girdi.tarih, grup: girdi.grup, oturum: girdi.oturum };
+  const r = await guncelle(b, satir, eski, kayitlar);
+  if (!r) await adminIzi(b, "yurt_yoklama_duzelt", satir);
   return { error: r, gun: await b.getir(girdi.tarih) };
 }
 
-export async function yurtGunuArsivle(tarih: string, arsivle: boolean): Promise<GunSonucu> {
-  const b = await baglam();
+export async function yurtGunuArsivle(tarih: string, arsivle: boolean, okulId?: string): Promise<GunSonucu> {
+  const b = await baglam(okulId);
   if (b.error !== null) return hata(b.error);
   if (!b.erisim.yonetici) return hata("Günü yurt sorumlusu müdür yardımcısı arşivleyebilir.");
   if (!tarihGecerliMi(tarih) || tarih > yurtGunu()) return hata("Geçersiz tarih.");
   const okul = b.erisim.schoolId;
   if (arsivle) {
-    const gun = await b.getir(tarih);
-    if (!gun) return hata("Yoklama okunamadı.");
-    if (gun.yoklamalar.length === 0) return hata("Bu günde arşivlenecek yoklama yok.", gun);
+    // Hiç yoklama yokken arşivlenen gün "yurt kapalı" (tatil) demektir.
     const { error } = await b.admin.from("yurt_yoklama_arsivi").upsert({ school_id: okul, tarih, arsivleyen_id: b.userId, arsivleyen_adi: b.erisim.ad }, { onConflict: "school_id,tarih", ignoreDuplicates: true });
-    if (error) return hata("Gün arşivlenemedi.", gun);
+    if (error) return hata("Gün arşivlenemedi.");
   } else {
     const { error } = await b.admin.from("yurt_yoklama_arsivi").delete().eq("school_id", okul).eq("tarih", tarih);
     if (error) return hata("Arşiv açılamadı.");
@@ -124,6 +127,10 @@ export async function yurtGunuArsivle(tarih: string, arsivle: boolean): Promise<
 }
 
 type Baglam = Extract<Awaited<ReturnType<typeof baglam>>, { error: null }>;
+
+async function adminIzi(b: Baglam, eylem: string, detay: Record<string, string>) {
+  if (b.erisim.adminMi) await b.admin.from("admin_audit_log").insert({ actor_id: b.userId, eylem, detay });
+}
 
 // Sürüm eşleşmezse hiçbir satır güncellenmez: eşzamanlı iki düzeltmeden
 // ikincisi birinciyi sessizce ezmez.
