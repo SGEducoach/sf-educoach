@@ -36,7 +36,7 @@ const BOLUM_MODULU: Partial<Record<DashboardBolumu, KurumModulu>> = {
   duyurular: "duyurular", talepler: "duyurular",
   rehberlik: "rehberlik", "ortaokul-yardim": "rehberlik", "mezun-takip": "rehberlik",
   dersler: "dersler", "ortaokul-dersler": "dersler", takvim: "dersler", yarismalar: "dersler",
-  yoklama: "yurt", nobetlerim: "yurt", "yurt-ogrencileri": "yurt",
+  yoklama: "yurt", nobetlerim: "yurt", "yurt-ogrencileri": "yurt", "yurt-yoklamasi": "yurt",
   "yurt-nobet-listesi": "yurt", "yurt-takas-talepleri": "yurt", "belletmen-basvurulari": "yurt",
   "ilkokul-gelisim": "gelisim", ogretmenler: "yonetim", ogrenciler: "yonetim",
   sms: "sms",

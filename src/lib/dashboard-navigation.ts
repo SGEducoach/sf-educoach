@@ -28,6 +28,8 @@ export type DashboardBolumu =
   | "duyuru-gecmisi"
   | "whatsapp-yonetimi"
   | "yurt-ogrencileri"
+  // Yurt dijital yoklaması (31.12.2026, migration 0199).
+  | "yurt-yoklamasi"
   | "yoklama"
   | "nobetlerim"
   | "yurt-nobet-listesi"
@@ -432,7 +434,7 @@ const MUDUR_YARDIMCISI_MENUSU: DashboardMenuOgesi[] = [
 // Kurum dışı belletmen (Faz 4, migration 0165): yalnız yoklama ve kendi
 // nöbetleri (takas hakkıyla).
 const BELLETMEN_MENUSU: DashboardMenuOgesi[] = [
-  { bolum: "yoklama", href: "/dashboard/yoklama", etiket: "Yoklama", ikon: "gorev" },
+  { bolum: "yoklama", href: "/dashboard/yoklama", etiket: "Yurt Listeleri", ikon: "duyuru" },
   { bolum: "nobetlerim", href: "/dashboard/nobetlerim", etiket: "Nöbetlerim", ikon: "takvim" },
 ];
 const YURT_OGRENCILERI_MENU_OGESI: DashboardMenuOgesi = {
@@ -550,6 +552,22 @@ function oturmaPlaniEkle(menu: DashboardMenuOgesi[], role: UserRole, kurumTuru: 
   return [...menu.slice(0, yer), OTURMA_PLANI_MENU_OGESI, ...menu.slice(yer)];
 }
 
+// Yurt Yoklaması (kullanıcı isteği 31.12.2026, migration 0199): yalnız yurtlu
+// kurumda. Öğretmen ve belletmen kendi grubunun yoklamasını alır; müdür ve
+// yurt sorumlusu müdür yardımcısı görür, düzeltir, arşivler. Yurttan sorumlu
+// olmayan müdür yardımcısının İdare panelinde yok.
+const YURT_YOKLAMASI_MENU_OGESI: DashboardMenuOgesi = {
+  bolum: "yurt-yoklamasi", href: "/dashboard/yurt-yoklamasi", etiket: "Yurt Yoklaması", ikon: "onay",
+};
+
+function yurtYoklamasiEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, grupMu: boolean, idare: IdareMenusu | null, yurtlu: boolean): DashboardMenuOgesi[] {
+  if (!yurtlu || grupMu || (role !== "mudur" && role !== "ogretmen") || (idare && !idare.yurt)) return menu;
+  if (menu.length === 0 || menu.some((o) => o.bolum === "yurt-yoklamasi")) return menu;
+  // Belletmende ve yalnız yurt sorumlusunda ilk sırada; diğerlerinde ilk ögenin ardından.
+  const yer = belletmenMi(brans) || idare?.yalnizYurt ? 0 : 1;
+  return [...menu.slice(0, yer), YURT_YOKLAMASI_MENU_OGESI, ...menu.slice(yer)];
+}
+
 function koclukEkle(menu: DashboardMenuOgesi[], role: UserRole, brans: string | undefined, kademe: "ortaokul" | "lise" | "ikisi" | null | undefined, okulRehberi: boolean, idare: IdareMenusu | null, koclukAcik: boolean): DashboardMenuOgesi[] {
   if (!koclukAcik || role !== "ogretmen" || belletmenMi(brans) || idare) return menu;
   // Rehber menüsü kademeden bağımsızdır; branş öğretmeni ortaokulda görmez.
@@ -571,9 +589,11 @@ export function dashboardMenusu(
   koclukAcik = false,
   // Sınıf öğretmeni mi (teachers.class_id dolu) — Oturma Planı (0195).
   sinifOgretmeni = false,
+  // Kurumun yurdu var mı (schools.yurtlu) — Yurt Yoklaması (0199).
+  yurtlu = false,
 ): DashboardMenuOgesi[] {
   const temel = koclukEkle(dashboardMenusuTemel(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare), role, brans, kademe, okulRehberi, idare, koclukAcik);
-  const menu = oturmaPlaniEkle(temel, role, kurumTuru, brans, okulRehberi, idare, sinifOgretmeni);
+  const menu = yurtYoklamasiEkle(oturmaPlaniEkle(temel, role, kurumTuru, brans, okulRehberi, idare, sinifOgretmeni), role, brans, grupMu, idare, yurtlu);
   return role === "admin" ? menu : menu.filter((oge) => kurumBolumuAcikMi(modulYetkileri, oge.bolum));
 }
 
@@ -586,12 +606,14 @@ export function dashboardMenuYapisi(
   modulYetkileri?: KurumModulYetkileri,
   koclukAcik = false,
   sinifOgretmeni = false,
+  // Kurumun yurdu var mı (schools.yurtlu) — Yurt Yoklaması (0199).
+  yurtlu = false,
 ): DashboardMenuKalemi[] {
-  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
+  return role === "admin" ? ADMIN_MENU_YAPISI : dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni, yurtlu);
 }
 
 export const DASHBOARD_ROUTE_BOLUMLERI = new Set<DashboardBolumu>([
-  "yurt-ogrencileri", "yoklama", "nobetlerim", "yurt-nobet-listesi", "yurt-takas-talepleri", "belletmen-basvurulari",
+  "yurt-ogrencileri", "yurt-yoklamasi", "yoklama", "nobetlerim", "yurt-nobet-listesi", "yurt-takas-talepleri", "belletmen-basvurulari",
   "sinif-analizi", "gorevler", "planlar", "veri-girisi", "konu-hakimiyeti", "analiz", "yapay-zeka", "tg-denemeleri",
   "duyurular", "talepler", "onaylar", "dersler", "ortaokul-dersler", "ortaokul-yardim", "ortaokul-calisma", "ortaokul-onaylar", "ortaokul-yeterlilik", "ilkokul-gelisim", "kurum-performansi", "ogretmenler", "ogrenciler", "denemeler", "rehberlik", "profil", "takvim", "yarismalar", "ogrenci-takibi", "takip-bildirimleri", "sms", "mezun-takip", "kocluk", "oturma-plani",
 ]);

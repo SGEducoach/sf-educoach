@@ -816,3 +816,33 @@ input[type="file"]:active::-webkit-file-upload-button {
   .sfec-oturma-no { font-size: calc(var(--oturma-ad) * 0.82) !important; line-height: 1.1; }
   .sfec-oturma-imza { margin-top: 4mm !important; }
 }
+
+/* Yurt Yoklaması (31.12.2026, migration 0199): "Yazdır" günün sayfasını tek
+   A4 dikey kâğıda basar; kız ve erkek yan yana. Satır yüksekliği bileşende
+   hesaplanan --yoklama-satir. */
+@page yoklama { size: A4 portrait; margin: 8mm; }
+@media print {
+  body:has(.sfec-yoklama-yazdir) * { visibility: hidden; }
+  body .sfec-yoklama-yazdir, body .sfec-yoklama-yazdir * { visibility: visible; }
+  .sfec-yoklama-yazdir {
+    page: yoklama; position: absolute; top: 0; left: 0; width: 100%;
+    padding: 0 !important; border: none !important; background: #fff !important; break-inside: avoid;
+  }
+  .sfec-yoklama-yazdir, .sfec-yoklama-yazdir * { box-shadow: none !important; }
+  .sfec-yoklama-yazdir * { background: transparent !important; color: #111 !important; border-color: #888 !important; }
+  .sfec-yoklama-yazdir header { margin-bottom: 2mm !important; }
+  .sfec-yoklama-gruplar { grid-template-columns: 1fr 1fr !important; gap: 5mm !important; }
+  .sfec-yoklama-yazdir .overflow-x-auto { overflow: visible !important; }
+  .sfec-yoklama-yazdir table { table-layout: fixed; font-size: min(8.5pt, calc(var(--yoklama-satir) * 0.64)) !important; }
+  .sfec-yoklama-yazdir tr { height: var(--yoklama-satir); }
+  .sfec-yoklama-yazdir :is(td, th) { height: auto !important; padding: 0 0.6mm !important; line-height: 1 !important; font-size: inherit !important; border: 0.2mm solid #888; }
+  .sfec-yoklama-yazdir thead th { width: 6mm; }
+  .sfec-yoklama-yazdir thead th:first-child { width: 9mm; }
+  .sfec-yoklama-yazdir thead th:nth-child(2) { width: auto; }
+  .sfec-yoklama-yazdir :is(td, th) :is(span, button) { font-size: inherit !important; }
+  .sfec-yoklama-yazdir td button, .sfec-yoklama-yazdir th button { height: auto !important; min-height: 0 !important; width: auto !important; padding: 0 !important; border: none !important; }
+  .sfec-yoklama-ad div { display: flex; align-items: center; justify-content: space-between; gap: 1mm; white-space: nowrap; }
+  .sfec-yoklama-ad div span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-size: calc(var(--yoklama-ad) * 1em) !important; }
+  .sfec-yoklama-imza { margin-top: 2mm !important; font-size: 7.5pt !important; line-height: 1.25 !important; }
+  .sfec-yoklama-dip { font-size: 6.5pt !important; line-height: 1.2 !important; margin-top: 1mm !important; }
+}

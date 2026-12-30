@@ -70,7 +70,7 @@ export function sekmeleriBol(menu: DashboardMenuOgesi[], aktifBolum: DashboardBo
   return { gorunen, kalan };
 }
 
-export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, aktifBolum, rozetler, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false }: {
+export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, aktifBolum, rozetler, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false, yurtlu = false }: {
   role: UserRole;
   kurumTuru?: KurumTuru;
   brans?: string;
@@ -83,9 +83,10 @@ export function AltSekmeCubugu({ role, kurumTuru, brans, grupMu = false, kademe,
   modulYetkileri?: KurumModulYetkileri;
   koclukAcik?: boolean;
   sinifOgretmeni?: boolean;
+  yurtlu?: boolean;
 }) {
   const [dahaAcik, setDahaAcik] = useState(false);
-  const menu = dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
+  const menu = dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni, yurtlu);
   if (menu.length === 0) return null;
   const { gorunen, kalan } = sekmeleriBol(menu, aktifBolum);
 

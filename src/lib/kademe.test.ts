@@ -554,6 +554,18 @@ describe("müdür yardımcısı (İdare paneli)", () => {
   test("kurum dışı belletmen yalnız Yoklama ve Nöbetlerim görür", () => {
     expect(dashboardMenusu("ogretmen", "okul", "Kurum Dışı Belletmen", false, "lise").map((o) => o.bolum)).toEqual(["yoklama", "nobetlerim"]);
   });
+  test("Yurt Yoklaması yalnız yurtlu kurumda; yurttan sorumlu olmayan müdür yardımcısında yok", () => {
+    const menu = (brans: string, idare: { yurt: boolean; yalnizYurt?: boolean } | null, yurtlu: boolean, rol: "ogretmen" | "mudur" = "ogretmen") =>
+      dashboardMenusu(rol, "okul", brans, false, "lise", false, idare, undefined, false, false, yurtlu).map((o) => o.bolum);
+    expect(menu("Matematik", null, true)).toContain("yurt-yoklamasi");
+    expect(menu("Matematik", null, false)).not.toContain("yurt-yoklamasi");
+    expect(menu("Matematik", { yurt: false }, true)).not.toContain("yurt-yoklamasi");
+    expect(menu("Matematik", { yurt: true }, true)[1]).toBe("yurt-yoklamasi");
+    expect(menu("Matematik", { yurt: true, yalnizYurt: true }, true)[0]).toBe("yurt-yoklamasi");
+    expect(menu("", null, true, "mudur")).toContain("yurt-yoklamasi");
+    expect(menu("Kurum Dışı Belletmen", null, true)).toEqual(["yurt-yoklamasi", "yoklama", "nobetlerim"]);
+    expect(dashboardMenusu("ogrenci", "okul", undefined, false, "lise", false, null, undefined, false, false, true).map((o) => o.bolum)).not.toContain("yurt-yoklamasi");
+  });
   test("İdare paneli dışındaki öğretmen menüsü değişmez", () => {
     expect(dashboardMenusu("ogretmen", "okul", "Matematik", false, "lise").map((o) => o.bolum)).toContain("gorevler");
   });

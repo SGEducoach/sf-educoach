@@ -50,7 +50,7 @@ const IKONLAR: Record<DashboardIkonu, typeof Home> = {
   oturma: Armchair,
 };
 
-export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false }: {
+export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kademe, aktifBolum, rozetler, okulRehberi = false, idare = null, modulYetkileri, koclukAcik = false, sinifOgretmeni = false, yurtlu = false }: {
   role: UserRole; kurumTuru?: KurumTuru; brans?: string; grupMu?: boolean; aktifBolum: DashboardBolumu;
   // Ortaokul paneli (Faz 1): yalnız bayrak acikken ve ortaokul sinifinda dolu gelir.
   kademe?: "ortaokul" | "lise" | "ikisi" | null;
@@ -64,8 +64,9 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
   koclukAcik?: boolean;
   // Sınıf öğretmeni mi (Oturma Planı, migration 0195).
   sinifOgretmeni?: boolean;
+  yurtlu?: boolean;
 }) {
-  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni);
+  const menu = dashboardMenuYapisi(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, modulYetkileri, koclukAcik, sinifOgretmeni, yurtlu);
   const [acikGrup, setAcikGrup] = useState<string | null>(
     () => menu.filter(menuGrubuMu).find((kalem) => kalem.ogeler.some((oge) => oge.bolum === aktifBolum))?.baslik ?? null,
   );
@@ -99,7 +100,7 @@ export function DashboardYanMenu({ role, kurumTuru, brans, grupMu = false, kadem
         </div>
 
         {role === "admin" && <div className="pb-1">
-          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni}
+          <KomutPaleti role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupMu} kademe={kademe} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni} yurtlu={yurtlu}
             okulRehberi={okulRehberi} idare={idare} />
         </div>}
 

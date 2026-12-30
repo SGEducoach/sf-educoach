@@ -92,6 +92,7 @@ import { KoclukBolumu } from "@/components/dashboard/KoclukBolumu";
 import { OgrenciKoclukKarti } from "@/components/dashboard/OgrenciKoclukKarti";
 import { ogrenciKoclugunuGetir, type OgrenciKoclugu } from "@/lib/kocluk-verisi";
 import { OturmaPlaniBolumu } from "@/components/dashboard/OturmaPlaniBolumu";
+import { YurtYoklamasiBolumu } from "@/components/dashboard/YurtYoklamasiBolumu";
 import { kurumBolumuAcikMi, kurumErisimiKapaliMi, KURUM_BAGLANTI_HATASI } from "@/lib/kurum-yetkileri";
 import { SinifAnaliziPanel } from "@/components/dashboard/SinifAnaliziPanel";
 import { sinifAnaliziGetir } from "@/lib/sinif-analizi-verisi";
@@ -278,8 +279,8 @@ export default async function DashboardPage({
   // Gömülü ilişki çalışma anında NESNE döner, tipte dizi görünür (proje notu).
   const ogrenciSinifSeviyesi = Array.isArray(ogrenciSinifKaydi) ? ogrenciSinifKaydi[0]?.seviye : ogrenciSinifKaydi?.seviye;
   const grupAlanSorulur = !dokuzOnSinifMi(ogrenciSinifSeviyesi);
-  const varsayilanBolum: DashboardBolumu = role === "ogretmen" && belletmenMi(brans) ? "yoklama"
-    : idareMenusu?.yalnizYurt ? "yurt-ogrencileri"
+  const varsayilanBolum: DashboardBolumu = role === "ogretmen" && belletmenMi(brans) ? (kurum?.yurtlu ? "yurt-yoklamasi" : "yoklama")
+    : idareMenusu?.yalnizYurt ? (kurum?.yurtlu ? "yurt-yoklamasi" : "yurt-ogrencileri")
     : !grupKocu && ((role === "mudur" && kurumTuru !== "dershane") || rehberlikBirimi || idareMenusu)
     ? "kurum-performansi" : "ozet";
   let aktifBolum = (params.bolum ?? varsayilanBolum) as DashboardBolumu;
@@ -301,7 +302,7 @@ export default async function DashboardPage({
     ? "ortaokul" as const
     : null;
   const menuKademesi = ogrenciKademesi ?? ogretmenKademesi ?? mudurKademesi;
-  const izinliMenu = dashboardMenusu(role, kurumTuru, brans, grupKocu, menuKademesi, okulRehberi, idareMenusu, kurum?.modulYetkileri, koclukAcik, sinifOgretmeni);
+  const izinliMenu = dashboardMenusu(role, kurumTuru, brans, grupKocu, menuKademesi, okulRehberi, idareMenusu, kurum?.modulYetkileri, koclukAcik, sinifOgretmeni, kurum?.yurtlu === true);
   if (izinliMenu.length === 0) {
     return <DenemeSuresiSonaErdiEkrani mesaj="Kurumunuz için kullanılabilir modül bulunmuyor. Kurum yetkilinizle görüşün." />;
   }
@@ -394,7 +395,7 @@ export default async function DashboardPage({
       )}
       <HosgeldinPopuplari role={role} />
       <div className="mx-auto flex min-h-[calc(100dvh-6.75rem)] w-full max-w-[100rem] flex-1 items-stretch gap-6 px-4 py-6 sm:px-6 lg:py-7">
-        <DashboardYanMenu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu} kademe={menuKademesi} aktifBolum={aktifBolum} rozetler={menuRozetleri} okulRehberi={okulRehberi} idare={idareMenusu} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni} />
+        <DashboardYanMenu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu} kademe={menuKademesi} aktifBolum={aktifBolum} rozetler={menuRozetleri} okulRehberi={okulRehberi} idare={idareMenusu} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni} yurtlu={kurum?.yurtlu === true} />
         <main id="ana-icerik" className="sfec-dashboard-main min-h-[calc(100dvh-10.25rem)] min-w-0 w-full flex-1 flex flex-col gap-6">
           {/* Kullanıcı isteği (03.09.2026): Duyuru Geçmişi artık YALNIZCA admin
               panelinde (bkz. duyuru-gecmisi-actions.ts) — müdür menüsünden ve
@@ -410,6 +411,8 @@ export default async function DashboardPage({
             <MezunTakipBolumu userId={user.id} />
           ) : aktifBolum === "oturma-plani" && (role === "ogretmen" || role === "mudur") ? (
             <OturmaPlaniBolumu userId={user.id} secilenSinifId={params.sinif} />
+          ) : aktifBolum === "yurt-yoklamasi" && (role === "ogretmen" || role === "mudur") ? (
+            <YurtYoklamasiBolumu userId={user.id} />
           ) : aktifBolum === "kocluk" && role === "ogretmen" ? (
             <KoclukBolumu userId={user.id} secilenOgrenciId={params.ogrenci} />
           ) : grupKocu && aktifBolum === "ozet" ? (
@@ -434,7 +437,7 @@ export default async function DashboardPage({
           geçildiği için hamburgerde yalnızca hesap/mesaj kaldı, gezinme iki
           yerde birden durmuyor. */}
       <AltSekmeCubugu role={role} kurumTuru={kurumTuru} brans={brans} grupMu={grupKocu}
-        kademe={menuKademesi} okulRehberi={okulRehberi} idare={idareMenusu} aktifBolum={aktifBolum} rozetler={menuRozetleri} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni} />
+        kademe={menuKademesi} okulRehberi={okulRehberi} idare={idareMenusu} aktifBolum={aktifBolum} rozetler={menuRozetleri} modulYetkileri={kurum?.modulYetkileri} koclukAcik={koclukAcik} sinifOgretmeni={sinifOgretmeni} yurtlu={kurum?.yurtlu === true} />
       {/* Çubuk sabit konumlu: içeriğin son satırı altında kalmasın. */}
       <div aria-hidden="true" className="lg:hidden print:hidden" style={{ height: "var(--mobile-nav-height)" }} />
     </div>

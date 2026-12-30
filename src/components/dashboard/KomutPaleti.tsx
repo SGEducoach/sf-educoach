@@ -59,7 +59,7 @@ export function paletKalemleriniSuz(kalemler: PaletKalemi[], sorgu: string): Pal
     .map((x) => x.k);
 }
 
-export function KomutPaleti({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, idare = null, koclukAcik = false, sinifOgretmeni = false, tetikleyiciStili = "tus" }: {
+export function KomutPaleti({ role, kurumTuru, brans, grupMu = false, kademe, okulRehberi = false, idare = null, koclukAcik = false, sinifOgretmeni = false, yurtlu = false, tetikleyiciStili = "tus" }: {
   role: UserRole;
   kurumTuru?: KurumTuru;
   brans?: string;
@@ -69,6 +69,7 @@ export function KomutPaleti({ role, kurumTuru, brans, grupMu = false, kademe, ok
   idare?: { yurt: boolean } | null;
   koclukAcik?: boolean;
   sinifOgretmeni?: boolean;
+  yurtlu?: boolean;
   /** "tus": masaüstü arama kutusu · "ikon": mobil başlıktaki ikon düğmesi. */
   tetikleyiciStili?: "tus" | "ikon";
 }) {
@@ -78,9 +79,9 @@ export function KomutPaleti({ role, kurumTuru, brans, grupMu = false, kademe, ok
   const [secili, setSecili] = useState(0);
 
   const kalemler = useMemo<PaletKalemi[]>(
-    () => dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, undefined, koclukAcik, sinifOgretmeni)
+    () => dashboardMenusu(role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, undefined, koclukAcik, sinifOgretmeni, yurtlu)
       .map((o) => ({ bolum: o.bolum, etiket: o.etiket, href: o.href })),
-    [role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, koclukAcik, sinifOgretmeni],
+    [role, kurumTuru, brans, grupMu, kademe, okulRehberi, idare, koclukAcik, sinifOgretmeni, yurtlu],
   );
   const sonuclar = useMemo(() => paletKalemleriniSuz(kalemler, sorgu), [kalemler, sorgu]);
 
